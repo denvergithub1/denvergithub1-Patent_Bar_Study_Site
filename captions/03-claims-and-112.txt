@@ -1,0 +1,138 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:03.251
+This video covers claims and section one twelve.
+
+2
+00:00:03.501 --> 00:00:06.573
+Key rules first, then three real exam questions.
+
+3
+00:00:07.873 --> 00:00:16.172
+The specification must describe the invention and enable it, so a skilled person can make and use it without undue experimentation.
+
+4
+00:00:16.422 --> 00:00:17.830
+Claims must be definite.
+
+5
+00:00:18.080 --> 00:00:26.635
+Examiners read claims as broadly as is reasonable, but if the specification gives a term a special definition, that definition controls.
+
+6
+00:00:26.885 --> 00:00:28.293
+Comprising is open.
+
+7
+00:00:28.543 --> 00:00:30.057
+Consisting of is closed.
+
+8
+00:00:30.307 --> 00:00:35.406
+And means for, followed by a function, with no structure, is a means-plus-function claim.
+
+9
+00:00:36.706 --> 00:00:37.687
+Question one.
+
+10
+00:00:37.937 --> 00:00:40.284
+Which wording gets means-plus-function treatment?
+
+11
+00:00:43.584 --> 00:00:44.736
+The answer is C.
+
+12
+00:00:44.986 --> 00:00:46.223
+There are three parts.
+
+13
+00:00:46.473 --> 00:00:50.569
+It says means for, it's followed by a function, and no structure is added.
+
+14
+00:00:50.819 --> 00:00:53.891
+The other choices all name a structure, like a printer.
+
+15
+00:00:55.191 --> 00:00:56.173
+Question two.
+
+16
+00:00:56.423 --> 00:00:58.577
+The specification defines copper.
+
+17
+00:00:58.827 --> 00:01:00.662
+How should the examiner read the claim?
+
+18
+00:01:03.962 --> 00:01:05.114
+The answer is C.
+
+19
+00:01:05.364 --> 00:01:09.631
+When the specification gives a special definition, the examiner must use it.
+
+20
+00:01:09.881 --> 00:01:13.038
+Plain meaning applies only when there's no definition.
+
+21
+00:01:14.338 --> 00:01:15.341
+Question three.
+
+22
+00:01:15.591 --> 00:01:19.068
+Which transitional phrase closes the claim to extra elements?
+
+23
+00:01:22.368 --> 00:01:23.499
+The answer is E.
+
+24
+00:01:23.749 --> 00:01:28.207
+Comprising, containing, characterized by, and including are all open.
+
+25
+00:01:28.457 --> 00:01:32.212
+The closed phrase is consisting of, and it wasn't one of the choices.
+
+26
+00:01:33.512 --> 00:01:34.344
+Updates.
+
+27
+00:01:34.594 --> 00:01:37.367
+The America Invents Act renamed the paragraphs.
+
+28
+00:01:37.617 --> 00:01:44.359
+Paragraph one is now one twelve a, paragraph two is one twelve b, and paragraph six is one twelve f.
+
+29
+00:01:44.609 --> 00:01:52.651
+Since the Williamson case in twenty fifteen, made-up words like module for can trigger means-plus-function too, even without the word means.
+
+30
+00:01:52.901 --> 00:01:54.523
+The core rules haven't changed.
+
+31
+00:01:55.823 --> 00:01:56.633
+Remember.
+
+32
+00:01:56.883 --> 00:01:59.017
+The specification's definition wins.
+
+33
+00:01:59.267 --> 00:02:02.040
+Comprising is open, consisting of is closed.
+
+34
+00:02:02.290 --> 00:02:06.194
+And means for plus a function, with no structure, is one twelve f.
+

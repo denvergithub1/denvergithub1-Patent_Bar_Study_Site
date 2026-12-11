@@ -1,0 +1,134 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:04.126
+This video covers what you need to file an application, and the fees.
+
+2
+00:00:04.376 --> 00:00:07.448
+Key rules first, then three real exam questions.
+
+3
+00:00:08.748 --> 00:00:15.063
+For a nonprovisional application, you get a filing date with the specification and any required drawings.
+
+4
+00:00:15.313 --> 00:00:18.278
+The fee and the oath can come later, with a surcharge.
+
+5
+00:00:18.528 --> 00:00:23.605
+A provisional application needs a specification, drawings, a cover sheet, and a fee.
+
+6
+00:00:23.855 --> 00:00:27.141
+It needs no claims and no oath, and it lasts twelve months.
+
+7
+00:00:27.391 --> 00:00:33.663
+Small entities, like individuals, small businesses, nonprofits, and universities, pay reduced fees.
+
+8
+00:00:33.913 --> 00:00:38.222
+And every true inventor must be named and must sign an oath or declaration.
+
+9
+00:00:39.522 --> 00:00:40.503
+Question one.
+
+10
+00:00:40.753 --> 00:00:42.780
+What is not needed to get a filing date?
+
+11
+00:00:46.080 --> 00:00:47.232
+The answer is A.
+
+12
+00:00:47.482 --> 00:00:49.295
+The filing fee can be paid later.
+
+13
+00:00:49.545 --> 00:00:55.049
+Back in two thousand three, you needed the specification, a claim, and any required drawings.
+
+14
+00:00:56.349 --> 00:00:57.331
+Question two.
+
+15
+00:00:57.581 --> 00:01:00.311
+What is not required for a provisional application?
+
+16
+00:01:03.611 --> 00:01:04.763
+The answer is D.
+
+17
+00:01:05.013 --> 00:01:08.384
+By statute, a provisional application doesn't need a claim.
+
+18
+00:01:08.634 --> 00:01:10.831
+Everything else on the list is required.
+
+19
+00:01:12.131 --> 00:01:13.134
+Question three.
+
+20
+00:01:13.384 --> 00:01:15.389
+Which one can never be a small entity?
+
+21
+00:01:18.689 --> 00:01:19.841
+The answer is C.
+
+22
+00:01:20.091 --> 00:01:22.779
+A government agency is not a small entity.
+
+23
+00:01:23.029 --> 00:01:28.192
+Persons, small businesses, and nonprofits qualify, including foreign universities.
+
+24
+00:01:28.442 --> 00:01:31.002
+And for a small business, income doesn't matter.
+
+25
+00:01:31.252 --> 00:01:34.217
+Only the number of employees does, up to five hundred.
+
+26
+00:01:35.517 --> 00:01:36.349
+Updates.
+
+27
+00:01:36.599 --> 00:01:46.199
+Since December twenty thirteen, a nonprovisional application gets a filing date without any claims, so choice D in question one would also be correct today.
+
+28
+00:01:46.449 --> 00:01:52.615
+There's now a micro entity status with an eighty percent discount, and small entities get sixty percent off.
+
+29
+00:01:52.865 --> 00:02:00.865
+And under the America Invents Act, an assignee can be the applicant, and the inventor's oath can come as late as when the issue fee is paid.
+
+30
+00:02:02.165 --> 00:02:02.975
+Remember.
+
+31
+00:02:03.225 --> 00:02:05.081
+Fees and the oath can come later.
+
+32
+00:02:05.331 --> 00:02:08.403
+A provisional has no claims and lasts twelve months.
+
+33
+00:02:08.653 --> 00:02:11.512
+And government agencies are never small entities.
+

@@ -1,0 +1,130 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:07.113
+Part two of priority and the P C T, with three questions from the two thousand and two thousand one exams.
+
+2
+00:00:08.413 --> 00:00:15.858
+Foreign priority needs the same inventor, filing within twelve months of the earliest foreign filing, and the same invention.
+
+3
+00:00:16.108 --> 00:00:21.612
+The claim identifies the foreign application number, the country or office, and the filing date.
+
+4
+00:00:21.862 --> 00:00:25.339
+A missed priority claim can be fixed after issue by reissue.
+
+5
+00:00:25.589 --> 00:00:30.581
+A certificate of correction only works if a desire for priority was already shown.
+
+6
+00:00:30.831 --> 00:00:37.914
+And in a P C T application, if a co-inventor won't sign, you file with an explanation for the missing signature.
+
+7
+00:00:39.214 --> 00:00:40.195
+Question one.
+
+8
+00:00:40.445 --> 00:00:42.216
+When can you get foreign priority?
+
+9
+00:00:45.516 --> 00:00:46.647
+The answer is E.
+
+10
+00:00:46.897 --> 00:00:50.651
+A complete priority claim identifies the foreign application.
+
+11
+00:00:50.901 --> 00:00:54.571
+The inventors must be the same, and common ownership isn't enough.
+
+12
+00:00:54.821 --> 00:00:57.359
+It's twelve months from the earliest foreign filing.
+
+13
+00:00:57.609 --> 00:01:01.172
+And the foreign application must actually support the invention.
+
+14
+00:01:02.472 --> 00:01:03.453
+Question two.
+
+15
+00:01:03.703 --> 00:01:06.263
+Which statement about fixing priority is false?
+
+16
+00:01:09.563 --> 00:01:10.737
+The answer is B.
+
+17
+00:01:10.987 --> 00:01:17.173
+A certificate of correction only works if a desire for priority was expressed before the patent issued.
+
+18
+00:01:17.423 --> 00:01:24.293
+A continuation can rely on its parent, but a parent has nothing earlier to rely on, so it would need a reissue.
+
+19
+00:01:25.593 --> 00:01:26.595
+Question three.
+
+20
+00:01:26.845 --> 00:01:29.555
+A co-inventor won't sign the P C T request.
+
+21
+00:01:29.805 --> 00:01:30.893
+What should Mitch do?
+
+22
+00:01:34.193 --> 00:01:35.323
+The answer is E.
+
+23
+00:01:35.573 --> 00:01:41.099
+Mitch signs, and includes a satisfactory explanation of why Mac's signature is missing.
+
+24
+00:01:41.349 --> 00:01:44.847
+Nobody signs on Mac's behalf, and no court order is needed.
+
+25
+00:01:46.147 --> 00:01:46.979
+Updates.
+
+26
+00:01:47.229 --> 00:01:56.104
+Today, priority claims go in an application data sheet, within four months of filing or sixteen months from the foreign filing, whichever is later.
+
+27
+00:01:56.354 --> 00:02:00.599
+A late claim can be accepted on petition if the delay was unintentional.
+
+28
+00:02:00.849 --> 00:02:03.644
+And P C T signature rules are simpler now.
+
+29
+00:02:04.944 --> 00:02:05.755
+Remember.
+
+30
+00:02:06.005 --> 00:02:08.735
+Same inventor, twelve months, same invention.
+
+31
+00:02:08.985 --> 00:02:13.465
+A certificate of correction needs an earlier desire, otherwise use reissue.
+
+32
+00:02:13.715 --> 00:02:16.873
+And a missing P C T signature just gets explained.
+

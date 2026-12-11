@@ -1,0 +1,138 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:03.657
+This video covers obviousness under section one oh three.
+
+2
+00:00:03.907 --> 00:00:06.979
+Key rules first, then three real exam questions.
+
+3
+00:00:08.279 --> 00:00:14.188
+An invention is obvious if a person of ordinary skill would have found it obvious from the prior art.
+
+4
+00:00:14.438 --> 00:00:26.214
+The Supreme Court's Graham case gives four factors: the scope of the prior art, the differences from the claim, the level of ordinary skill, and secondary considerations like commercial success.
+
+5
+00:00:26.464 --> 00:00:30.816
+Ranges that overlap or come close to the prior art are likely obvious.
+
+6
+00:00:31.066 --> 00:00:35.034
+And you can fight back with real evidence, like unexpected results.
+
+7
+00:00:35.284 --> 00:00:37.588
+Lawyer argument alone is not enough.
+
+8
+00:00:38.888 --> 00:00:39.869
+Question one.
+
+9
+00:00:40.119 --> 00:00:41.997
+Which one is not a Graham factor?
+
+10
+00:00:45.297 --> 00:00:46.470
+The answer is B.
+
+11
+00:00:46.720 --> 00:00:49.344
+Indefiniteness belongs to section one twelve.
+
+12
+00:00:49.594 --> 00:00:51.109
+It's not a Graham factor.
+
+13
+00:00:51.359 --> 00:00:54.943
+The other four choices are exactly the four Graham factors.
+
+14
+00:00:56.243 --> 00:00:57.224
+Question two.
+
+15
+00:00:57.474 --> 00:01:00.653
+The claimed range is thirty-five to fifty-five percent.
+
+16
+00:01:00.903 --> 00:01:03.015
+The reference shows thirty-four point nine.
+
+17
+00:01:03.265 --> 00:01:04.758
+What should the examiner do?
+
+18
+00:01:08.058 --> 00:01:09.210
+The answer is C.
+
+19
+00:01:09.460 --> 00:01:14.665
+The numbers are so close that a skilled person would expect the same properties, so it's obvious.
+
+20
+00:01:14.915 --> 00:01:19.353
+It's not anticipated, because the reference falls just outside the claimed range.
+
+21
+00:01:20.653 --> 00:01:21.655
+Question three.
+
+22
+00:01:21.905 --> 00:01:25.041
+Which statement about unexpected results is incorrect?
+
+23
+00:01:28.341 --> 00:01:29.493
+The answer is D.
+
+24
+00:01:29.743 --> 00:01:33.370
+Attorney argument is never a substitute for factual evidence.
+
+25
+00:01:33.620 --> 00:01:35.881
+The other statements are all correct rules.
+
+26
+00:01:37.181 --> 00:01:38.120
+Two updates.
+
+27
+00:01:38.370 --> 00:01:46.413
+In two thousand seven, the Supreme Court's K S R decision rejected a rigid teaching, suggestion, or motivation test.
+
+28
+00:01:46.663 --> 00:01:50.737
+Common sense and predictable variations can make a claim obvious.
+
+29
+00:01:50.987 --> 00:01:56.534
+And under the America Invents Act, obviousness is judged as of the effective filing date.
+
+30
+00:01:56.784 --> 00:01:58.512
+The Graham factors still apply.
+
+31
+00:01:59.812 --> 00:02:00.623
+Remember.
+
+32
+00:02:00.873 --> 00:02:02.366
+The four Graham factors.
+
+33
+00:02:02.616 --> 00:02:04.365
+Close ranges are obvious.
+
+34
+00:02:04.615 --> 00:02:06.685
+And rebut with facts, not argument.
+

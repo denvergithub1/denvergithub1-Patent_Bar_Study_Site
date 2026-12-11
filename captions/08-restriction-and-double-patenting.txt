@@ -1,0 +1,126 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:03.849
+This video covers restriction requirements and double patenting.
+
+2
+00:00:04.099 --> 00:00:07.171
+Key rules first, then three real exam questions.
+
+3
+00:00:08.471 --> 00:00:13.271
+If you claim two or more distinct inventions, the examiner can make you elect one.
+
+4
+00:00:13.521 --> 00:00:16.273
+Always make an election, even if you disagree.
+
+5
+00:00:16.523 --> 00:00:20.576
+If you disagree, give specific reasons, so you keep your right to petition.
+
+6
+00:00:20.826 --> 00:00:25.093
+Statutory double patenting means the same invention is claimed twice.
+
+7
+00:00:25.343 --> 00:00:28.436
+You fix it by amending so the claims aren't the same scope.
+
+8
+00:00:28.686 --> 00:00:32.739
+Obviousness-type double patenting is fixed with a terminal disclaimer.
+
+9
+00:00:34.039 --> 00:00:35.021
+Question one.
+
+10
+00:00:35.271 --> 00:00:38.151
+Which reply keeps the right to petition the restriction?
+
+11
+00:00:41.451 --> 00:00:42.603
+The answer is D.
+
+12
+00:00:42.853 --> 00:00:48.762
+To preserve your rights, you need both: specific reasons why the examiner is wrong, and an election.
+
+13
+00:00:49.012 --> 00:00:52.276
+A and B only say the examiner erred, with no reasons.
+
+14
+00:00:52.526 --> 00:00:54.083
+A and C make no election.
+
+15
+00:00:55.383 --> 00:00:56.365
+Question two.
+
+16
+00:00:56.615 --> 00:00:59.196
+How do you overcome statutory double patenting?
+
+17
+00:01:02.496 --> 00:01:03.648
+The answer is D.
+
+18
+00:01:03.898 --> 00:01:09.978
+Statutory double patenting means you claimed the same invention twice, so you have to change the claims.
+
+19
+00:01:10.228 --> 00:01:15.113
+A terminal disclaimer doesn't fix it, and affidavits don't work against double patenting.
+
+20
+00:01:16.413 --> 00:01:17.416
+Question three.
+
+21
+00:01:17.666 --> 00:01:19.821
+And for obviousness-type double patenting?
+
+22
+00:01:23.121 --> 00:01:24.294
+The answer is B.
+
+23
+00:01:24.544 --> 00:01:30.880
+A terminal disclaimer ties the second patent's term and ownership to the first patent, which fixes the problem.
+
+24
+00:01:31.130 --> 00:01:35.951
+Affidavits don't work, and one common inventor is enough for the rejection to apply.
+
+25
+00:01:37.251 --> 00:01:39.043
+The basics are the same today.
+
+26
+00:01:39.293 --> 00:01:49.555
+One update: in twenty twenty-three, the Cellect case held that obviousness-type double patenting can still apply when the extra term comes from patent term adjustment.
+
+27
+00:01:49.805 --> 00:01:55.010
+And swearing-behind affidavits mostly no longer apply under the America Invents Act.
+
+28
+00:01:56.310 --> 00:01:57.121
+Remember.
+
+29
+00:01:57.371 --> 00:02:00.187
+Always elect, and give reasons if you disagree.
+
+30
+00:02:00.437 --> 00:02:01.973
+Same invention, amend.
+
+31
+00:02:02.223 --> 00:02:04.719
+Obvious variation, terminal disclaimer.
+

@@ -1,0 +1,130 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:07.518
+Part two of claims and section one twelve, with three more questions from the two thousand and two thousand one exams.
+
+2
+00:00:08.818 --> 00:00:13.639
+Written description means the specification shows you had the invention when you filed.
+
+3
+00:00:13.889 --> 00:00:18.113
+Definiteness means a skilled person can tell where the claim's boundaries are.
+
+4
+00:00:18.363 --> 00:00:23.803
+Putting a broad range and a preferred narrower range in the same claim may make it indefinite.
+
+5
+00:00:24.053 --> 00:00:29.579
+And a proper Markush group says: selected from the group consisting of A, B, C, and D.
+
+6
+00:00:30.879 --> 00:00:31.860
+Question one.
+
+7
+00:00:32.110 --> 00:00:34.073
+Which one is a proper Markush group?
+
+8
+00:00:37.373 --> 00:00:38.546
+The answer is B.
+
+9
+00:00:38.796 --> 00:00:41.868
+A Markush group uses consisting of, and the word and.
+
+10
+00:00:42.118 --> 00:00:44.081
+Comprising and or are both wrong.
+
+11
+00:00:44.331 --> 00:00:47.104
+And choice E would make R all four things at once.
+
+12
+00:00:48.404 --> 00:00:49.385
+Question two.
+
+13
+00:00:49.635 --> 00:00:52.814
+A broad range, and a preferred range, in the same claim.
+
+14
+00:00:53.064 --> 00:00:54.131
+Is that okay?
+
+15
+00:00:57.431 --> 00:00:58.583
+The answer is A.
+
+16
+00:00:58.833 --> 00:01:04.614
+Putting a broad range and a preferred range in one claim blurs the boundary, so it may be indefinite.
+
+17
+00:01:04.864 --> 00:01:07.595
+Support in the specification doesn't fix that.
+
+18
+00:01:07.845 --> 00:01:11.365
+And the doctrine of equivalents expands coverage, it doesn't limit it.
+
+19
+00:01:12.665 --> 00:01:13.667
+Question three.
+
+20
+00:01:13.917 --> 00:01:16.008
+What shows you didn't possess the invention?
+
+21
+00:01:19.308 --> 00:01:20.460
+The answer is A.
+
+22
+00:01:20.710 --> 00:01:26.598
+If you claim an essential feature that's not described and not known in the art, you haven't shown possession.
+
+23
+00:01:26.848 --> 00:01:31.051
+A full description or an actual reduction to practice shows possession.
+
+24
+00:01:31.301 --> 00:01:34.607
+And inherent support or fixing obvious errors are fine.
+
+25
+00:01:35.907 --> 00:01:36.739
+Updates.
+
+26
+00:01:36.989 --> 00:01:39.976
+The paragraphs are now one twelve a and one twelve b.
+
+27
+00:01:40.226 --> 00:01:46.797
+The Supreme Court's Nautilus case in twenty fourteen says a claim must show its scope with reasonable certainty.
+
+28
+00:01:47.047 --> 00:01:52.380
+And the Ariad case in twenty ten confirmed that written description is separate from enablement.
+
+29
+00:01:53.680 --> 00:01:54.491
+Remember.
+
+30
+00:01:54.741 --> 00:01:56.703
+Markush uses consisting of, and.
+
+31
+00:01:56.953 --> 00:01:59.684
+A broad plus preferred range may be indefinite.
+
+32
+00:01:59.934 --> 00:02:02.771
+And written description means possession when you filed.
+

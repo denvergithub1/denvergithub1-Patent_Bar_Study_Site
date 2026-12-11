@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Patent Bar Study Center</title>
+<meta name="claude:search" content="A patent bar exam study site with topic videos, 800 real USPTO registration exam questions from 2000 to 2003 with model answers, the original exam PDFs, a notes notebook and a review-later list. Students practice by topic or take timed sessions, upload their own exams, and follow MPEP changes. Looks like a clean blue study dashboard with a sidebar.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a calm, trustworthy study desk; plain instructions, no hype.
+IDEA: the USPTO exam booklet beside a practitioner's notebook.
+PICTURE: the working tools themselves: question card, video player, PDF viewer.
+COLOUR and TYPE: the guide's patent-office blue on white, green and red for right and wrong; Inter body, Lora for question text and titles.
+LAYOUT: blue header, left navigation, tabbed main area; notes drawer and Ask admin bubble on the right.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f0f4f8,#0f1722);--white:light-dark(#fff,#16202d);--border:light-dark(#d4dce8,#2a3747);
+--accent:light-dark(#2563eb,#5b8cff);--accent-l:light-dark(#eff4ff,#1a2a48);--accent-d:light-dark(#1d4ed8,#86a8ff);
+--green:light-dark(#16a34a,#4ade80);--green-l:light-dark(#f0fdf4,#10291a);--red:light-dark(#dc2626,#f87171);--red-l:light-dark(#fff1f1,#331717);
+--amber:light-dark(#b45309,#fbbf24);--amber-l:light-dark(#fffbeb,#2e2410);--muted:light-dark(#64748b,#94a3b8);--text:light-dark(#1e293b,#e5ebf3);--text2:light-dark(#334155,#cbd5e1);
+--r:8px;--shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);--shadow-md:0 4px 12px rgba(0,0,0,.10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--accent)}
+h2{font:600 30px/1.1 Lora,Georgia,serif;text-wrap:balance;margin-bottom:8px}
+h3{font-size:17px;font-weight:600;margin:0 0 8px}
+p+p{margin-top:8px}
+header{background:#2563eb;padding:12px 20px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(37,99,235,.3);position:sticky;top:0;z-index:30}
+header h1{font:600 20px Lora,Georgia,serif;color:#fff}
+.hbadge{margin-left:auto;font-size:12px;font-weight:600;padding:4px 12px;border-radius:20px;background:rgba(255,255,255,.9);color:#15803d;white-space:nowrap}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100vh - 52px)}
+aside{background:var(--white);border-right:1px solid var(--border);padding:14px 10px;position:sticky;top:52px;height:calc(100vh - 52px);overflow-y:auto}
+.slabel{font-size:12px;font-weight:600;color:var(--muted);padding:12px 8px 6px}
+nav a{display:flex;align-items:center;gap:8px;padding:10px 10px;border-radius:6px;color:var(--text2);text-decoration:none;font-weight:500;min-height:42px}
+nav a:hover{background:var(--bg)}
+nav a.active{background:var(--accent-l);color:var(--accent);font-weight:600}
+nav .cnt{margin-left:auto;font-size:12px;background:var(--bg);color:var(--muted);border-radius:10px;padding:1px 8px}
+main{padding:24px clamp(14px,3vw,32px) 120px;max-width:1200px;width:100%}
+.view{display:none}.view.active{display:block}
+.card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:20px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.notice{background:var(--amber-l);border:1px solid color-mix(in srgb,var(--amber) 35%,transparent);border-radius:var(--r);padding:12px 16px;color:var(--text2);margin:14px 0;font-size:14px}
+.notice b{color:var(--amber)}
+.muted{color:var(--muted)}.small{font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:6px;border:1px solid transparent;font:500 14px Inter,sans-serif;cursor:pointer;min-height:40px;box-shadow:var(--shadow);text-decoration:none;transition:opacity .15s,transform .1s}
+.btn:active{transform:scale(.97)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.choice:focus-visible,nav a:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
+.btn-blue{background:#2563eb;color:#fff}.btn-blue:hover{background:#1d4ed8}
+.btn-green{background:#16a34a;color:#fff}.btn-red{background:#dc2626;color:#fff}
+.btn-ghost{background:var(--bg);color:var(--text2);border-color:var(--border);box-shadow:none}.btn-ghost:hover{background:var(--border)}
+.btn-outline{background:var(--white);color:var(--accent);border:1.5px solid var(--accent);box-shadow:none}
+.btn-sm{padding:5px 10px;font-size:13px;min-height:34px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+label.f{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input[type=text],input[type=search],input[type=email],select,textarea{width:100%;background:var(--white);border:1px solid var(--border);border-radius:6px;color:var(--text);font:16px Inter,sans-serif;padding:8px 10px;min-height:40px}
+textarea{resize:vertical;line-height:1.5}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text2);cursor:pointer;min-height:36px}
+.chk input{width:17px;height:17px;accent-color:var(--accent)}
+.pill{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;font-weight:600;background:var(--accent-l);color:var(--accent)}
+.pill.red{background:var(--red-l);color:var(--red)}.pill.green{background:var(--green-l);color:var(--green)}.pill.amber{background:var(--amber-l);color:var(--amber)}
+/* home */
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.hero .card:first-child{background:linear-gradient(160deg,#2563eb,#1e40af);color:#fff;border:0;padding:28px}
+.hero .card:first-child h2{font-size:clamp(28px,4vw,42px);color:#fff}
+.hero .card:first-child p{color:#dbe6ff;font-size:16px;max-width:60ch}
+.hero .card:first-child .btn-ghost{background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.35)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}
+.stat b{display:block;font:600 30px Lora,serif;color:#fff}.stat span{font-size:13px;color:#c7d7ff}
+.facts li{margin:6px 0 6px 18px}
+.steps{counter-reset:s;list-style:none}.steps li{counter-increment:s;position:relative;padding-left:40px;margin:12px 0}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--accent-l);color:var(--accent);font-weight:700;display:grid;place-items:center;font-size:14px}
+.bar{height:10px;background:var(--bg);border-radius:5px;overflow:hidden;border:1px solid var(--border)}.bar i{display:block;height:100%;background:var(--accent)}
+.trow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 64px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:14px}
+.trow:last-child{border:0}.trow .n{text-align:right;color:var(--muted);white-space:nowrap}
+/* practice */
+.toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;align-items:end}
+.q-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:clamp(18px,3vw,28px);box-shadow:var(--shadow-md);margin-top:16px}
+.q-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;font-size:13px;color:var(--muted)}
+.q-topic{font-size:12px;font-weight:700;color:var(--accent);display:flex;align-items:center;gap:6px}
+.q-topic::before{content:'';width:8px;height:8px;background:var(--accent);border-radius:50%}
+.facts-box{background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;font-size:14px;color:var(--text2);margin-bottom:14px;max-height:220px;overflow:auto}
+.q-text{font:400 19px/1.6 Lora,Georgia,serif;margin-bottom:18px;white-space:pre-line}
+.choice{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;width:100%;text-align:left;background:var(--white);border:1.5px solid var(--border);border-radius:8px;padding:11px 12px;margin:8px 0;font:15px/1.5 Inter,sans-serif;color:var(--text);cursor:pointer}
+.choice:hover{border-color:var(--accent)}
+.choice b{width:28px;height:28px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:13px}
+.choice.sel{border-color:var(--accent);background:var(--accent-l)}
+.choice.ok{border-color:var(--green);background:var(--green-l)}.choice.ok b{background:var(--green);color:#fff}
+.choice.bad{border-color:var(--red);background:var(--red-l)}.choice.bad b{background:var(--red);color:#fff}
+.expl{background:var(--green-l);border:1px solid color-mix(in srgb,var(--green) 30%,transparent);border-left:4px solid var(--green);border-radius:0 var(--r) var(--r) 0;padding:14px 16px;margin-top:14px;font-size:14px;line-height:1.6}
+.expl.bad{background:var(--red-l);border-color:color-mix(in srgb,var(--red) 30%,transparent);border-left-color:var(--red)}
+.q-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+.palette{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px}
+.palette button{width:34px;height:34px;border-radius:6px;border:1px solid var(--border);background:var(--white);color:var(--text2);font-size:12px;cursor:pointer}
+.palette button.done{background:var(--accent-l);color:var(--accent);border-color:var(--accent)}.palette button.cur{outline:2px solid var(--accent)}.palette button.flag{box-shadow:inset 0 -3px 0 var(--amber)}
+.qtimer{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin-bottom:14px;font-size:14px}.qtimer b{font-variant-numeric:tabular-nums;font-size:16px}.qtimer.over{border-color:var(--amber);background:var(--amber-l)}.qtimer.over b{color:var(--amber)}
+.timer{font:600 22px Lora,serif;font-variant-numeric:tabular-nums}
+.empty{text-align:center;padding:48px 20px;color:var(--muted)}
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r);background:var(--white)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;padding:10px 12px;font-size:12px;font-weight:700;color:var(--muted);background:var(--bg);border-bottom:1px solid var(--border)}
+td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text2)}
+tr:last-child td{border-bottom:0}
+/* videos */
+.player{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px}
+video{width:100%;border-radius:10px;background:#000;aspect-ratio:16/9;display:block}
+.plist{max-height:560px;overflow:auto}
+.vitem{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--border);padding:10px 8px;cursor:pointer;color:var(--text);font:14px Inter,sans-serif}
+.vitem:hover{background:var(--bg)}.vitem.cur{background:var(--accent-l)}
+.vitem small{display:block;color:var(--muted);font-size:12px}
+.vgroup{font-size:12px;font-weight:700;color:var(--muted);padding:12px 8px 4px}
+/* exams */
+.exam-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}
+.exam{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:14px}
+.exam h4{font-size:15px;margin-bottom:8px}
+.viewer{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px;margin-top:16px}
+.pdfwrap{background:#525659;border-radius:10px;padding:10px;height:78vh;overflow:auto;text-align:center}
+.pdfwrap canvas{max-width:100%;margin:0 auto 10px;display:block;box-shadow:0 2px 8px rgba(0,0,0,.4);background:#fff}
+.side{display:flex;flex-direction:column;gap:10px;height:78vh}
+.side .list{flex:1;overflow:auto}
+/* notes */
+.notes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:14px}
+.nitem{border:1px solid var(--border);background:var(--white);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.nitem.cur{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-l)}
+.nitem h4{font-size:14px;margin-bottom:2px}.nitem p{font-size:13px;color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ref{font-size:12px;color:var(--accent);background:var(--accent-l);border-radius:6px;padding:2px 8px;display:inline-block;margin:4px 0;border:0;cursor:pointer}
+/* drawer + ask */
+.drawer{position:fixed;top:52px;right:0;bottom:0;width:min(420px,100%);background:var(--white);border-left:1px solid var(--border);box-shadow:-6px 0 20px rgba(0,0,0,.12);z-index:40;padding:18px;transform:translateX(105%);transition:transform .2s;display:flex;flex-direction:column;gap:8px;overflow:auto}
+.drawer.open{transform:none}
+.askbtn{position:fixed;right:20px;bottom:20px;z-index:50;background:#2563eb;color:#fff;border:0;border-radius:28px;padding:13px 20px;font:600 15px Inter,sans-serif;box-shadow:0 6px 18px rgba(37,99,235,.45);cursor:pointer;display:flex;gap:8px;align-items:center}
+.askpanel{position:fixed;right:20px;bottom:82px;z-index:50;width:min(380px,calc(100vw - 40px));max-height:min(620px,calc(100vh - 150px));overflow:auto;background:var(--white);border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.2);padding:16px;display:none}
+.askpanel.open{display:block}
+.thread{border-top:1px solid var(--border);padding:10px 0;font-size:14px}
+.reply{background:var(--accent-l);border-radius:8px;padding:8px 10px;margin-top:6px}
+#notif{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.n{padding:10px 16px;border-radius:8px;font-size:14px;font-weight:500;box-shadow:var(--shadow-md);background:var(--green-l);color:var(--green);border:1px solid color-mix(in srgb,var(--green) 30%,transparent);pointer-events:auto}
+.n.warn{background:var(--amber-l);color:var(--amber)}.n.err{background:var(--red-l);color:var(--red)}
+.n button{margin-left:10px;background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+details.faq{padding:0;margin-bottom:8px}details.faq summary{cursor:pointer;padding:14px 18px;font-weight:600;list-style-position:inside}details.faq p{padding:0 18px 16px;color:var(--text2)}
+.links a{display:block;padding:10px 0;border-bottom:1px solid var(--border);text-decoration:none;font-weight:500}
+.links a small{display:block;color:var(--muted);font-weight:400}
+.links a:last-child{border:0}
+.tl{border-left:2px solid var(--border);margin-left:6px;padding-left:16px}
+.tl div{position:relative;padding:6px 0 12px}.tl div::before{content:'';position:absolute;left:-22px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.tl time{font-size:12px;color:var(--muted);font-weight:600}
+@media(max-width:900px){.player,.viewer,.notes,.hero{grid-template-columns:minmax(0,1fr)}.pdfwrap,.side{height:auto;max-height:80vh}}
+@media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}aside{position:sticky;top:52px;height:auto;z-index:20;border-right:0;border-bottom:1px solid var(--border);padding:6px 8px;overflow-x:auto}
+aside .slabel,aside .side-extra{display:none}nav{display:flex;gap:2px}nav a{white-space:nowrap;flex:none}header h1{font-size:17px}h2{font-size:26px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Patent Bar Study Center</h1><span id="hbadge" class="hbadge">Loading questions…</span></header>
+<div class="layout">
+<aside>
+  <div class="slabel">Study</div>
+  <nav id="nav">
+    <a href="#start" data-v="start">Start here</a>
+    <a href="#topics" data-v="topics">Study topics</a>
+    <a href="#videos" data-v="videos">Topic videos</a>
+    <a href="#practice" data-v="practice">Practice questions</a>
+    <a href="#exams" data-v="exams">Exam PDFs</a>
+    <a href="#notes" data-v="notes">My notes <span class="cnt" id="c-notes">0</span></a>
+    <a href="#review" data-v="review">Review later <span class="cnt" id="c-review">0</span></a>
+    <a href="#upload" data-v="upload">Upload an exam</a>
+    <a href="#mpep" data-v="mpep">MPEP and updates</a>
+    <a href="#faq" data-v="faq">Help and FAQ</a>
+    <a href="#admin" data-v="admin" id="nav-admin" hidden>Admin inbox</a>
+    <a href="#stats" data-v="stats" id="nav-stats" hidden>Admin statistics</a>
+  </nav>
+  <div class="side-extra">
+    <div class="slabel">Signed in</div>
+    <div style="padding:0 8px"><b id="me-name" class="small">Guest</b> <button class="btn btn-ghost btn-sm" id="me-edit" style="margin-left:4px" hidden>Change username</button></div>
+    <div class="slabel">Saved to</div>
+    <p class="small muted" style="padding:0 8px" id="sync-st">This browser</p>
+  </div>
+</aside>
+<main>
+
+<!-- START -->
+<section class="view" id="v-start">
+  <div class="hero">
+    <div class="card">
+      <h2>Pass the patent bar with real USPTO questions</h2>
+      <p>Watch a short video on each topic, practise on 800 questions from the USPTO's own 2000 to 2003 registration exams with the official model answers, and keep every note and weak spot in one place.</p>
+      <div class="row" style="margin-top:18px"><a class="btn btn-ghost" href="#practice">Start practising</a><a class="btn btn-ghost" href="#videos">Watch the videos</a><a class="btn btn-ghost" href="#faq">New here? Watch the quick tour</a></div>
+      <div class="stats"><div class="stat"><b id="s-q">800</b><span>past exam questions</span></div><div class="stat"><b>25</b><span>topic videos</span></div><div class="stat"><b>16</b><span>full exam sessions</span></div></div>
+    </div>
+    <div class="card">
+      <h3>Your progress</h3>
+      <p class="small muted" id="prog-sum">Answer a few questions and your weakest topics show up here.</p>
+      <div id="prog"></div>
+    </div>
+  </div>
+  <div class="notice"><b>About these questions.</b> Every practice question on this site comes from the USPTO registration exams given from 2000 to 2003, when the USPTO published its exams and model answers. Other practice sites use these same questions and variations of them. The law has changed since then, so read the "what has changed" list below before trusting an old answer.</div>
+  <div class="grid g2">
+    <div class="card"><h3>The exam today</h3><ul class="facts">
+      <li>100 multiple-choice questions on a computer at a Prometric test centre, offered year-round.</li>
+      <li>90 questions are scored and 10 are unscored beta questions you cannot tell apart.</li>
+      <li>You pass with 70% of scored questions, which is 63 of 90.</li>
+      <li>Two sessions of 50 questions with 3 hours each, so about 3.5 minutes a question.</li>
+      <li>The USPTO says the exam tests the MPEP, Ninth Edition, Revision 01.2024. A searchable MPEP is on screen during the test.</li>
+      <li>You get an unofficial result as soon as you finish.</li>
+    </ul><p class="small muted" style="margin-top:8px">Source: <a href="https://www.uspto.gov/learning-and-resources/patent-and-trademark-practitioners/becoming-patent-practitioner/registration" target="_blank" rel="noopener">USPTO registration examination page</a>. Check it before you book, because the USPTO revises the tested material from time to time.</p></div>
+    <div class="card"><h3>How to use this site</h3><ol class="steps">
+      <li>Take the <a href="https://www.prometric.com/files/htmldemos/uspto/tutpg1.htm" target="_blank" rel="noopener">Prometric practice tutorial</a> once so the test screen feels familiar.</li>
+      <li>Pick a topic, watch its video, then practise that topic in Study mode and read every model answer.</li>
+      <li>Flag anything confusing with Review later, and send rules you want to remember to My notes.</li>
+      <li>Once a week, sit a full 50-question session in Timed mode. Aim for 80% before you book the real exam.</li>
+      <li>Use the Ask admin button at the bottom right whenever you are stuck.</li>
+    </ol></div>
+    <div class="card"><h3>A six-week plan</h3><div class="tbl"><table><tbody>
+      <tr><td><b>Week 1</b></td><td>Filing, fees, specification and claim format, priority and PCT</td></tr>
+      <tr><td><b>Week 2</b></td><td>Novelty under §102 and obviousness under §103</td></tr>
+      <tr><td><b>Week 3</b></td><td>Claims and §112, restriction and double patenting, IDS and duty of disclosure</td></tr>
+      <tr><td><b>Week 4</b></td><td>Office actions, deadlines, RCE, appeals and petitions</td></tr>
+      <tr><td><b>Week 5</b></td><td>Issue, term and maintenance fees, reissue, reexamination, ethics</td></tr>
+      <tr><td><b>Week 6</b></td><td>Timed sessions, your Review later list and your weakest topics</td></tr>
+    </tbody></table></div></div>
+    <div class="card"><h3>What has changed since 2003</h3><ul class="facts small">
+      <li>The America Invents Act moved the U.S. to first-inventor-to-file for applications with an effective filing date on or after March 16, 2013. Today's §102 is different from the §102(a) to (g) in these old questions, and you need both.</li>
+      <li>Interferences gave way to derivation proceedings, and inter partes reexamination was replaced by inter partes review at the PTAB.</li>
+      <li>Practitioner ethics moved from 37 CFR Part 10 to the USPTO Rules of Professional Conduct in Part 11 in 2013.</li>
+      <li>Fees, entity status (micro entity now exists), oath and declaration rules, and continued prosecution applications (now design only) have all changed.</li>
+      <li>When an old answer and the current MPEP disagree, the current MPEP wins on the exam.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- TOPICS -->
+<section class="view" id="v-topics">
+  <h2>Study topics</h2>
+  <p class="muted" style="margin-bottom:14px">Every subject tested on the 2000 to 2003 exams, with its video and questions. Below that, build your own topics: name one, add questions to it, keep notes, and practise just that set. Your topics are saved to your own page.</p>
+  <div class="grid g3" id="tp-built"></div>
+  <div class="row" style="justify-content:space-between;margin-top:26px"><h3 style="margin:0">My topics</h3></div>
+  <div class="card" style="margin-top:10px"><div class="row"><input type="text" id="tp-name" placeholder="New topic name, for example: Deadlines I keep missing" style="flex:1;min-width:220px"><button class="btn btn-blue" id="tp-add">Create topic</button></div></div>
+  <div class="grid g3" id="tp-mine" style="margin-top:12px"></div>
+  <div id="tp-detail"></div>
+</section>
+
+<!-- VIDEOS -->
+<section class="view" id="v-videos">
+  <h2>Topic videos</h2>
+  <p class="muted" style="margin-bottom:14px">Each video teaches the key rules for one topic and walks through real exam questions. Part 1 uses the 2002 to 2003 exams and Part 2 uses the 2000 to 2001 exams. Captions are on by default.</p>
+  <div class="player">
+    <div>
+      <video id="vid" controls preload="auto" playsinline></video><p class="small muted" id="v-load" style="margin-top:6px" aria-live="polite"></p>
+      <div class="card" style="margin-top:12px"><h3 id="v-title">Choose a video</h3><p class="small muted" id="v-sub"></p>
+        <div class="row" style="margin-top:10px"><button class="btn btn-blue btn-sm" id="v-note">Add note at this moment</button><button class="btn btn-ghost btn-sm" id="v-flag">Review later</button><button class="btn btn-ghost btn-sm" id="v-prac">Practise this topic</button></div></div>
+    </div>
+    <div class="card plist"><div class="row" style="justify-content:space-between;margin-bottom:6px"><label class="chk"><input type="checkbox" id="v-auto" checked> Play the next video automatically</label><label class="chk"><input type="checkbox" id="v-shuf"> Shuffle</label></div><div class="row" style="margin-bottom:8px"><button class="btn btn-blue btn-sm" id="v-all">Play all</button><span class="small muted" id="v-upnext"></span></div><div id="plist"></div></div>
+  </div>
+</section>
+
+<!-- PRACTICE -->
+<section class="view" id="v-practice">
+  <h2>Practice questions</h2>
+  <div class="notice"><b>The real exam is timed.</b> You get 100 questions in about 6 hours, split into two 3-hour sessions of 50. Only 90 of the 100 are graded; the other 10 are unscored test questions you cannot pick out, so treat every question as if it counts. That works out to about 3 minutes 36 seconds a question. Leave "Time each question" on to build that pace, and use Pause when you want to stop and think.</div>
+  <div class="card" style="margin-bottom:16px"><h3>Final exams in USPTO format</h3><p class="small muted" style="margin-bottom:10px">Four fixed 50-question exams, each a 3-hour session like one half of the real test, mixing every topic in the same proportions as the old exams. No question appears in more than one final.</p><div class="exam-grid" id="finals"></div></div>
+  <div class="card">
+    <div class="toolbar">
+      <div><label class="f" for="p-topic">Topic</label><select id="p-topic"></select></div>
+      <div><label class="f" for="p-src">Questions from</label><select id="p-src"></select></div>
+      <div><label class="f" for="p-order">Order</label><select id="p-order"><option value="smart">Smart mix (missed ones more often)</option><option value="seq">Exam order</option><option value="rand">Random</option></select></div>
+      <div><label class="f" for="p-mode">Mode</label><select id="p-mode"><option value="study">Study: see the answer after each question</option><option value="exam">Timed: 3.5 minutes a question, score at the end</option></select></div>
+    </div>
+    <div class="row" style="margin-top:10px;justify-content:space-between">
+      <div class="row"><label class="chk"><input type="checkbox" id="p-qtimer" checked> Time each question</label><label class="chk"><input type="checkbox" id="p-missed"> Only ones I missed</label><label class="chk"><input type="checkbox" id="p-flag"> Only my Review later list</label></div>
+      <div class="row"><span class="small muted" id="p-count"></span><button class="btn btn-blue" id="p-start">Start</button></div>
+    </div>
+  </div>
+  <div id="p-area"></div>
+</section>
+
+<!-- EXAMS -->
+<section class="view" id="v-exams">
+  <h2>Exam PDFs</h2>
+  <p class="muted" style="margin-bottom:14px">The original USPTO question booklets and model answers, 2000 to 2003. Open one to read it here with a notes panel beside it, or open the PDF in a new tab.</p>
+  <div class="exam-grid" id="exam-grid"></div>
+  <div id="viewer-area"></div>
+</section>
+
+<!-- NOTES -->
+<section class="view" id="v-notes">
+  <div class="row" style="justify-content:space-between"><h2>My notes</h2><div class="row"><button class="btn btn-blue" id="n-new">New note</button><button class="btn btn-ghost" id="n-copy">Copy all notes</button></div></div>
+  <input type="search" id="n-search" placeholder="Search your notes" style="margin:10px 0">
+  <div class="notes"><div id="n-list"></div><div id="n-edit"></div></div>
+</section>
+
+<!-- REVIEW -->
+<section class="view" id="v-review">
+  <div class="row" style="justify-content:space-between"><h2>Review later</h2><button class="btn btn-blue" id="r-prac">Practise my flagged questions</button></div>
+  <p class="muted" style="margin-bottom:12px">Questions, videos and exam pages you flagged. Clear an item once you have it down.</p>
+  <div id="r-list"></div>
+</section>
+
+<!-- UPLOAD -->
+<section class="view" id="v-upload">
+  <h2>Upload an exam to practise</h2>
+  <p class="muted" style="margin-bottom:14px">Add another practice exam and it joins the practice tab under "Questions from". Files stay in your own browser and account; nobody else sees them.</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>1. Choose files</h3>
+      <label class="f" for="u-name">Name for this exam</label><input type="text" id="u-name" placeholder="For example: Review course exam 3">
+      <label class="f" for="u-q">Question file (PDF, CSV, Excel or text)</label><input type="file" id="u-q" accept=".pdf,.csv,.xlsx,.xls,.txt">
+      <label class="f" for="u-a">Answer key, if it is a separate file (optional)</label><input type="file" id="u-a" accept=".pdf,.txt,.csv">
+      <button class="btn btn-blue" id="u-go" style="margin-top:12px">Read the questions</button>
+      <p class="small muted" style="margin-top:12px">PDFs work best when questions are numbered "1." with choices "(A)" to "(E)". The answer key can be lines like "1. (C)" or "1. ANSWER: (C)". Spreadsheets need columns <code>question, A, B, C, D, E, answer</code> and may add <code>explanation</code> and <code>topic</code>.</p>
+    </div>
+    <div class="card"><h3>2. Check and save</h3><div id="u-prev" class="muted small">Nothing read yet.</div></div>
+  </div>
+  <h3 style="margin-top:22px">Your uploaded exams</h3><div id="u-list" class="muted small">None yet.</div>
+</section>
+
+<!-- MPEP -->
+<section class="view" id="v-mpep">
+  <h2>MPEP and updates</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Your references</h3><div class="links">
+      <a href="https://mpep.uspto.gov/RDMS/MPEP/current" target="_blank" rel="noopener">Current MPEP, searchable (Ninth Edition, Revision 01.2024)<small>The version the USPTO says the exam tests. Practise searching it, since you will use it during the test.</small></a>
+      <a href="https://www.uspto.gov/web/offices/pac/mpep/index.html" target="_blank" rel="noopener">MPEP download page on uspto.gov<small>Chapter PDFs and the full zipped PDF of Revision 01.2024</small></a>
+      <a href="https://www.uspto.gov/web/offices/pac/mpep/old/mpep_E9R08-2017.htm" target="_blank" rel="noopener">MPEP Ninth Edition, Revision 08.2017 (PDF archive)<small>An older revision kept for reference. Use it alongside the current one, not instead of it.</small></a>
+      <a href="https://www.uspto.gov/web/offices/pac/mpep/mpep-0005-change-summary.html" target="_blank" rel="noopener">MPEP change summary<small>What changed in each revision</small></a>
+      <a href="https://www.uspto.gov/web/offices/pac/mpep/subsequent-publications.pdf" target="_blank" rel="noopener">Changes since the last revision<small>USPTO notices issued after January 31, 2024 that will go into the next MPEP</small></a>
+      <a href="https://www.uspto.gov/web/offices/pac/mpep/consolidated_laws.pdf" target="_blank" rel="noopener">Consolidated patent laws (35 U.S.C.)</a>
+      <a href="https://www.uspto.gov/web/offices/pac/mpep/consolidated_rules.pdf" target="_blank" rel="noopener">Consolidated patent rules (37 CFR)</a>
+      <a href="https://www.prometric.com/files/htmldemos/uspto/tutpg1.htm" target="_blank" rel="noopener">Prometric practice tutorial for the USPTO exam<small>Click through the real test screens before exam day</small></a>
+    </div></div>
+    <div class="card"><h3>MPEP change log</h3><p class="small muted" style="margin-bottom:12px">Updates from the admin appear first, followed by USPTO notices that change parts of the current MPEP.</p>
+      <div id="news-admin"></div>
+      <div class="tl">
+        <div><time>September 2026</time><br>The USPTO registration exam page lists MPEP Ninth Edition, Revision 01.2024 as the tested version.</div>
+        <div><time>December 5, 2025</time><br>Advance notice of MPEP changes in light of <i>Ex parte Desjardins</i> on subject matter eligibility (§101).</div>
+        <div><time>October 24, 2025</time><br>Advance notices on false assertions or certifications of entity status, and on the PE2E Search similarity search feature.</div>
+        <div><time>January 2025</time><br>Revised form paragraphs for design patents and for FY2025 fee setting.</div>
+        <div><time>November 2024</time><br>MPEP Ninth Edition, Revision 01.2024 published, current as of January 31, 2024.</div>
+      </div>
+      <p class="small muted">Source: <a href="https://www.uspto.gov/web/offices/pac/mpep/index.html" target="_blank" rel="noopener">USPTO MPEP page</a>, checked December 2026.</p>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section class="view" id="v-stats">
+  <h2>Admin statistics</h2>
+  <p class="muted" style="margin-bottom:14px">Only you can open this page. It counts every signed-in student who has answered questions.</p>
+  <div class="grid g3" id="st-kpi"></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Most problematic topics</h3><p class="small muted">Share of answers that were wrong, worst first.</p><div id="st-topics"></div></div>
+    <div class="card"><h3>Most-missed questions</h3><div id="st-qs"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Students</h3><input type="search" id="st-search" placeholder="Search by username" style="margin:6px 0 10px"><div id="st-users"></div></div>
+</section>
+
+<!-- name dialog -->
+<div class="drawer" id="namebox" role="dialog" aria-label="Choose a username" style="top:auto;bottom:0;height:auto;max-height:70vh">
+  <h3>Choose your username</h3>
+  <p class="small muted">You are signed in with your Claude account, so your notes, topics and progress are saved to you. Pick the name the site shows. The site admin sees your username and your practice scores, never your notes.</p>
+  <input type="text" id="nb-name" maxlength="40" placeholder="For example: wayne_studies">
+  <div class="row"><button class="btn btn-blue" id="nb-save">Save username</button><button class="btn btn-ghost" id="nb-skip">Later</button></div>
+</div>
+
+<!-- FAQ -->
+<section class="view" id="v-faq">
+  <h2>Help and FAQ</h2>
+  <div class="grid g2" style="align-items:start">
+    <div class="card"><h3>Quick tour of the site (under 2 minutes)</h3><video id="howto" controls preload="auto" playsinline></video><p class="small muted" id="howto-st" aria-live="polite"></p><p class="small muted" style="margin-top:8px">Shows where everything is and how to study with it.</p></div>
+    <div><details class="card faq"><summary>Where do these questions come from?</summary><p>Every question is from a real USPTO patent registration exam given between 2000 and 2003, when the USPTO published its exams with model answers. Other practice sites use these same questions and variations of them. Each question shows the exam and question number it came from, and the Exam PDFs page has the original booklets.</p></details><details class="card faq"><summary>Are the old answers still correct today?</summary><p>Mostly, but not always. The America Invents Act (first-inventor-to-file from March 16, 2013), the move of ethics rules to 37 CFR Part 11, new fees and other changes mean some old answers are out of date. The Start here page lists the main changes. When an old answer and the current MPEP disagree, go with the current MPEP.</p></details><details class="card faq"><summary>Which MPEP does the real exam use?</summary><p>The USPTO says the exam tests the MPEP, Ninth Edition, Revision 01.2024. The MPEP and updates page links to it, to the older 2017 PDF, and to the USPTO's change summaries. The admin also posts updates there.</p></details><details class="card faq"><summary>What is the difference between Study mode and Timed mode?</summary><p>Study mode shows the right answer and the USPTO's explanation as soon as you pick a choice. Timed mode works like the real exam: up to 50 questions at about 3.5 minutes each, no answers until you press Finish and score, and a question grid so you can jump around and mark questions to revisit.</p></details><details class="card faq"><summary>How does the question timer work?</summary><p>With "Time each question" on, a clock runs on every question and turns amber after 3 minutes 36 seconds, the pace you need on the real exam (100 questions in about 6 hours, 90 of them graded). Press Pause timer whenever you want to stop and think, then Resume. Your time on each question is saved, shown after you answer, and listed in your score table.</p></details><details class="card faq"><summary>What are the final exams?</summary><p>Four fixed 50-question exams on the Practice page, each a 3-hour session in the USPTO format with directions first, a question grid and Mark to revisit. They mix every topic, never repeat a question between them, and keep your best and most recent score.</p></details><details class="card faq"><summary>What does Smart mix do?</summary><p>It shuffles your questions but brings back the ones you got wrong more often, and mixes in ones you have not seen yet. Use it once you have done a first pass through a topic.</p></details><details class="card faq"><summary>How do I save a question to look at later?</summary><p>Press Review later on any question, video or exam PDF page. Everything you flag is on the Review later page, and the button there practises all your flagged questions in one go.</p></details><details class="card faq"><summary>How do notes work?</summary><p>Press Send to my notes on a question, Add note at this moment under a video, or type in the notes panel beside any exam PDF. Every note remembers where it came from, so you can click back to the question, the moment in the video, or the PDF page. My notes has search, editing, and Copy all notes, so you can paste them into a document.</p></details><details class="card faq"><summary>Can I make my own study topics?</summary><p>Yes. On Study topics, type a name and press Create topic. Add questions with the Add to my topic button on any question, or search all 800 questions from the topic's edit panel. Each topic has its own notes box, and you can practise it from the Practice page under My topics.</p></details><details class="card faq"><summary>Can I practise with another exam I have?</summary><p>Yes. On Upload an exam, choose a PDF, CSV or Excel file and, if it has one, a separate answer key. The site reads the questions, shows you a preview, and adds the exam to the Questions from list on the Practice page. Scanned PDFs that are only pictures cannot be read, so use a CSV for those.</p></details><details class="card faq"><summary>Do the videos play one after another?</summary><p>Yes. Leave Play the next video automatically ticked and the next video starts when one ends. Tick Shuffle to play them in random order, or press Play all to start the full list. Captions are on by default.</p></details><details class="card faq"><summary>Is my work saved? Can I use another device?</summary><p>When you are signed in with Claude and have Contributor access to this page, your notes, topics, flags and scores are saved to your account and show up on any device. Otherwise they are saved in the browser you are using, so use the same browser each time.</p></details><details class="card faq"><summary>Who can see my notes and scores?</summary><p>Nobody else can see your notes, flags or topics. The site admin can see your username and your practice scores (how many questions you answered, how many you got right, and which topics give you trouble), so they can help where students struggle.</p></details><details class="card faq"><summary>How do I ask a question?</summary><p>Press Ask admin at the bottom right of any page. If you are on a question, video or PDF, you can attach it so the admin knows exactly what you mean. The admin's reply shows up in the same panel.</p></details><details class="card faq"><summary>How do I prepare for the test screen itself?</summary><p>Take the Prometric practice tutorial (linked on Start here and on MPEP and updates) so the real test screens feel familiar. Also practise searching the MPEP quickly, since you can search it on screen during the exam.</p></details></div>
+  </div>
+</section>
+
+<!-- ADMIN -->
+<section class="view" id="v-admin">
+  <h2>Admin inbox</h2>
+  <p class="muted" style="margin-bottom:14px">Questions people sent with Ask admin. Your reply shows up in their Ask admin panel.</p>
+  <div id="a-list" class="card">Loading…</div>
+  <div class="card" style="margin-top:16px"><h3>Post an MPEP update</h3>
+    <label class="f" for="nw-t">Headline</label><input type="text" id="nw-t">
+    <label class="f" for="nw-b">What changed and what students should do</label><textarea id="nw-b" rows="3"></textarea>
+    <label class="f" for="nw-u">Link (https only, optional)</label><input type="text" id="nw-u">
+    <button class="btn btn-blue" id="nw-go" style="margin-top:10px">Post update</button>
+  </div>
+</section>
+</main>
+</div>
+
+<!-- notes drawer -->
+<div class="drawer" id="drawer" role="dialog" aria-label="Add a note">
+  <div class="row" style="justify-content:space-between"><h3 style="margin:0">Add to my notes</h3><button class="btn btn-ghost btn-sm" id="d-close">Close</button></div>
+  <span class="ref" id="d-ref"></span>
+  <label class="f" for="d-title">Title</label><input type="text" id="d-title">
+  <label class="f" for="d-body">Note</label><textarea id="d-body" rows="10"></textarea>
+  <button class="btn btn-blue" id="d-save">Save note</button>
+</div>
+
+<button class="askbtn" id="askbtn" aria-expanded="false">Ask admin</button>
+<div class="askpanel" id="askpanel" role="dialog" aria-label="Ask the admin a question">
+  <h3>Ask the admin</h3>
+  <p class="small muted">Stuck on a rule or a question? Send it here and the site admin will answer.</p>
+  <label class="chk" id="ask-ctx-row" hidden><input type="checkbox" id="ask-ctx" checked> <span id="ask-ctx-lbl"></span></label>
+  <textarea id="ask-txt" rows="4" placeholder="Type your question"></textarea>
+  <label class="f" for="ask-contact">How to reach you, if you want an email reply (optional)</label><input type="email" id="ask-contact" placeholder="you@example.com">
+  <div class="row" style="margin-top:10px"><button class="btn btn-blue" id="ask-send">Send question</button></div>
+  <p class="small" id="ask-st" style="margin-top:8px"></p>
+  <div id="ask-mine"></div>
+</div>
+<div id="notif"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

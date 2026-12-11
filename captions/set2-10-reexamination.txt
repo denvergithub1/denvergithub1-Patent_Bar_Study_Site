@@ -1,0 +1,98 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:06.409
+Part two of reexamination, with two questions from the two thousand and two thousand one exams.
+
+2
+00:00:07.709 --> 00:00:11.997
+A court's final decision that a patent is invalid binds the Patent Office.
+
+3
+00:00:12.247 --> 00:00:14.892
+But a decision upholding validity does not.
+
+4
+00:00:15.142 --> 00:00:22.865
+In reexam, no claim may be broadened, and a claim is broader if it's broader in any respect, even if it's narrower in others.
+
+5
+00:00:23.115 --> 00:00:27.125
+And reexam is based only on patents and printed publications.
+
+6
+00:00:28.425 --> 00:00:29.407
+Question one.
+
+7
+00:00:29.657 --> 00:00:32.430
+How do court decisions affect reexamination?
+
+8
+00:00:35.730 --> 00:00:36.903
+The answer is B.
+
+9
+00:00:37.153 --> 00:00:42.849
+A court upholding validity doesn't stop the Patent Office from rejecting the claims over new art.
+
+10
+00:00:43.099 --> 00:00:46.193
+But a final invalidity ruling does bind the Office.
+
+11
+00:00:46.443 --> 00:00:51.968
+And there are other ways to submit art, like a prior art citation under section three oh one.
+
+12
+00:00:53.268 --> 00:00:54.249
+Question two.
+
+13
+00:00:54.499 --> 00:00:57.870
+The owner swaps knife for cutting means, and adds serrated.
+
+14
+00:00:58.120 --> 00:00:59.592
+Is that allowed in reexam?
+
+15
+00:01:02.892 --> 00:01:04.044
+The answer is A.
+
+16
+00:01:04.294 --> 00:01:11.590
+Swapping knife for cutting means broadens the claim, and broader in any respect is broadening, even though serrated narrows it.
+
+17
+00:01:11.840 --> 00:01:14.571
+Support in the specification doesn't fix that.
+
+18
+00:01:15.871 --> 00:01:16.703
+Updates.
+
+19
+00:01:16.953 --> 00:01:19.193
+Ex parte reexam works the same today.
+
+20
+00:01:19.443 --> 00:01:25.800
+Inter partes reexam was replaced by inter partes review and post-grant review in twenty twelve.
+
+21
+00:01:26.050 --> 00:01:30.978
+And supplemental examination now lets owners submit any kind of information.
+
+22
+00:01:32.278 --> 00:01:33.089
+Remember.
+
+23
+00:01:33.339 --> 00:01:36.603
+Invalidity binds the Office, but upheld validity doesn't.
+
+24
+00:01:36.853 --> 00:01:41.077
+And broader in any respect is broadening, which isn't allowed in reexam.
+

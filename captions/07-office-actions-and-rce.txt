@@ -1,0 +1,138 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:07.198
+This video covers replying to office actions, final rejections, and requests for continued examination.
+
+2
+00:00:07.448 --> 00:00:10.520
+Key rules first, then three real exam questions.
+
+3
+00:00:11.820 --> 00:00:16.471
+You usually get three months to reply, and you can buy extensions up to six months.
+
+4
+00:00:16.721 --> 00:00:19.067
+After that, the application is abandoned.
+
+5
+00:00:19.317 --> 00:00:23.157
+You can't add new matter after filing, and that includes new drawings.
+
+6
+00:00:23.407 --> 00:00:29.893
+After a final rejection, your options narrow: appeal, file an R C E, or make limited amendments.
+
+7
+00:00:30.143 --> 00:00:38.655
+An R C E, a request for continued examination, means paying the fee and filing a submission, and then examination continues.
+
+8
+00:00:39.955 --> 00:00:40.936
+Question one.
+
+9
+00:00:41.186 --> 00:00:43.405
+The specification lacks enablement.
+
+10
+00:00:43.655 --> 00:00:44.999
+What can't your client do?
+
+11
+00:00:48.299 --> 00:00:49.472
+The answer is B.
+
+12
+00:00:49.722 --> 00:00:52.879
+A drawing filed later can't fix a lack of enablement.
+
+13
+00:00:53.129 --> 00:00:54.324
+That would be new matter.
+
+14
+00:00:54.574 --> 00:00:59.822
+Arguing, amending without new matter, or filing a continuation-in-part are all fine.
+
+15
+00:01:01.122 --> 00:01:02.103
+Question two.
+
+16
+00:01:02.353 --> 00:01:05.489
+Xavier replies two months after a final rejection.
+
+17
+00:01:05.739 --> 00:01:08.598
+When can the examiner still amend and allow the case?
+
+18
+00:01:11.898 --> 00:01:13.050
+The answer is C.
+
+19
+00:01:13.300 --> 00:01:17.311
+Because Xavier replied within two months, no extension fee is needed.
+
+20
+00:01:17.561 --> 00:01:22.169
+But the absolute limit is six months from the final action, not from the reply.
+
+21
+00:01:22.419 --> 00:01:26.621
+Four months after the reply is exactly six months, so it's still in time.
+
+22
+00:01:26.871 --> 00:01:28.813
+Five months after would be too late.
+
+23
+00:01:30.113 --> 00:01:31.115
+Question three.
+
+24
+00:01:31.365 --> 00:01:34.011
+What does not count as an R C E submission?
+
+25
+00:01:37.311 --> 00:01:38.463
+The answer is A.
+
+26
+00:01:38.713 --> 00:01:42.553
+An appeal brief or reply brief is not an R C E submission.
+
+27
+00:01:42.803 --> 00:01:45.917
+New arguments, new evidence, and amendments all count.
+
+28
+00:01:47.217 --> 00:01:53.105
+Since these exams, continued prosecution applications have been limited to design applications.
+
+29
+00:01:53.355 --> 00:01:56.001
+For utility cases, you use an R C E.
+
+30
+00:01:56.251 --> 00:01:59.493
+The deadline rules and the no-new-matter rule are unchanged.
+
+31
+00:02:00.793 --> 00:02:01.604
+Remember.
+
+32
+00:02:01.854 --> 00:02:03.902
+Three months, extendable to six.
+
+33
+00:02:04.152 --> 00:02:06.349
+No new matter, including new drawings.
+
+34
+00:02:06.599 --> 00:02:09.586
+And an appeal brief is not an R C E submission.
+

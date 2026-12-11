@@ -1,0 +1,150 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:04.361
+This video covers novelty and prior art under section one oh two.
+
+2
+00:00:04.611 --> 00:00:07.832
+First the key rules, then three real exam questions.
+
+3
+00:00:09.132 --> 00:00:14.273
+A claim is anticipated when a single prior art reference shows every element of it.
+
+4
+00:00:14.523 --> 00:00:17.723
+A printed publication is anything the public can get to.
+
+5
+00:00:17.973 --> 00:00:20.427
+It doesn't matter whether anyone actually read it.
+
+6
+00:00:20.677 --> 00:00:24.026
+A confidential document is not a printed publication.
+
+7
+00:00:24.276 --> 00:00:27.625
+And on sale means selling or offering the invention itself.
+
+8
+00:00:27.875 --> 00:00:30.073
+Selling just the patent rights doesn't count.
+
+9
+00:00:31.373 --> 00:00:32.354
+Question one.
+
+10
+00:00:32.604 --> 00:00:35.036
+Which of these is not a printed publication?
+
+11
+00:00:35.286 --> 00:00:36.566
+Pause here and try it.
+
+12
+00:00:39.866 --> 00:00:41.018
+The answer is C.
+
+13
+00:00:41.268 --> 00:00:45.257
+The report was meant to stay confidential, so the public couldn't get to it.
+
+14
+00:00:45.507 --> 00:00:47.747
+All the others were publicly accessible.
+
+15
+00:00:47.997 --> 00:00:51.069
+The library manual counts even though nobody read it.
+
+16
+00:00:52.369 --> 00:00:53.351
+Question two.
+
+17
+00:00:53.601 --> 00:00:55.286
+Which of these is not on sale?
+
+18
+00:00:58.586 --> 00:00:59.717
+The answer is E.
+
+19
+00:00:59.967 --> 00:01:02.953
+Selling the patent rights is not selling the invention.
+
+20
+00:01:03.203 --> 00:01:09.710
+A conditional sale, a sale with no profit, a single sale, or just an offer all still count as on sale.
+
+21
+00:01:11.010 --> 00:01:12.013
+Question three.
+
+22
+00:01:12.263 --> 00:01:16.892
+Roberto files in the U.S. fourteen months after finishing his invention.
+
+23
+00:01:17.142 --> 00:01:18.806
+Which of these bars his patent?
+
+24
+00:01:22.106 --> 00:01:23.258
+The answer is A.
+
+25
+00:01:23.508 --> 00:01:32.852
+Under old section one oh two d, your own foreign patent is a bar if you filed it more than a year early and it was granted before you filed in the U.S.
+
+26
+00:01:33.102 --> 00:01:36.046
+B and C fall inside the one-year grace period.
+
+27
+00:01:36.296 --> 00:01:39.112
+And under the old law, a foreign sale didn't count.
+
+28
+00:01:40.412 --> 00:01:42.332
+Big changes since these exams.
+
+29
+00:01:42.582 --> 00:01:52.011
+The America Invents Act replaced old one oh two a through g with first inventor to file, for applications filed from March sixteenth, twenty thirteen.
+
+30
+00:01:52.261 --> 00:01:55.824
+Prior art is now measured against your effective filing date.
+
+31
+00:01:56.074 --> 00:02:00.213
+The one-year grace period only covers the inventor's own disclosures.
+
+32
+00:02:00.463 --> 00:02:05.839
+And sales or uses anywhere in the world now count, so choice D would be prior art today.
+
+33
+00:02:06.089 --> 00:02:08.990
+The publication and on-sale basics still apply.
+
+34
+00:02:10.290 --> 00:02:11.101
+Remember.
+
+35
+00:02:11.351 --> 00:02:13.932
+Public access makes a printed publication.
+
+36
+00:02:14.182 --> 00:02:16.742
+Selling rights isn't a sale of the invention.
+
+37
+00:02:16.992 --> 00:02:20.469
+And today, it's first to file, with worldwide prior art.
+

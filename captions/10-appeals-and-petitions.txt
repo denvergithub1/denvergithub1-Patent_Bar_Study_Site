@@ -1,0 +1,126 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:04.531
+This video covers appeals to the Board, and how they differ from petitions.
+
+2
+00:00:04.781 --> 00:00:07.853
+Key rules first, then three real exam questions.
+
+3
+00:00:09.153 --> 00:00:18.839
+You can appeal once any claim has been rejected twice, even if the two rejections were in a parent and a continuation, or once it's been finally rejected.
+
+4
+00:00:19.089 --> 00:00:21.073
+Rejections are appealed to the Board.
+
+5
+00:00:21.323 --> 00:00:25.376
+Objections and procedural issues go by petition to the Director.
+
+6
+00:00:25.626 --> 00:00:33.370
+After a notice of appeal, amendments are generally entered only if they remove issues or adopt the examiner's suggestions.
+
+7
+00:00:33.620 --> 00:00:40.767
+And the Board can send a case back to the examiner for explanation, but it can't force the examiner to enter a paper he refused.
+
+8
+00:00:42.067 --> 00:00:43.048
+Question one.
+
+9
+00:00:43.298 --> 00:00:44.855
+When can the applicant appeal?
+
+10
+00:00:48.155 --> 00:00:49.329
+The answer is B.
+
+11
+00:00:49.579 --> 00:00:53.355
+Twice rejected can count across a parent and a continuation.
+
+12
+00:00:53.605 --> 00:00:58.106
+Objections never count, because objections go by petition, not appeal.
+
+13
+00:00:59.406 --> 00:01:00.387
+Question two.
+
+14
+00:01:00.637 --> 00:01:04.840
+When should the examiner enter an amendment filed after a notice of appeal?
+
+15
+00:01:08.140 --> 00:01:09.292
+The answer is C.
+
+16
+00:01:09.542 --> 00:01:13.595
+Amendments that simplify the appeal by removing issues get entered.
+
+17
+00:01:13.845 --> 00:01:15.893
+Amendments that raise new issues don't.
+
+18
+00:01:16.143 --> 00:01:17.807
+The other choices are made up.
+
+19
+00:01:19.107 --> 00:01:20.110
+Question three.
+
+20
+00:01:20.360 --> 00:01:23.027
+Which is not a proper reason for the Board to remand?
+
+21
+00:01:26.327 --> 00:01:27.479
+The answer is D.
+
+22
+00:01:27.729 --> 00:01:33.553
+If the examiner refuses to enter an affidavit, you challenge that by petition, not on appeal.
+
+23
+00:01:33.803 --> 00:01:36.405
+The Board can remand for the other reasons listed.
+
+24
+00:01:37.705 --> 00:01:38.537
+Updates.
+
+25
+00:01:38.787 --> 00:01:45.529
+The Board of Patent Appeals and Interferences became the Patent Trial and Appeal Board, or PTAB, in twenty twelve.
+
+26
+00:01:45.779 --> 00:01:49.128
+The appeal brief is due two months after the notice of appeal.
+
+27
+00:01:49.378 --> 00:01:54.178
+The twice-rejected rule and the split between appeals and petitions still apply.
+
+28
+00:01:55.478 --> 00:01:56.289
+Remember.
+
+29
+00:01:56.539 --> 00:01:59.483
+Twice or finally rejected means you can appeal.
+
+30
+00:01:59.733 --> 00:02:02.741
+Rejections are appealed, objections are petitioned.
+
+31
+00:02:02.991 --> 00:02:06.489
+And after appeal, amendments that remove issues get entered.
+

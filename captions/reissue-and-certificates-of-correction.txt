@@ -1,0 +1,230 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:03.571
+Let's cover reissue patents and certificates of correction.
+
+2
+00:00:03.821 --> 00:00:08.707
+First the key rules, then four real exam questions with the right answer and why.
+
+3
+00:00:10.007 --> 00:00:15.383
+A reissue fixes an error that makes a patent wholly or partly inoperative or invalid.
+
+4
+00:00:15.633 --> 00:00:19.259
+You can narrow the claims at any time while the patent is in force.
+
+5
+00:00:19.509 --> 00:00:23.392
+But if you want broader claims, you must file within two years of the grant.
+
+6
+00:00:23.642 --> 00:00:26.799
+The intent to broaden has to show up within those two years.
+
+7
+00:00:27.049 --> 00:00:29.823
+Once it does, the broader claims can be added later.
+
+8
+00:00:30.073 --> 00:00:35.171
+You can't recapture subject matter you gave up during prosecution to get the patent allowed.
+
+9
+00:00:35.421 --> 00:00:40.392
+And failing to file a divisional on time is not an error that reissue can fix.
+
+10
+00:00:40.642 --> 00:00:45.165
+For small mistakes, like typos, a certificate of correction is the simpler tool.
+
+11
+00:00:46.465 --> 00:00:47.830
+Here's the first question.
+
+12
+00:00:48.080 --> 00:00:50.576
+A reissue is filed within two years of grant.
+
+13
+00:00:50.826 --> 00:00:54.495
+When can the applicant add broader claims after the two years are up?
+
+14
+00:00:54.745 --> 00:00:56.815
+Pause here if you want to try it yourself.
+
+15
+00:01:00.115 --> 00:01:01.267
+The answer is A.
+
+16
+00:01:01.517 --> 00:01:08.834
+Saying in the reissue oath that the claims will be broadened shows intent within the two years, so the broader claims can come later.
+
+17
+00:01:09.084 --> 00:01:12.028
+B is wrong because the limit is two years, not three.
+
+18
+00:01:12.278 --> 00:01:18.529
+C is wrong because filing on the anniversary is on time, but you still have to show intent to broaden then.
+
+19
+00:01:18.779 --> 00:01:22.405
+D and E are wrong because no intent was shown within two years.
+
+20
+00:01:23.705 --> 00:01:24.687
+Question two.
+
+21
+00:01:24.937 --> 00:01:28.009
+A patent was granted on May eighth, two thousand one.
+
+22
+00:01:28.259 --> 00:01:33.997
+The company that owns it wants to broaden the claims, but none of the five inventors can be found to sign.
+
+23
+00:01:34.247 --> 00:01:36.039
+Today is the two-year deadline.
+
+24
+00:01:36.289 --> 00:01:37.825
+What should the practitioner do?
+
+25
+00:01:41.125 --> 00:01:42.256
+The answer is E.
+
+26
+00:01:42.506 --> 00:01:47.925
+A reissue application gets a filing date even without the signed declaration or the fee.
+
+27
+00:01:48.175 --> 00:01:49.625
+Those can be filed later.
+
+28
+00:01:49.875 --> 00:01:54.846
+What matters is getting at least one broadening claim on file before the two years run out.
+
+29
+00:01:55.096 --> 00:01:57.955
+A, B, and D all wait, so they miss the deadline.
+
+30
+00:01:58.205 --> 00:02:01.021
+C files on time, but without a broadening claim.
+
+31
+00:02:02.321 --> 00:02:04.390
+Question three is about recapture.
+
+32
+00:02:04.640 --> 00:02:06.987
+When does impermissible recapture exist?
+
+33
+00:02:10.287 --> 00:02:11.439
+The answer is C.
+
+34
+00:02:11.689 --> 00:02:16.446
+Recapture means using a reissue to take back what you gave up to get the patent allowed.
+
+35
+00:02:16.696 --> 00:02:22.435
+So the test is: did you drop or broaden a limitation that you relied on during prosecution?
+
+36
+00:02:22.685 --> 00:02:25.949
+A is wrong because adding a limitation narrows the claim.
+
+37
+00:02:26.199 --> 00:02:30.444
+B is wrong because recapture applies to reissues, not continuations.
+
+38
+00:02:30.694 --> 00:02:33.851
+D mixes in the two-year rule, which is a separate issue.
+
+39
+00:02:35.151 --> 00:02:40.613
+Last question: certificates of correction for mistakes that were the Patent Office's own fault.
+
+40
+00:02:40.863 --> 00:02:42.463
+When can the Office issue one?
+
+41
+00:02:45.763 --> 00:02:46.915
+The answer is D.
+
+42
+00:02:47.165 --> 00:02:55.079
+The Office can correct its own mistake on its own initiative, but it must notify the patentee first and give them a chance to be heard.
+
+43
+00:02:55.329 --> 00:02:59.596
+A is wrong because third parties have no standing to demand a certificate.
+
+44
+00:02:59.846 --> 00:03:02.982
+B is wrong because the patentee is always notified.
+
+45
+00:03:03.232 --> 00:03:08.715
+C and E are wrong because neither an interference nor a patentee request is required.
+
+46
+00:03:10.015 --> 00:03:12.553
+A quick note on what's changed since these exams.
+
+47
+00:03:12.803 --> 00:03:22.105
+The America Invents Act removed the requirement that errors arise without deceptive intent, so answer choices about deceptive intent are outdated.
+
+48
+00:03:22.355 --> 00:03:26.131
+Today, the assignee of the entire interest can file a reissue.
+
+49
+00:03:26.381 --> 00:03:31.885
+For a broadening reissue, that only works if the assignee also filed the original application.
+
+50
+00:03:32.135 --> 00:03:39.729
+Interferences and inter partes reexamination are gone, replaced by derivation proceedings and inter partes review.
+
+51
+00:03:39.979 --> 00:03:45.931
+The two-year broadening limit, the recapture rule, and certificates of correction all still work the same way.
+
+52
+00:03:47.231 --> 00:03:48.127
+To wrap up.
+
+53
+00:03:48.377 --> 00:03:52.601
+Broaden only within two years, and showing intent within two years is enough.
+
+54
+00:03:52.851 --> 00:03:55.667
+Get the filing date first, the paperwork can follow.
+
+55
+00:03:55.917 --> 00:03:58.264
+Recapture means broadening what you gave up.
+
+56
+00:03:58.514 --> 00:04:02.354
+And the Office can fix its own mistakes, after telling the patentee.
+
+57
+00:04:02.604 --> 00:04:03.585
+That's reissue.
+

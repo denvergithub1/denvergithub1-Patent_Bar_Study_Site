@@ -1,0 +1,122 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:06.366
+Part two of obviousness, with three more questions from the two thousand and two thousand one exams.
+
+2
+00:00:07.666 --> 00:00:12.551
+Once the examiner makes a prima facie case of obviousness, the burden shifts to you.
+
+3
+00:00:12.801 --> 00:00:24.001
+You rebut it with objective evidence, usually in a rule one thirty-two declaration, like unexpected results, commercial success, long-felt need, or the failure of others.
+
+4
+00:00:24.251 --> 00:00:26.406
+How the invention was made doesn't matter.
+
+5
+00:00:26.656 --> 00:00:32.757
+And routine changes, like size, shape, reversing parts, or removing a part, are usually obvious.
+
+6
+00:00:34.057 --> 00:00:35.039
+Question one.
+
+7
+00:00:35.289 --> 00:00:38.275
+How do you rebut a prima facie case of obviousness?
+
+8
+00:00:41.575 --> 00:00:42.749
+The answer is B.
+
+9
+00:00:42.999 --> 00:00:47.628
+You need objective evidence, typically in a rule one thirty-two declaration.
+
+10
+00:00:47.878 --> 00:00:54.001
+Arguments aren't evidence, the burden does shift to you, and your evidence can even be in the specification.
+
+11
+00:00:55.301 --> 00:00:56.282
+Question two.
+
+12
+00:00:56.532 --> 00:00:58.857
+What belongs in an obviousness analysis?
+
+13
+00:01:02.157 --> 00:01:03.309
+The answer is C.
+
+14
+00:01:03.559 --> 00:01:06.461
+The level of ordinary skill is a Graham factor.
+
+15
+00:01:06.711 --> 00:01:10.252
+How the invention was made and economic reasons don't matter.
+
+16
+00:01:10.502 --> 00:01:11.995
+D is about enablement.
+
+17
+00:01:12.245 --> 00:01:16.640
+And only your own invention's commercial success counts, not the prior art's.
+
+18
+00:01:17.940 --> 00:01:18.943
+Question three.
+
+19
+00:01:19.193 --> 00:01:21.539
+Which change might make the claim patentable?
+
+20
+00:01:24.839 --> 00:01:25.991
+The answer is C.
+
+21
+00:01:26.241 --> 00:01:29.377
+A purified form with a different use can be patentable.
+
+22
+00:01:29.627 --> 00:01:37.563
+Changing size or shape, reversing parts, or removing a part when that was expected are all routine, and so they're obvious.
+
+23
+00:01:38.863 --> 00:01:39.695
+Updates.
+
+24
+00:01:39.945 --> 00:01:47.604
+The K S R case in two thousand seven made obviousness more flexible, so common sense and predictable results count.
+
+25
+00:01:47.854 --> 00:01:51.651
+Obviousness is now judged as of the effective filing date.
+
+26
+00:01:51.901 --> 00:01:53.971
+Rebuttal evidence works the same way.
+
+27
+00:01:55.271 --> 00:01:56.081
+Remember.
+
+28
+00:01:56.331 --> 00:01:57.419
+Rebut with facts.
+
+29
+00:01:57.669 --> 00:01:59.888
+Only your own invention's success counts.
+
+30
+00:02:00.138 --> 00:02:04.063
+And routine changes are obvious, but new utility can save you.
+

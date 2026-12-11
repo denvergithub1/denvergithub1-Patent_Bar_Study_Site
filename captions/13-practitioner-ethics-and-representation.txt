@@ -1,0 +1,150 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:05.491
+This video covers practitioner ethics, powers of attorney, and inventors who won't sign.
+
+2
+00:00:05.741 --> 00:00:08.813
+Key rules first, then three real exam questions.
+
+3
+00:00:10.113 --> 00:00:16.684
+You can't limit your liability to a client for mistakes, and client money advanced for fees goes in a trust account.
+
+4
+00:00:16.934 --> 00:00:18.470
+Be candid with the Office.
+
+5
+00:00:18.720 --> 00:00:24.480
+Disclose controlling law that's against you, and don't vouch for facts from your own personal experience.
+
+6
+00:00:24.730 --> 00:00:28.826
+A power of attorney goes to individual practitioners, not to a firm.
+
+7
+00:00:29.076 --> 00:00:34.751
+And revoking the principal attorney's power also revokes any powers that attorney gave to others.
+
+8
+00:00:36.051 --> 00:00:37.032
+Question one.
+
+9
+00:00:37.282 --> 00:00:38.583
+Which of these is allowed?
+
+10
+00:00:41.883 --> 00:00:43.057
+The answer is B.
+
+11
+00:00:43.307 --> 00:00:45.696
+Encouraging settlement is perfectly fine.
+
+12
+00:00:45.946 --> 00:00:58.405
+You can't limit your malpractice liability, you must disclose controlling adverse law, you can't vouch for facts from personal experience, and client funds belong in a bank trust account, not in investments.
+
+13
+00:00:59.705 --> 00:01:00.686
+Question two.
+
+14
+00:01:00.936 --> 00:01:03.603
+Which statement about powers of attorney is correct?
+
+15
+00:01:06.903 --> 00:01:08.055
+The answer is A.
+
+16
+00:01:08.305 --> 00:01:12.635
+In reexamination, notices go to the attorney or agent of record.
+
+17
+00:01:12.885 --> 00:01:14.933
+Firms can't hold a power of attorney.
+
+18
+00:01:15.183 --> 00:01:16.933
+Associates can't appoint others.
+
+19
+00:01:17.183 --> 00:01:19.807
+Recording an assignment doesn't revoke a power.
+
+20
+00:01:20.057 --> 00:01:23.257
+And revoking the principal revokes everyone they appointed.
+
+21
+00:01:24.557 --> 00:01:25.559
+Question three.
+
+22
+00:01:25.809 --> 00:01:27.964
+A joint inventor refuses to sign.
+
+23
+00:01:28.214 --> 00:01:29.515
+Who can file for him?
+
+24
+00:01:32.815 --> 00:01:33.967
+The answer is C.
+
+25
+00:01:34.217 --> 00:01:39.807
+Under the old rule one forty-seven a, the other inventor applies for both, with a petition.
+
+26
+00:01:40.057 --> 00:01:45.753
+Assignees and others could only use the b part of the rule, and only when part a wasn't available.
+
+27
+00:01:47.053 --> 00:01:48.055
+Big updates.
+
+28
+00:01:48.305 --> 00:01:58.161
+In twenty thirteen, the old code in part ten was replaced by the USPTO Rules of Professional Conduct in part eleven, based on the A B A model rules.
+
+29
+00:01:58.411 --> 00:01:59.862
+The core duties are similar.
+
+30
+00:02:00.112 --> 00:02:04.485
+Under the America Invents Act, rule one forty-seven petitions are gone.
+
+31
+00:02:04.735 --> 00:02:10.623
+A refusing inventor is now handled with a substitute statement, and an assignee can be the applicant.
+
+32
+00:02:10.873 --> 00:02:13.860
+And associate powers of attorney are no longer used.
+
+33
+00:02:15.160 --> 00:02:15.971
+Remember.
+
+34
+00:02:16.221 --> 00:02:19.442
+No liability limits, and keep client funds in trust.
+
+35
+00:02:19.692 --> 00:02:21.228
+Be candid with the Office.
+
+36
+00:02:21.478 --> 00:02:23.398
+Powers go to people, not firms.
+
+37
+00:02:23.648 --> 00:02:26.720
+And today, it's part eleven and substitute statements.
+

@@ -1,0 +1,134 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:04.809
+This video covers foreign priority, benefit claims, and the P C T.
+
+2
+00:00:05.059 --> 00:00:08.131
+Key rules first, then three real exam questions.
+
+3
+00:00:09.431 --> 00:00:15.276
+Foreign priority: you must file in the U.S. within twelve months of the earliest foreign filing.
+
+4
+00:00:15.526 --> 00:00:22.993
+A provisional gives you twelve months to file the nonprovisional, and the provisional's time doesn't count toward the twenty-year patent term.
+
+5
+00:00:23.243 --> 00:00:27.872
+A continuation or divisional must be filed while the parent is still pending.
+
+6
+00:00:28.122 --> 00:00:36.335
+And the P C T lets you file one international application for many countries, entering the U.S. national stage at thirty months.
+
+7
+00:00:37.635 --> 00:00:38.617
+Question one.
+
+8
+00:00:38.867 --> 00:00:40.616
+Germany first, then France.
+
+9
+00:00:40.866 --> 00:00:45.111
+What's the last day to file in the U.S. and keep priority for everything?
+
+10
+00:00:48.411 --> 00:00:49.585
+The answer is B.
+
+11
+00:00:49.835 --> 00:00:52.907
+The twelve months run from the first filing, in Germany.
+
+12
+00:00:53.157 --> 00:00:58.874
+France can't restart the clock, because the German application was still pending when France was filed.
+
+13
+00:00:59.124 --> 00:01:02.516
+December twenty-eighth was a business day, so that's the deadline.
+
+14
+00:01:03.816 --> 00:01:04.797
+Question two.
+
+15
+00:01:05.047 --> 00:01:08.525
+Which defect costs a P C T application its filing date?
+
+16
+00:01:11.825 --> 00:01:12.977
+The answer is D.
+
+17
+00:01:13.227 --> 00:01:18.581
+A P C T application needs at least something that looks like a claim to get a filing date.
+
+18
+00:01:18.831 --> 00:01:23.290
+Wrong language or residence just means it gets forwarded, and it keeps the date.
+
+19
+00:01:23.540 --> 00:01:25.716
+Signatures and fees can be fixed later.
+
+20
+00:01:27.016 --> 00:01:28.019
+Question three.
+
+21
+00:01:28.269 --> 00:01:29.762
+A chain of applications.
+
+22
+00:01:30.012 --> 00:01:32.188
+When does the twenty-year term start counting?
+
+23
+00:01:35.488 --> 00:01:36.661
+The answer is B.
+
+24
+00:01:36.911 --> 00:01:41.605
+The term runs twenty years from the earliest nonprovisional application in the chain.
+
+25
+00:01:41.855 --> 00:01:45.609
+Provisional and foreign priority dates never count toward the term.
+
+26
+00:01:46.909 --> 00:01:47.741
+Updates.
+
+27
+00:01:47.991 --> 00:01:54.989
+Today, if you miss a twelve-month priority or provisional deadline unintentionally, you can restore it by up to two months.
+
+28
+00:01:55.239 --> 00:02:01.681
+The U.S. now gives a regular filing date without claims, but the P C T still requires one.
+
+29
+00:02:01.931 --> 00:02:08.161
+And under the America Invents Act, your priority date is also your effective filing date for prior art.
+
+30
+00:02:09.461 --> 00:02:10.271
+Remember.
+
+31
+00:02:10.521 --> 00:02:12.953
+Twelve months from the earliest foreign filing.
+
+32
+00:02:13.203 --> 00:02:15.699
+The term runs from the earliest nonprovisional.
+
+33
+00:02:15.949 --> 00:02:18.488
+And a P C T application needs a claim.
+

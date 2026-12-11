@@ -1,0 +1,134 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:05.022
+This video covers the duty of disclosure and information disclosure statements.
+
+2
+00:00:05.272 --> 00:00:08.344
+Key rules first, then three real exam questions.
+
+3
+00:00:09.644 --> 00:00:21.591
+Under rule fifty-six, the people involved, meaning the inventors, the attorneys and agents, and anyone else substantively involved, must disclose information that's material to patentability.
+
+4
+00:00:21.841 --> 00:00:27.131
+The duty lasts until the patent issues, and it applies to individuals, not corporations.
+
+5
+00:00:27.381 --> 00:00:33.653
+Information is material if it makes a case of unpatentability, or contradicts a position you've taken.
+
+6
+00:00:33.903 --> 00:00:38.383
+And for an information disclosure statement, the later you file, the more you need.
+
+7
+00:00:38.633 --> 00:00:42.815
+After the issue fee is paid, you have to withdraw the application from issue.
+
+8
+00:00:44.115 --> 00:00:45.096
+Question one.
+
+9
+00:00:45.346 --> 00:00:47.458
+Who does not have the duty of disclosure?
+
+10
+00:00:50.758 --> 00:00:51.931
+The answer is B.
+
+11
+00:00:52.181 --> 00:00:56.725
+The duty applies to individuals, not to organizations like a corporation.
+
+12
+00:00:56.975 --> 00:01:02.735
+The inventors, the attorneys and agents, and the people substantively involved all have the duty.
+
+13
+00:01:04.035 --> 00:01:05.017
+Question two.
+
+14
+00:01:05.267 --> 00:01:08.317
+The moon dust example was never actually tested.
+
+15
+00:01:08.567 --> 00:01:10.381
+Is there a duty to disclose that?
+
+16
+00:01:13.681 --> 00:01:14.833
+The answer is D.
+
+17
+00:01:15.083 --> 00:01:20.181
+Prophetic examples, written in a way that doesn't claim they were actually done, are allowed.
+
+18
+00:01:20.431 --> 00:01:24.186
+So this isn't material information, and there's nothing to disclose.
+
+19
+00:01:25.486 --> 00:01:26.489
+Question three.
+
+20
+00:01:26.739 --> 00:01:30.216
+Al finds material prior art after paying the issue fee.
+
+21
+00:01:30.466 --> 00:01:31.469
+What should he do?
+
+22
+00:01:34.769 --> 00:01:35.921
+The answer is D.
+
+23
+00:01:36.171 --> 00:01:39.264
+The duty continues until the patent actually issues.
+
+24
+00:01:39.514 --> 00:01:48.794
+After the issue fee is paid, the Office won't consider an I D S, so you petition to withdraw the application from issue and get the reference considered.
+
+25
+00:01:49.044 --> 00:01:51.391
+Amendments after the issue fee aren't entered.
+
+26
+00:01:52.691 --> 00:01:53.523
+Updates.
+
+27
+00:01:53.773 --> 00:02:00.898
+Today, after withdrawing from issue, you'd usually file an R C E with the I D S, rather than a continuation.
+
+28
+00:02:01.148 --> 00:02:10.087
+The Therasense case in twenty eleven raised the bar for inequitable conduct, requiring but-for materiality and a specific intent to deceive.
+
+29
+00:02:10.337 --> 00:02:13.366
+Rule fifty-six itself is basically unchanged.
+
+30
+00:02:14.666 --> 00:02:15.477
+Remember.
+
+31
+00:02:15.727 --> 00:02:17.753
+Individuals, not corporations.
+
+32
+00:02:18.003 --> 00:02:19.774
+Prophetic examples are fine.
+
+33
+00:02:20.024 --> 00:02:22.221
+And the duty lasts until the patent issues.
+

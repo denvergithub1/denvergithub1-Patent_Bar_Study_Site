@@ -1,0 +1,510 @@
+{
+// Set this to the address students should email when the page is not running inside Claude (for example on GitHub Pages).
+const ADMIN_EMAIL='';
+// ───────── data ─────────
+const TOPICS=[
+ {id:'t102',name:'Novelty and prior art (§102)',mpep:'MPEP 2120–2159, 706.02',v:['01-novelty-and-prior-art-102','set2-01-novelty-and-prior-art-102']},
+ {id:'t103',name:'Obviousness (§103)',mpep:'MPEP 2141–2145',v:['02-obviousness-103','set2-02-obviousness-103']},
+ {id:'t112',name:'Claims and §112',mpep:'MPEP 2161–2185',v:['03-claims-and-112','set2-03-claims-and-112']},
+ {id:'filing',name:'Filing requirements and fees',mpep:'MPEP 500s',v:['04-filing-requirements-and-fees','set2-04-filing-and-application-format']},
+ {id:'spec',name:'Specification and claim format',mpep:'MPEP 600s',v:['05-specification-and-claim-format']},
+ {id:'priority',name:'Priority, benefit and PCT',mpep:'MPEP 200s, 1800s',v:['06-priority-benefit-and-pct','set2-05-priority-and-pct']},
+ {id:'oa',name:'Office actions, deadlines and RCE',mpep:'MPEP 700s',v:['07-office-actions-and-rce','set2-06-office-actions-and-deadlines']},
+ {id:'restrict',name:'Restriction and double patenting',mpep:'MPEP 800s',v:['08-restriction-and-double-patenting']},
+ {id:'ids',name:'Duty of disclosure and IDS',mpep:'MPEP 2000s, 609',v:['09-duty-of-disclosure-and-ids','set2-07-duty-of-disclosure-and-ids']},
+ {id:'appeals',name:'Appeals and petitions',mpep:'MPEP 1000s, 1200s',v:['10-appeals-and-petitions','set2-08-appeals-issue-and-maintenance']},
+ {id:'issue',name:'Issue, patent term and maintenance fees',mpep:'MPEP 1300s, 2500s, 2700s',v:['11-issue-patent-term-and-maintenance-fees','set2-08-appeals-issue-and-maintenance']},
+ {id:'reissue',name:'Reissue and certificates of correction',mpep:'MPEP 1400s',v:['reissue-and-certificates-of-correction','set2-09-reissue']},
+ {id:'reexam',name:'Reexamination and interferences',mpep:'MPEP 2200s, 2300s',v:['12-reexamination-and-interferences','set2-10-reexamination']},
+ {id:'ethics',name:'Practitioner ethics and representation',mpep:'37 CFR Part 11, MPEP 400s',v:['13-practitioner-ethics-and-representation','set2-11-practitioner-ethics']},
+];
+const TN=Object.fromEntries(TOPICS.map(t=>[t.id,t.name]));
+const VTITLE={'set2-08-appeals-issue-and-maintenance':'Appeals, issue and maintenance','set2-04-filing-and-application-format':'Filing and application format','set2-06-office-actions-and-deadlines':'Office actions and deadlines'};
+const VIDEOS=[];
+TOPICS.forEach(t=>t.v.forEach(v=>{if(!VIDEOS.some(x=>x.id===v))VIDEOS.push({id:v,topic:t.id,part:v.startsWith('set2')?2:1,title:VTITLE[v]||t.name})}));
+const MON={'01':'January','04':'April','10':'October'};
+const EXAMS=[];['2000','2001','2002','2003'].forEach(y=>['04','10'].forEach(m=>['am','pm'].forEach(s=>EXAMS.push({id:`${y}-${m}-${s}`,label:`${MON[m]} ${y}, ${s==='am'?'morning':'afternoon'}`}))));
+const EXL=Object.fromEntries(EXAMS.map(e=>[e.id,e.label]));
+let BANK=[],BYID={};
+
+// ───────── helpers ─────────
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid8=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const fmtT=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+const fmtD=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+function notify(msg,t='',undo){const el=document.createElement('div');el.className='n '+t;el.textContent=msg;if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{undo();el.remove()};el.appendChild(b)}$('#notif').appendChild(el);setTimeout(()=>el.remove(),undo?7000:3500)}
+const qLabel=q=>q.exam.startsWith('u:')?`${(S.d.uploads[q.exam.slice(2)]||{}).name||'Uploaded exam'}, Q${q.n}`:`${EXL[q.exam]}, Q${q.n}`;
+
+// ───────── storage: this browser first, account sync when available ─────────
+const LK='pbsc.v1';
+const S={d:{notes:{},review:{},stats:{},uploads:{},topics:{},finals:{}},db:null,uid:null,synced:false,
+ load(){try{const j=JSON.parse(localStorage.getItem(LK)||'null');if(j)Object.assign(this.d,j);this.d.topics=this.d.topics||{};this.d.finals=this.d.finals||{}}catch(e){}},
+ saveLocal(){try{localStorage.setItem(LK,JSON.stringify(this.d))}catch(e){}},
+ col(){return this.db.collection('data/users/'+this.uid)},
+ async put(kind,id,obj){this.d[kind][id]=obj;this.saveLocal();refreshCounts();if(this.synced){try{await this.col().doc(kind[0]+'_'+id).set({kind,item:obj})}catch(e){syncFail(e)}}},
+ async del(kind,id){delete this.d[kind][id];this.saveLocal();refreshCounts();if(this.synced){try{await this.col().doc(kind[0]+'_'+id).delete()}catch(e){syncFail(e)}}},
+ statT:null,
+ stat(qid,ok,pick,ms){const s=this.d.stats[qid]||{w:0,c:0};ok?s.c++:s.w++;s.p=pick;s.t=Date.now();if(ms>0){s.ms=Math.round(ms);s.tt=(s.tt||0)+Math.round(ms);s.tn=(s.tn||0)+1}this.d.stats[qid]=s;this.saveLocal();
+   if(this.synced){clearTimeout(this.statT);this.statT=setTimeout(()=>{this.col().doc('stats').set({kind:'stats',item:this.d.stats}).catch(syncFail);pubStats()},2500)}}
+};
+function syncFail(e){if(e&&e.code==='invalid_argument'){S.synced=false;$('#sync-st').textContent='This browser (your account is view-only here)'}}
+S.load();
+
+async function initSync(){
+ if(!window.claude||!claude.use)return;
+ try{
+  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+  U.user=user;
+  if(user){try{U.owner=!!(await user.isOwner());U.admin=U.owner||!!(await user.canEdit())}catch(e){}
+    if(U.admin){$('#nav-admin').hidden=false;$('#nav-stats').hidden=false;initAdmin(db);initStats(db)} }
+  if(!db||!user)return;
+  const id=await user.id(); if(!id)return;
+  S.db=db;S.uid=id;U.id=id;initAsk();loadNews(db);initProfile();
+  let first=true;const tm=setTimeout(()=>{if(first)$('#sync-st').textContent='This browser (account not reachable yet)'},10000);
+  S.col().onSnapshot(async snap=>{
+   if(snap.metadata.fromCache)return;
+   const remote={notes:{},review:{},stats:{},uploads:{},topics:{},finals:{}};
+   snap.docs.forEach(d=>{const x=d.data();if(!x||!remote[x.kind])return;if(x.kind==='stats')remote.stats=x.item||{};else remote[x.kind][d.id.slice(2)]=x.item});
+   if(first){first=false;clearTimeout(tm);S.synced=true;
+     // first contact: copy anything saved only in this browser up to the account
+     for(const k of ['notes','review','uploads','topics','finals'])for(const [i,o] of Object.entries(S.d[k]))if(!remote[k][i]){remote[k][i]=o;try{await S.col().doc(k[0]+'_'+i).set({kind:k,item:o})}catch(e){syncFail(e);return}}
+     for(const [q,s] of Object.entries(S.d.stats))if(!remote.stats[q])remote.stats[q]=s;
+     if(Object.keys(remote.stats).length)S.col().doc('stats').set({kind:'stats',item:remote.stats}).catch(syncFail);
+     $('#sync-st').textContent='Your Claude account, on every device';setTimeout(pubStats,1500);}
+   S.d=remote;S.saveLocal();refreshCounts();rerenderData();
+  },e=>{clearTimeout(tm);$('#sync-st').textContent='This browser'});
+ }catch(e){}
+}
+const U={user:null,id:null,owner:false,admin:false};
+
+// ───────── routing ─────────
+const VIEWS=['faq','stats','start','topics','videos','practice','exams','notes','review','upload','mpep','admin'];
+let curView='start';
+function route(){let v=(location.hash||'#start').slice(1);if(!VIEWS.includes(v))v='start';curView=v;
+ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='v-'+v));
+ document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('active',a.dataset.v===v));
+ if(v==='notes')renderNotes();if(v==='review')renderReview();if(v==='start')renderProgress();if(v==='upload')renderUploads();if(v==='practice')updCount();if(v==='topics')renderTopics();if(v==='stats')renderStats();if(v==='faq'&&!$('#howto').src)loadInto($('#howto'),'how-to-use-this-site',$('#howto-st'),false);
+ updAskCtx();window.scrollTo(0,0)}
+addEventListener('hashchange',route);
+function go(v){if(location.hash==='#'+v)route();else location.hash=v}
+function rerenderData(){renderFinals();if(curView==='topics')renderTopics();if(curView==='notes')renderNotes();if(curView==='review')renderReview();if(curView==='start')renderProgress();if(curView==='upload')renderUploads();fillSources();fillTopicSel();}
+function refreshCounts(){$('#c-notes').textContent=Object.keys(S.d.notes).length;$('#c-review').textContent=Object.keys(S.d.review).length}
+
+// ───────── progress ─────────
+function renderProgress(){
+ const st=S.d.stats,by={};let tot=0,ok=0;
+ for(const [qid,s] of Object.entries(st)){const q=BYID[qid];if(!q)continue;const t=q.t||'other';by[t]=by[t]||{c:0,w:0};by[t].c+=s.c;by[t].w+=s.w;ok+=s.c;tot+=s.c+s.w}
+ const rows=TOPICS.map(t=>({t,...(by[t.id]||{c:0,w:0})})).filter(r=>r.c+r.w).sort((a,b)=>a.c/(a.c+a.w)-b.c/(b.c+b.w));
+ $('#prog-sum').textContent=tot?`${ok} of ${tot} answers right (${Math.round(ok/tot*100)}%). Weakest topics first.`:'Answer a few questions and your weakest topics show up here.';
+ $('#prog').innerHTML=rows.slice(0,8).map(r=>{const p=Math.round(r.c/(r.c+r.w)*100);return `<div class="trow"><a href="#practice" data-topic="${r.t.id}">${esc(r.t.name)}</a><div class="bar"><i style="width:${p}%;background:${p>=70?'var(--green)':p>=50?'var(--amber)':'var(--red)'}"></i></div><span class="n">${p}%</span></div>`}).join('');
+}
+$('#prog').addEventListener('click',e=>{const a=e.target.closest('[data-topic]');if(a){$('#p-topic').value=a.dataset.topic;updCount()}});
+
+// ───────── videos ─────────
+let curVid=null;
+function renderPlaylist(){
+ $('#plist').innerHTML=TOPICS.map(t=>`<div class="vgroup">${esc(t.name)}</div>`+t.v.map(v=>{const x=VIDEOS.find(y=>y.id===v);return `<button class="vitem" data-v="${v}" data-t="${t.id}">${x.part===1?'Part 1':'Part 2'}: ${esc(x.title)}<small>${x.part===1?'Questions from the 2002 to 2003 exams':'Questions from the 2000 to 2001 exams'}</small></button>`}).join('')).join('');
+}
+// Media is fetched and handed to the player as blob: URLs, which the viewer's frame always allows.
+const MEDIA={};
+async function mediaUrl(path,type,onp){if(MEDIA[path])return MEDIA[path];
+ const r=await fetch(path);if(!r.ok)throw new Error('HTTP '+r.status);
+ const total=+r.headers.get('content-length')||0;let blob;
+ if(r.body&&r.body.getReader){const rd=r.body.getReader(),parts=[];let got=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(onp)onp(got,total)}blob=new Blob(parts,{type})}
+ else blob=new Blob([await r.arrayBuffer()],{type});
+ return MEDIA[path]=URL.createObjectURL(blob)}
+async function loadInto(el,id,stEl,auto){const tok=Symbol();el._tok=tok;
+ el.removeAttribute('src');el.innerHTML='';el.load();
+ if(stEl)stEl.textContent='Loading video…';
+ try{const v=await mediaUrl(`videos/${id}.mp4`,'video/mp4',(g,t)=>{if(stEl&&el._tok===tok)stEl.textContent=t?`Loading video… ${Math.round(g/t*100)}%`:`Loading video… ${(g/1048576).toFixed(1)} MB`});
+  if(el._tok!==tok)return;el.src=v;
+  try{const c=await mediaUrl(`captions/${id}.txt`,'text/vtt');if(el._tok===tok){const tr=document.createElement('track');tr.kind='captions';tr.srclang='en';tr.label='English';tr.default=true;tr.src=c;el.appendChild(tr);setTimeout(()=>{if(el.textTracks[0])el.textTracks[0].mode='showing'},50)}}catch(e){}
+  if(stEl)stEl.textContent='';if(auto)el.play().catch(()=>{});
+ }catch(e){ // fallback: let the player load the file itself (works when the page is opened from disk, too)
+  if(el._tok!==tok)return;
+  el.onerror=()=>{if(stEl&&el._tok===tok)stEl.textContent='This video could not load. If you opened the downloaded copy, keep the videos folder next to index.html.'};
+  el.oncanplay=()=>{if(stEl&&el._tok===tok)stEl.textContent=''};
+  el.src=`videos/${id}.mp4`;const tr=document.createElement('track');tr.kind='captions';tr.srclang='en';tr.label='English';tr.default=true;tr.src=`captions/${id}.txt`;el.appendChild(tr);
+  if(stEl)stEl.textContent='Loading video…';if(auto)el.play().catch(()=>{})}}
+function playVideo(id,topic,auto,fromQueue){const x=VIDEOS.find(v=>v.id===id);if(!x)return;curVid={...x,topic:topic||x.topic};const el=$('#vid');
+ loadInto(el,id,$('#v-load'),auto);
+ $('#v-title').textContent=`${x.part===1?'Part 1':'Part 2'}: ${x.title}`;
+ $('#v-sub').textContent=`${TN[curVid.topic]} · ${TOPICS.find(t=>t.id===curVid.topic).mpep}`;
+ document.querySelectorAll('.vitem').forEach(b=>b.classList.toggle('cur',b.dataset.v===id&&b.dataset.t===curVid.topic));
+ if(!fromQueue&&typeof buildQueue==='function')buildQueue(id,curVid.topic);
+ setTimeout(()=>{const n=vQueue&&vQueue[0];if(n&&$('#v-auto').checked)mediaUrl(`videos/${n.v}.mp4`,'video/mp4').catch(()=>{})},4000)}
+$('#plist').addEventListener('click',e=>{const b=e.target.closest('.vitem');if(b)playVideo(b.dataset.v,b.dataset.t,true)});
+$('#v-note').onclick=()=>{if(!curVid)return;const t=$('#vid').currentTime;openDrawer({k:'video',id:curVid.id,t,label:`Video: ${curVid.title} (Part ${curVid.part}) at ${fmtT(t)}`},`${curVid.title} at ${fmtT(t)}`)};
+$('#v-flag').onclick=()=>{if(!curVid)return;flag({k:'video',id:curVid.id,label:`Video: ${curVid.title} (Part ${curVid.part})`})};
+$('#v-prac').onclick=()=>{if(!curVid)return;$('#p-topic').value=curVid.topic;go('practice');updCount()};
+
+// ───────── practice ─────────
+function fillSources(){const sel=$('#p-src'),cur=sel.value;
+ sel.innerHTML=`<option value="all">All 2000 to 2003 exams</option>`+EXAMS.map(e=>`<option value="${e.id}">${e.label}</option>`).join('')+Object.entries(S.d.uploads).map(([i,u])=>`<option value="u:${i}">My upload: ${esc(u.name)}</option>`).join('');
+ if([...sel.options].some(o=>o.value===cur))sel.value=cur;}
+function fillTopicSel(){const sel=$('#p-topic'),cur=sel.value;sel.innerHTML=`<option value="all">All topics</option><optgroup label="Exam topics">`+TOPICS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')+'</optgroup>'+(Object.keys(S.d.topics).length?`<optgroup label="My topics">`+Object.entries(S.d.topics).map(([i,t])=>`<option value="my:${i}">${esc(t.name)}</option>`).join('')+'</optgroup>':'');if([...sel.options].some(o=>o.value===cur))sel.value=cur}
+fillTopicSel();
+function allQs(){const up=[];for(const [i,u] of Object.entries(S.d.uploads))(u.qs||[]).forEach(q=>up.push({...q,id:`u:${i}:${q.n}`,exam:'u:'+i}));return BANK.concat(up)}
+function getPool(){const t=$('#p-topic').value,src=$('#p-src').value,mi=$('#p-missed').checked,fl=$('#p-flag').checked;
+ const my=t.startsWith('my:')?new Set((S.d.topics[t.slice(3)]||{}).qids||[]):null;
+ return allQs().filter(q=>(my?true:(src==='all'?!q.exam.startsWith('u:'):q.exam===src))&&(t==='all'||(my?my.has(q.id):q.t===t))&&(!mi||(S.d.stats[q.id]||{}).w>0)&&(!fl||S.d.review['q_'+q.id]))}
+function updCount(){const n=getPool().length;$('#p-count').textContent=n+' question'+(n===1?'':'s')}
+['#p-topic','#p-src','#p-missed','#p-flag'].forEach(s=>$(s).addEventListener('change',updCount));
+let P=null,timerI=null;
+function order(pool,how){
+ if(how==='seq')return pool.slice().sort((a,b)=>a.exam.localeCompare(b.exam)||a.n-b.n);
+ if(how==='rand'){const a=pool.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+ // smart: weighted shuffle, missed and unseen first
+ return pool.map(q=>{const s=S.d.stats[q.id];const w=s?(1+s.w*2)/(1+s.c):1.5;return {q,k:Math.pow(Math.random(),1/w)}}).sort((a,b)=>b.k-a.k).map(x=>x.q)}
+const TARGET=216; // seconds a question on the real exam: 6 hours for 100 questions
+function clockMs(){return P.acc+(P.run?Date.now()-P.run:0)}
+function qMs(id){return (P.qt[id]||0)+(P.run&&P.cq===id?Date.now()-P.run:0)}
+function clockStop(){if(P.run){const d=Date.now()-P.run;P.acc+=d;if(P.cq)P.qt[P.cq]=(P.qt[P.cq]||0)+d;P.run=0}}
+function clockGo(id){clockStop();P.cq=id;if(!P.paused&&!P.done)P.run=Date.now()}
+function startPractice(qs,mode,final){
+ clearInterval(timerI);
+ if(!qs.length){$('#p-area').innerHTML='<div class="empty card" style="margin-top:16px">No questions match. Loosen the filters above.</div>';return}
+ if(mode==='exam'&&!final)qs=qs.slice(0,50);
+ P={qs,i:0,mode,final:final||0,ans:{},fl:{},qt:{},acc:0,run:0,cq:null,paused:false,limit:qs.length*TARGET,done:false,timed:mode==='exam'||$('#p-qtimer').checked,locked:{}};
+ timerI=setInterval(tick,1000);
+ renderQ();}
+$('#p-start').onclick=()=>startPractice(order(getPool(),$('#p-order').value),$('#p-mode').value);
+function tick(){if(!P||P.done){clearInterval(timerI);return}
+ const q=P.qs[P.i];const el=$('#p-timer');if(el)el.textContent=fmtT(P.limit-clockMs()/1000);
+ const qe=$('#q-clock');if(qe&&q){const sec=qMs(q.id)/1000;qe.textContent=fmtT(sec);qe.parentElement.classList.toggle('over',sec>TARGET)}
+ if(P.mode==='exam'&&P.limit-clockMs()/1000<=0)finishExam()}
+function timerBar(q){if(!P.timed)return '';const sec=qMs(q.id)/1000;
+ return `<div class="qtimer ${sec>TARGET?'over':''}"><span>This question <b id="q-clock">${fmtT(sec)}</b> <span class="muted">· aim for ${fmtT(TARGET)} or less</span></span><button class="btn btn-sm ${P.paused?'btn-green':'btn-ghost'}" id="q-pause">${P.paused?'Resume timer':'Pause timer'}</button>${P.paused?'<span class="small" style="color:var(--amber);font-weight:600">Paused. Take your time to think.</span>':''}</div>`}
+function renderQ(){
+ const q=P.qs[P.i];if(P.cq!==q.id&&!(P.mode==='study'&&P.ans[q.id]!==undefined))clockGo(q.id);else if(P.cq!==q.id){clockStop();P.cq=q.id}
+ const a=P.ans[q.id],study=P.mode==='study',hasC=q.c&&Object.keys(q.c).length>1,show=study&&a!==undefined;
+ const right=x=>q.a==='*'||x===q.a;
+ let ch='';
+ if(hasC)ch=Object.entries(q.c).map(([k,v])=>{let cls='';if(show){if(right(k)&&(k===a||q.a!=='*'))cls='ok';if(k===a&&!right(k))cls='bad'}else if(k===a)cls='sel';return `<button class="choice ${cls}" data-k="${k}" ${show?'disabled':''}><b>${k}</b><span>${esc(v)}</span></button>`}).join('');
+ else ch=show?'':`<button class="btn btn-ghost" id="q-reveal">Reveal answer</button>`;
+ let ex='';
+ if(show){const ok=hasC?right(a):a==='self-ok';
+  ex=`<div class="expl ${ok?'':'bad'}"><b>${hasC?(ok?'Correct.':'Not quite.')+(q.a==='*'?' The USPTO accepted every answer for this question.':q.a?` The answer is (${q.a}).`:''):'Answer'}</b><br>${esc(q.x||'No model answer was provided for this question.')}${P.timed&&P.qt[q.id]?`<div class="small" style="margin-top:8px"><b>Your time:</b> ${fmtT(P.qt[q.id]/1000)} ${P.qt[q.id]/1000>TARGET?'(over the 3:36 exam pace)':'(within the exam pace)'}</div>`:''}</div>`;
+  if(!hasC&&a==='reveal')ex+=`<div class="row" style="margin-top:10px"><button class="btn btn-green btn-sm" data-self="ok">I got it right</button><button class="btn btn-red btn-sm" data-self="bad">I got it wrong</button></div>`;}
+ const flagged=!!S.d.review['q_'+q.id];
+ const top=P.mode==='exam'?`<div class="row" style="justify-content:space-between;margin-top:16px"><span class="pill amber">${P.final?'Final exam '+P.final:'Timed session'} · ${Object.keys(P.ans).length} of ${P.qs.length} answered</span><span><span class="small muted">Time left </span><span class="timer" id="p-timer">${fmtT(P.limit-clockMs()/1000)}</span></span><button class="btn btn-red btn-sm" id="q-finish">Finish and score</button></div><div class="palette">${P.qs.map((x,i)=>`<button data-i="${i}" class="${P.ans[x.id]!==undefined?'done':''} ${i===P.i?'cur':''} ${P.fl[x.id]?'flag':''}" aria-label="Question ${i+1}">${i+1}</button>`).join('')}</div>`:'';
+ $('#p-area').innerHTML=top+`<div class="q-card">
+  <div class="q-top"><span class="q-topic">${esc(TN[q.t]||q.t||'Uploaded question')}</span><span>${P.final?'':esc(qLabel(q))}</span><span style="margin-left:auto">${P.i+1} of ${P.qs.length}</span></div>
+  ${q.f?`<div class="facts-box"><b>Facts for this question</b><br>${esc(q.f)}</div>`:''}
+  ${timerBar(q)}<div class="q-text">${esc(q.q)}</div>${ch}${ex}
+  <div class="q-actions">
+   <button class="btn btn-ghost btn-sm" id="q-prev" ${P.i?'':'disabled'}>Previous</button>
+   <button class="btn btn-blue btn-sm" id="q-next">${P.i<P.qs.length-1?'Next question':(P.mode==='exam'?'Finish and score':'Done')}</button>
+   <button class="btn btn-ghost btn-sm" id="q-flag">${flagged?'On Review later list':'Review later'}</button>
+   <button class="btn btn-ghost btn-sm" id="q-note">Send to my notes</button>
+   <button class="btn btn-ghost btn-sm" id="q-topic">Add to my topic</button>
+   ${P.mode==='exam'?`<button class="btn btn-ghost btn-sm" id="q-mark">${P.fl[q.id]?'Unmark':'Mark to revisit'}</button>`:''}
+   ${q.t&&TN[q.t]&&study?`<button class="btn btn-ghost btn-sm" id="q-vid">Watch the ${esc(TN[q.t].split(' (')[0].toLowerCase())} video</button>`:''}
+  </div><div id="q-tpick"></div></div>`;
+ updAskCtx();}
+$('#p-area').addEventListener('click',e=>{
+ if(!P)return;const q=P.qs[P.i],t=e.target;
+ const c=t.closest('.choice');if(c&&!c.disabled){const k=c.dataset.k;
+   if(P.mode==='study'){clockStop();P.ans[q.id]=k;if(q.a)S.stat(q.id,q.a==='*'||k===q.a,k,P.timed?P.qt[q.id]:0)}else P.ans[q.id]=k;renderQ();return}
+ const pi=t.closest('.palette button');if(pi){P.i=+pi.dataset.i;renderQ();return}
+ const sb=t.closest('[data-self]');if(sb){S.stat(q.id,sb.dataset.self==='ok','self',P.timed?P.qt[q.id]:0);P.ans[q.id]='self-'+sb.dataset.self;notify('Saved to your progress.');renderQ();return}
+ switch(t.id){
+  case 'q-reveal':clockStop();P.ans[q.id]='reveal';renderQ();break;
+  case 'q-pause':if(P.paused){P.paused=false;if(!(P.mode==='study'&&P.ans[q.id]!==undefined))P.run=Date.now()}else{clockStop();P.paused=true}renderQ();break;
+  case 'q-prev':P.i--;renderQ();break;
+  case 'q-next':if(P.i<P.qs.length-1){P.i++;renderQ();window.scrollTo({top:$('#p-area').offsetTop-70})}else if(P.mode==='exam')finishExam();else{clockStop();P.done=true;const ts=Object.values(P.qt).filter(x=>x>0);$('#p-area').innerHTML=`<div class="empty card" style="margin-top:16px">Set finished.${ts.length?` Average time: ${fmtT(ts.reduce((a,b)=>a+b,0)/ts.length/1000)} a question, against the 3:36 exam pace.`:''} Check your progress on the Start page or start another set.</div>`}break;
+  case 'q-flag':toggleFlag({k:'q',id:q.id,label:'Question: '+qLabel(q)});renderQ();break;
+  case 'q-note':openDrawer({k:'q',id:q.id,label:'Question: '+qLabel(q)},qLabel(q),`Q: ${q.q.slice(0,300)}${q.q.length>300?'…':''}\n${q.a&&P.mode==='study'&&P.ans[q.id]!==undefined?'Answer: ('+q.a+')\n':''}\nMy note: `);break;
+  case 'q-topic':showTopicPick(q);break;
+  case 'q-tadd':{const v=$('#q-tsel').value;let id=v;if(v==='__new'){const nm=$('#q-tnew').value.trim();if(!nm){notify('Name the new topic.','warn');break}id=newTopic(nm)}addToTopic(id,q.id);$('#q-tpick').innerHTML='';break}
+  case 'q-mark':P.fl[q.id]=!P.fl[q.id];renderQ();break;
+  case 'q-vid':{const tp=TOPICS.find(x=>x.id===q.t);go('videos');playVideo(tp.v[0],tp.id,false);break}
+  case 'q-finish':finishExam();break;
+ }});
+function finishExam(){if(!P||P.done)return;clockStop();P.done=true;clearInterval(timerI);
+ let ok=0,scored=0;const rows=P.qs.map((q,i)=>{const a=P.ans[q.id];const has=!!q.a;const r=has&&(q.a==='*'||a===q.a);if(has){scored++;if(r)ok++;if(a!==undefined)S.stat(q.id,r,a,P.qt[q.id]);else S.stat(q.id,false,'',P.qt[q.id])}
+  return {q,i,a,r,has}});
+ const pct=scored?Math.round(ok/scored*100):0,used=Math.round(P.acc/1000);const slow=rows.filter(x=>(P.qt[x.q.id]||0)/1000>TARGET).length;
+ if(P.final){const f=S.d.finals[P.final]||{h:[]};const h=[...(f.h||[]),{s:ok,n:scored,t:used,at:Date.now()}].slice(-20);S.put('finals',String(P.final),{best:Math.max(f.best||0,ok),n:scored,h});renderFinals()}
+ $('#p-area').innerHTML=`<div class="card" style="margin-top:16px"><h3>Score: ${ok} of ${scored} (${pct}%)</h3><p class="${pct>=70?'':'muted'}">${pct>=70?'That is a passing score on the real exam scale.':'The passing mark is 70%. Review the misses below, then try again.'} Time used: ${fmtT(used)} of ${fmtT(P.limit)}, an average of ${fmtT(used/Math.max(1,Object.values(P.qt).filter(x=>x>0).length))} for each question you opened. ${slow?`${slow} question${slow>1?'s':''} took longer than the 3:36 exam pace.`:'Every question was within the 3:36 exam pace.'}</p></div>
+ <div class="tbl" style="margin-top:12px"><table><thead><tr><th>#</th><th>Question</th><th>You</th><th>Answer</th><th>Time</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td>${x.i+1}</td><td>${esc(x.q.q.slice(0,140))}${x.q.q.length>140?'…':''}</td><td>${x.a?esc(x.a):'none'}</td><td>${x.has?`<span class="pill ${x.r?'green':'red'}">${esc(x.q.a==='*'?'any':x.q.a)}</span>`:'n/a'}</td><td style="white-space:nowrap;${(P.qt[x.q.id]||0)/1000>TARGET?'color:var(--red);font-weight:600':''}">${P.qt[x.q.id]?fmtT(P.qt[x.q.id]/1000):'–'}</td><td><button class="btn btn-ghost btn-sm" data-rev="${x.i}">Review</button></td></tr>`).join('')}</tbody></table></div>`;}
+$('#p-area').addEventListener('click',e=>{const b=e.target.closest('[data-rev]');if(b&&P&&P.done){P.mode='study';P.timed=true;P.i=+b.dataset.rev;renderQ()}});
+
+// ───────── my study topics ─────────
+function newTopic(name){const id=uid8();S.put('topics',id,{id,name,desc:'',notes:'',qids:[],at:Date.now()});fillTopicSel();return id}
+function addToTopic(id,qid){const t=S.d.topics[id];if(!t)return;if(t.qids.includes(qid)){notify(`Already in "${t.name}".`);return}S.put('topics',id,{...t,qids:[...t.qids,qid]});notify(`Added to "${t.name}".`)}
+function showTopicPick(q){const ts=Object.entries(S.d.topics);
+ $('#q-tpick').innerHTML=`<div class="row" style="margin-top:10px"><select id="q-tsel" style="max-width:260px" aria-label="Choose one of your topics">${ts.map(([i,t])=>`<option value="${i}">${esc(t.name)}</option>`).join('')}<option value="__new">New topic…</option></select><input type="text" id="q-tnew" placeholder="New topic name" style="max-width:240px;${ts.length?'display:none':''}"><button class="btn btn-blue btn-sm" id="q-tadd">Add</button></div>`;
+ if(!ts.length)$('#q-tsel').value='__new';
+ $('#q-tsel').onchange=()=>{$('#q-tnew').style.display=$('#q-tsel').value==='__new'?'':'none'}}
+let openTopic=null;
+function topicStats(ids){let c=0,w=0;ids.forEach(i=>{const s=S.d.stats[i];if(s){c+=s.c;w+=s.w}});return c+w?Math.round(c/(c+w)*100)+'% right':'not started'}
+function renderTopics(){
+ const cnt={};BANK.forEach(q=>{(cnt[q.t]=cnt[q.t]||[]).push(q.id)});
+ $('#tp-built').innerHTML=TOPICS.map(t=>`<div class="card"><h3>${esc(t.name)}</h3><p class="small muted">${esc(t.mpep)} · ${(cnt[t.id]||[]).length} questions · ${topicStats(cnt[t.id]||[])}</p><div class="row" style="margin-top:10px"><button class="btn btn-blue btn-sm" data-tpr="${t.id}">Practise</button><button class="btn btn-ghost btn-sm" data-tpv="${t.id}">Watch video</button></div></div>`).join('');
+ const mine=Object.values(S.d.topics).sort((a,b)=>a.at-b.at);
+ $('#tp-mine').innerHTML=mine.length?mine.map(t=>`<div class="card"><h3>${esc(t.name)}</h3><p class="small muted">${t.qids.length} question${t.qids.length===1?'':'s'} · ${topicStats(t.qids)}</p>${t.desc?`<p class="small">${esc(t.desc)}</p>`:''}<div class="row" style="margin-top:10px"><button class="btn btn-blue btn-sm" data-tpr="my:${t.id}" ${t.qids.length?'':'disabled'}>Practise</button><button class="btn btn-ghost btn-sm" data-tpo="${t.id}">Open and edit</button></div></div>`).join(''):'<p class="muted small">You have not made any topics yet. Create one above, or use "Add to my topic" on any practice question.</p>';
+ renderTopicDetail()}
+function renderTopicDetail(){const t=S.d.topics[openTopic];const el=$('#tp-detail');if(!t){el.innerHTML='';return}
+ if(el.dataset.open===t.id&&el.contains(document.activeElement)){renderTopicQs(t);return}
+ el.dataset.open=t.id;
+ el.innerHTML=`<div class="card" style="margin-top:18px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Edit topic</h3><div class="row"><button class="btn btn-ghost btn-sm" id="tpd-del">Delete topic</button><button class="btn btn-ghost btn-sm" id="tpd-close">Close</button></div></div>
+  <div class="grid g2"><div><label class="f" for="tpd-name">Name</label><input type="text" id="tpd-name" value="${esc(t.name)}"><label class="f" for="tpd-desc">What this topic covers</label><input type="text" id="tpd-desc" value="${esc(t.desc)}"><label class="f" for="tpd-notes">Study notes for this topic</label><textarea id="tpd-notes" rows="8">${esc(t.notes)}</textarea><p class="small muted">Saved automatically.</p></div>
+  <div><label class="f" for="tpd-q">Add questions: search all 800 by word, rule or MPEP section</label><div class="row"><input type="search" id="tpd-q" placeholder="For example: terminal disclaimer, 1.136, reissue" style="flex:1"><select id="tpd-t" style="max-width:200px" aria-label="Limit search to an exam topic"><option value="">Any exam topic</option>${TOPICS.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div><div id="tpd-res" class="list" style="max-height:300px;overflow:auto;margin-top:8px"></div></div></div>
+  <h3 style="margin-top:16px">Questions in this topic</h3><div id="tpd-qs"></div></div>`;
+ renderTopicQs(t)}
+function renderTopicQs(t){$('#tpd-qs').innerHTML=t.qids.length?`<div class="tbl"><table class="stack"><thead><tr><th>Question</th><th>From</th><th></th></tr></thead><tbody>${t.qids.map(i=>{const q=BYID[i]||allQs().find(x=>x.id===i);return q?`<tr><td>${esc(q.q.slice(0,170))}…</td><td>${esc(qLabel(q))}</td><td><button class="btn btn-ghost btn-sm" data-tprm="${esc(i)}">Remove</button></td></tr>`:''}).join('')}</tbody></table></div>`:'<p class="small muted">No questions yet. Search on the right and press Add.</p>'}
+function searchTopicQs(){const t=S.d.topics[openTopic];if(!t)return;const s=$('#tpd-q').value.trim().toLowerCase(),tt=$('#tpd-t').value;
+ if(s.length<2&&!tt){$('#tpd-res').innerHTML='';return}
+ const res=allQs().filter(q=>(!tt||q.t===tt)&&(!s||(q.q+' '+Object.values(q.c||{}).join(' ')+' '+q.x).toLowerCase().includes(s))).slice(0,40);
+ $('#tpd-res').innerHTML=res.length?res.map(q=>`<div class="nitem" style="cursor:default"><p style="-webkit-line-clamp:3;color:var(--text2)">${esc(q.q)}</p><div class="row" style="justify-content:space-between"><span class="small muted">${esc(qLabel(q))}</span>${t.qids.includes(q.id)?'<span class="pill green">Added</span>':`<button class="btn btn-blue btn-sm" data-tpa="${esc(q.id)}">Add</button>`}</div></div>`).join(''):'<p class="small muted">No matches.</p>'}
+let tpT=null;
+$('#v-topics').addEventListener('input',e=>{const t=S.d.topics[openTopic];if(!t)return;
+ if(e.target.id==='tpd-q'){searchTopicQs();return}
+ if(['tpd-name','tpd-desc','tpd-notes'].includes(e.target.id)){clearTimeout(tpT);tpT=setTimeout(()=>{const x=S.d.topics[openTopic];S.put('topics',x.id,{...x,name:$('#tpd-name').value.trim()||'Untitled topic',desc:$('#tpd-desc').value,notes:$('#tpd-notes').value});fillTopicSel()},700)}});
+$('#v-topics').addEventListener('change',e=>{if(e.target.id==='tpd-t')searchTopicQs()});
+$('#v-topics').addEventListener('click',e=>{const g=a=>e.target.closest('['+a+']');let b;
+ if(e.target.id==='tp-add'){const nm=$('#tp-name').value.trim();if(!nm){notify('Type a topic name first.','warn');return}openTopic=newTopic(nm);$('#tp-name').value='';renderTopics();$('#tp-detail').scrollIntoView({behavior:'smooth'});return}
+ if(b=g('data-tpr')){$('#p-topic').value=b.dataset.tpr;if(b.dataset.tpr.startsWith('my:'))$('#p-src').value='all';go('practice');updCount();return}
+ if(b=g('data-tpv')){const tp=TOPICS.find(x=>x.id===b.dataset.tpv);go('videos');playVideo(tp.v[0],tp.id,false);return}
+ if(b=g('data-tpo')){openTopic=b.dataset.tpo;$('#tp-detail').dataset.open='';renderTopicDetail();$('#tp-detail').scrollIntoView({behavior:'smooth'});return}
+ const t=S.d.topics[openTopic];if(!t)return;
+ if(b=g('data-tpa')){S.put('topics',t.id,{...t,qids:[...t.qids,b.dataset.tpa]});b.outerHTML='<span class="pill green">Added</span>';renderTopicQs(S.d.topics[t.id]);return}
+ if(b=g('data-tprm')){S.put('topics',t.id,{...t,qids:t.qids.filter(x=>x!==b.dataset.tprm)});renderTopicQs(S.d.topics[t.id]);return}
+ if(e.target.id==='tpd-close'){openTopic=null;renderTopicDetail();return}
+ if(e.target.id==='tpd-del'){const x=t;S.del('topics',x.id);openTopic=null;renderTopics();fillTopicSel();notify('Topic deleted.','',()=>{S.put('topics',x.id,x);renderTopics();fillTopicSel()})}});
+
+// ───────── final exams ─────────
+let FINALS=[];
+function renderFinals(){const el=$('#finals');if(!el)return;
+ el.innerHTML=[1,2,3,4].map(n=>{const f=S.d.finals[n];const last=f&&f.h&&f.h[f.h.length-1];return `<div class="exam"><h4>Final exam ${n}</h4><p class="small muted">50 questions · 3 hours</p><p class="small" style="margin:6px 0">${f?`Best ${f.best} of ${f.n} (${Math.round(f.best/f.n*100)}%) · last ${last.s}/${last.n} on ${fmtD(last.at)}`:'Not taken yet'}</p><button class="btn btn-blue btn-sm" data-final="${n}" ${FINALS.length?'':'disabled'}>${f?'Take it again':'Start'}</button></div>`}).join('')}
+$('#finals').addEventListener('click',e=>{const b=e.target.closest('[data-final]');if(!b)return;const n=+b.dataset.final;clearInterval(timerI);P=null;
+ $('#p-area').innerHTML=`<div class="card" style="margin-top:16px;max-width:820px"><h3>Final exam ${n}: directions</h3><ul class="facts small">
+ <li>This session has 50 multiple-choice questions, each worth one point, and you have 3 hours. On the real exam there are two sessions like this one, 100 questions in all, and 90 of them are graded.</li>
+ <li>Pick the one most correct answer. If (A) through (D) are all correct and (E) is "All of the above," (E) is the answer. If two or more choices are correct, the answer is the choice that includes every correct one.</li>
+ <li>Unless the question says otherwise, assume you are a registered patent practitioner, and that patents and applications are regular utility ones.</li>
+ <li>Do not assume facts the question does not give you. Unanswered questions score zero, so answer every one.</li>
+ <li>Use the number grid to jump between questions and "Mark to revisit" to come back later. The clock pauses only when you press Pause timer, which you cannot do on the real exam.</li>
+ <li>The questions come from the 2000 to 2003 USPTO exams and are graded against the USPTO model answers of that time.</li></ul>
+ <div class="row" style="margin-top:12px"><button class="btn btn-blue" id="fx-go" data-n="${n}">Begin final exam ${n}</button><button class="btn btn-ghost" id="fx-cancel">Cancel</button></div></div>`;
+ $('#p-area').scrollIntoView({behavior:'smooth'})});
+$('#p-area').addEventListener('click',e=>{if(e.target.id==='fx-go'){const n=+e.target.dataset.n;startPractice(FINALS[n-1].map(i=>BYID[i]).filter(Boolean),'exam',n)}if(e.target.id==='fx-cancel')$('#p-area').innerHTML=''});
+
+// ───────── review later ─────────
+function flag(it){const id=it.k+'_'+it.id;if(S.d.review[id]){notify('Already on your Review later list.');return}S.put('review',id,{...it,at:Date.now()});notify('Added to Review later.')}
+function toggleFlag(it){const id=it.k+'_'+it.id;if(S.d.review[id]){S.del('review',id);notify('Removed from Review later.')}else flag(it)}
+function renderReview(){const items=Object.entries(S.d.review).sort((a,b)=>b[1].at-a[1].at);
+ $('#r-list').innerHTML=items.length?`<div class="tbl"><table class="stack"><thead><tr><th>Item</th><th>Added</th><th></th></tr></thead><tbody>${items.map(([id,x])=>`<tr><td>${esc(x.label)}${x.k==='q'&&BYID[x.id]?`<br><span class="small muted">${esc(BYID[x.id].q.slice(0,160))}…</span>`:''}</td><td>${fmtD(x.at)}</td><td><div class="row"><button class="btn btn-blue btn-sm" data-open="${esc(id)}">Open</button><button class="btn btn-ghost btn-sm" data-done="${esc(id)}">Remove</button></div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty card">Nothing flagged yet. Use Review later on any question, video or exam PDF.</div>'}
+$('#r-list').addEventListener('click',e=>{const o=e.target.closest('[data-open]'),d=e.target.closest('[data-done]');
+ if(o)openRef(S.d.review[o.dataset.open]);
+ if(d){const id=d.dataset.done,x=S.d.review[id];S.del('review',id);renderReview();notify('Removed.','',()=>{S.put('review',id,x);renderReview()})}});
+$('#r-prac').onclick=()=>{const qs=Object.values(S.d.review).filter(x=>x.k==='q').map(x=>BYID[x.id]||allQs().find(q=>q.id===x.id)).filter(Boolean);go('practice');startPractice(qs,'study')};
+function openRef(r){if(!r)return;
+ if(r.k==='q'){const q=BYID[r.id]||allQs().find(x=>x.id===r.id);if(q){go('practice');startPractice([q],'study')}}
+ else if(r.k==='video'){go('videos');playVideo(r.id,null,false);if(r.t){const v=$('#vid');v.addEventListener('loadedmetadata',()=>{v.currentTime=r.t},{once:true})}}
+ else if(r.k==='pdf'){go('exams');openPdf(r.id,r.page)}}
+
+// ───────── notes ─────────
+let drawerRef=null,curNote=null;
+function openDrawer(ref,title,body){drawerRef=ref;$('#d-ref').textContent=ref?ref.label:'General note';$('#d-title').value=title||'';$('#d-body').value=body||'';$('#drawer').classList.add('open');setTimeout(()=>$('#d-body').focus(),50)}
+$('#d-close').onclick=()=>$('#drawer').classList.remove('open');
+$('#d-save').onclick=()=>{const b=$('#d-body').value.trim(),t=$('#d-title').value.trim();if(!b&&!t){notify('Write something first.','warn');return}
+ const id=uid8();S.put('notes',id,{id,title:t||'Untitled note',body:b,ref:drawerRef,at:Date.now(),up:Date.now()});$('#drawer').classList.remove('open');notify('Saved to My notes.');if(curView==='exams')renderPdfNotes()};
+function renderNotes(){const s=$('#n-search').value.toLowerCase();
+ const ns=Object.values(S.d.notes).filter(n=>!s||(n.title+' '+n.body+' '+(n.ref?n.ref.label:'')).toLowerCase().includes(s)).sort((a,b)=>b.up-a.up);
+ $('#n-list').innerHTML=ns.length?ns.map(n=>`<div class="nitem ${curNote===n.id?'cur':''}" data-n="${n.id}" tabindex="0"><h4>${esc(n.title)}</h4>${n.ref?`<span class="ref">${esc(n.ref.label)}</span>`:''}<p>${esc(n.body)}</p></div>`).join(''):'<div class="empty card">No notes yet. Use "Send to my notes" on a question, "Add note" under a video, or New note.</div>';
+ const n=S.d.notes[curNote];
+ if(n&&$('#n-edit').contains(document.activeElement)&&$('#ne-t'))return;
+ $('#n-edit').innerHTML=n?`<div class="card"><input type="text" id="ne-t" value="${esc(n.title)}" aria-label="Note title">${n.ref?`<button class="ref" id="ne-ref">${esc(n.ref.label)}: open</button>`:''}<textarea id="ne-b" rows="16" style="margin-top:8px" aria-label="Note text">${esc(n.body)}</textarea><div class="row" style="margin-top:8px;justify-content:space-between"><span class="small muted">Saved automatically · ${fmtD(n.up)}</span><button class="btn btn-ghost btn-sm" id="ne-del">Delete note</button></div></div>`:(ns.length?'<div class="empty card">Pick a note to read or edit it.</div>':'');}
+$('#n-search').addEventListener('input',renderNotes);
+$('#n-list').addEventListener('click',e=>{const it=e.target.closest('[data-n]');if(it){curNote=it.dataset.n;renderNotes()}});
+$('#n-list').addEventListener('keydown',e=>{if(e.key==='Enter'){const it=e.target.closest('[data-n]');if(it){curNote=it.dataset.n;renderNotes()}}});
+let editT=null;
+$('#n-edit').addEventListener('input',()=>{const n=S.d.notes[curNote];if(!n)return;clearTimeout(editT);editT=setTimeout(()=>{S.put('notes',n.id,{...n,title:$('#ne-t').value.trim()||'Untitled note',body:$('#ne-b').value,up:Date.now()});
+ const li=document.querySelector(`[data-n="${n.id}"]`);if(li){li.querySelector('h4').textContent=$('#ne-t').value||'Untitled note';li.querySelector('p').textContent=$('#ne-b').value}},700)});
+$('#n-edit').addEventListener('click',e=>{const n=S.d.notes[curNote];if(!n)return;
+ if(e.target.id==='ne-del'){S.del('notes',n.id);curNote=null;renderNotes();notify('Note deleted.','',()=>{S.put('notes',n.id,n);curNote=n.id;renderNotes()})}
+ if(e.target.id==='ne-ref')openRef(n.ref)});
+$('#n-new').onclick=()=>{const id=uid8();S.put('notes',id,{id,title:'New note',body:'',ref:null,at:Date.now(),up:Date.now()});curNote=id;renderNotes();setTimeout(()=>{const t=$('#ne-t');if(t){t.focus();t.select()}},30)};
+$('#n-copy').onclick=async()=>{const txt=Object.values(S.d.notes).sort((a,b)=>a.at-b.at).map(n=>`${n.title}\n${n.ref?'['+n.ref.label+']\n':''}${n.body}`).join('\n\n----\n\n');
+ try{await navigator.clipboard.writeText(txt);notify('All notes copied. Paste them into any document.')}catch(e){notify('Copy was blocked by the browser.','err')}};
+
+// ───────── exam PDFs ─────────
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+let curPdf=null;
+$('#exam-grid').innerHTML=EXAMS.map(e=>`<div class="exam"><h4>${e.label}</h4><div class="row"><button class="btn btn-blue btn-sm" data-pdf="${e.id}-questions">Questions</button><button class="btn btn-ghost btn-sm" data-pdf="${e.id}-answers">Model answers</button><button class="btn btn-ghost btn-sm" data-ex="${e.id}">Practise it</button></div></div>`).join('');
+$('#exam-grid').addEventListener('click',e=>{const b=e.target.closest('[data-pdf]');if(b)openPdf(b.dataset.pdf);const x=e.target.closest('[data-ex]');if(x){$('#p-src').value=x.dataset.ex;$('#p-topic').value='all';$('#p-order').value='seq';go('practice');updCount()}});
+function pdfLabel(id){if(id.startsWith('up:'))return 'Uploaded PDF: '+((S.d.uploads[id.slice(3)]||{}).name||'');const m=id.match(/^(\d{4}-\d\d-(am|pm))-(questions|answers)$/);return m?`${EXL[m[1]]} ${m[3]==='questions'?'questions':'model answers'}`:id}
+async function openPdf(id,page){
+ if(!window.pdfjsLib){notify('The PDF viewer could not load. Use Open PDF in new tab.','err');if(!id.startsWith('up:'))window.open(`exams/${id}.pdf`,'_blank');return}
+ const url=id.startsWith('up:')?await idbGet(id.slice(3)):`exams/${id}.pdf`;
+ curPdf={id,page:1};
+ $('#viewer-area').innerHTML=`<div class="viewer"><div><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">${esc(pdfLabel(id))}</h3><div class="row">${id.startsWith('up:')?'':`<a class="btn btn-ghost btn-sm" href="exams/${id}.pdf" target="_blank" rel="noopener">Open PDF in new tab</a>`}<button class="btn btn-ghost btn-sm" id="pv-close">Close</button></div></div><div class="pdfwrap" id="pdfwrap"><p style="color:#fff;padding:20px">Loading pages…</p></div></div>
+ <div class="side"><div class="card"><h3>Notes on this PDF</h3><p class="small muted">Notes are tagged with the page you are on.</p><label class="f" for="pv-page">Page</label><input type="text" id="pv-page" inputmode="numeric" value="1"><textarea id="pv-note" rows="5" style="margin-top:8px" placeholder="Type a note about this page"></textarea><div class="row" style="margin-top:8px"><button class="btn btn-blue btn-sm" id="pv-save">Save note</button><button class="btn btn-ghost btn-sm" id="pv-flag">Review this page later</button></div></div><div class="list" id="pv-notes"></div></div></div>`;
+ $('#viewer-area').scrollIntoView({behavior:'smooth'});
+ renderPdfNotes();
+ if(!url){$('#pdfwrap').innerHTML='<p style="color:#fff;padding:20px">This PDF is stored in another browser. Upload it again here to view it.</p>';return}
+ try{const doc=await pdfjsLib.getDocument(url).promise;const wrap=$('#pdfwrap');wrap.innerHTML='';
+  const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){const n=+en.target.dataset.p;if(!en.target.dataset.r){en.target.dataset.r=1;drawPage(doc,n,en.target)}if(curPdf){curPdf.page=n;const pi=$('#pv-page');if(pi&&document.activeElement!==pi)pi.value=n}}}),{root:wrap,threshold:.35});
+  for(let i=1;i<=doc.numPages;i++){const c=document.createElement('canvas');c.dataset.p=i;c.width=612;c.height=792;wrap.appendChild(c);io.observe(c)}
+  if(page)setTimeout(()=>{const c=wrap.querySelector(`canvas[data-p="${page}"]`);if(c)c.scrollIntoView()},300);
+ }catch(e){$('#pdfwrap').innerHTML=`<p style="color:#fff;padding:20px">Could not show this PDF here. ${id.startsWith('up:')?'':'Use "Open PDF in new tab".'}</p>`}}
+async function drawPage(doc,n,c){const p=await doc.getPage(n);const w=Math.min(1000,$('#pdfwrap').clientWidth-24)||800;const v0=p.getViewport({scale:1});const sc=w/v0.width*(window.devicePixelRatio||1);const v=p.getViewport({scale:sc});c.width=v.width;c.height=v.height;c.style.width=w+'px';await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise}
+function renderPdfNotes(){if(!curPdf||!$('#pv-notes'))return;const ns=Object.values(S.d.notes).filter(n=>n.ref&&n.ref.k==='pdf'&&n.ref.id===curPdf.id).sort((a,b)=>(a.ref.page||0)-(b.ref.page||0));
+ $('#pv-notes').innerHTML=ns.map(n=>`<div class="nitem"><span class="ref" data-pg="${n.ref.page||1}">Page ${n.ref.page||1}</span><p style="-webkit-line-clamp:6">${esc(n.body)}</p></div>`).join('')||'<p class="small muted">No notes on this PDF yet.</p>'}
+$('#viewer-area').addEventListener('click',e=>{
+ if(e.target.id==='pv-close'){$('#viewer-area').innerHTML='';curPdf=null}
+ if(e.target.id==='pv-save'){const b=$('#pv-note').value.trim();if(!b)return;const pg=parseInt($('#pv-page').value)||curPdf.page;const id=uid8();
+  S.put('notes',id,{id,title:`${pdfLabel(curPdf.id)}, page ${pg}`,body:b,ref:{k:'pdf',id:curPdf.id,page:pg,label:`${pdfLabel(curPdf.id)}, page ${pg}`},at:Date.now(),up:Date.now()});$('#pv-note').value='';renderPdfNotes();notify('Note saved.')}
+ if(e.target.id==='pv-flag'){const pg=parseInt($('#pv-page').value)||curPdf.page;flag({k:'pdf',id:curPdf.id+'#'+pg,page:pg,label:`${pdfLabel(curPdf.id)}, page ${pg}`})}
+ const pg=e.target.closest('[data-pg]');if(pg){const c=document.querySelector(`#pdfwrap canvas[data-p="${pg.dataset.pg}"]`);if(c)c.scrollIntoView({behavior:'smooth'})}});
+
+// IndexedDB for uploaded PDFs (this browser only)
+function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('pbsc',1);r.onupgradeneeded=()=>r.result.createObjectStore('pdf');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+async function idbPut(k,blob){try{const d=await idb();await new Promise((res,rej)=>{const t=d.transaction('pdf','readwrite');t.objectStore('pdf').put(blob,k);t.oncomplete=res;t.onerror=rej})}catch(e){}}
+async function idbGet(k){try{const d=await idb();const b=await new Promise((res,rej)=>{const r=d.transaction('pdf').objectStore('pdf').get(k);r.onsuccess=()=>res(r.result);r.onerror=rej});return b?URL.createObjectURL(b):null}catch(e){return null}}
+
+// ───────── uploads ─────────
+let pending=null;
+async function pdfText(file){if(!window.pdfjsLib)throw new Error('the PDF reader could not load');const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let out='';
+ for(let i=1;i<=doc.numPages;i++){const p=await doc.getPage(i);const tc=await p.getTextContent();let lastY=null,line='';
+  for(const it of tc.items){const y=Math.round(it.transform[5]);if(lastY!==null&&Math.abs(y-lastY)>2){out+=line+'\n';line=''}line+=(line&&!line.endsWith(' ')&&!it.str.startsWith(' ')?' ':'')+it.str;lastY=y}out+=line+'\n\n'}return out}
+function parseQs(txt){const qs=[];let pos=0;
+ for(let n=1;n<=300;n++){const re=new RegExp(`(^|\\n)\\s{0,8}${n}[.)]\\s+`,'g');re.lastIndex=pos;const m=re.exec(txt);if(!m){if(n===1)continue;break}qs.push({n,s:m.index+m[0].length});pos=re.lastIndex}
+ return qs.map((x,i)=>{let b=txt.slice(x.s,i+1<qs.length?qs[i+1].s:txt.length).replace(new RegExp(`\\n\\s{0,8}${x.n+1}[.)]\\s*$`),'');
+  const parts=('\n'+b).split(/\n\s*\(?([A-E])[).]\s+/);const c={};for(let j=1;j<parts.length-1;j+=2)c[parts[j]]=parts[j+1].replace(/\s+/g,' ').trim();
+  return {n:x.n,q:parts[0].replace(/\s+/g,' ').trim(),c,a:'',x:''}}).filter(q=>q.q)}
+function parseKey(txt){const k={};const re=/(^|\n)\s*(\d{1,3})[.)]?\s*(?:ANSWER\s*[:.]?\s*)?\(?([A-E])\)?(?=[\s.,:]|$)([^\n]*(?:\n(?!\s*\d{1,3}[.)]?\s*(?:ANSWER|\(?[A-E]\)?[\s.,:]))[^\n]*)*)/gi;let m;
+ while((m=re.exec(txt)))if(!k[m[2]])k[m[2]]={a:m[3].toUpperCase(),x:(m[3]+m[4]).replace(/\s+/g,' ').trim().length>3?('('+m[3].toUpperCase()+')'+m[4]).replace(/\s+/g,' ').trim():''};return k}
+async function readTable(file){const name=file.name.toLowerCase();let rows;
+ if(name.endsWith('.csv')||name.endsWith('.txt')&&false){rows=csvRows(await file.text())}
+ else{if(!window.XLSX)await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)});
+  const wb=XLSX.read(await file.arrayBuffer());rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''})}
+ return rows.map((r,i)=>{const o={};for(const [k,v] of Object.entries(r))o[k.toLowerCase().trim()]=String(v??'').trim();const c={};
+  ['a','b','c','d','e'].forEach(L=>{const v=o[L]||o['choice_'+L]||o['option_'+L];if(v)c[L.toUpperCase()]=v});
+  const ans=(o.answer||o.correct||'').trim();const a=/^\(?[A-Ea-e]\)?$/.test(ans)?ans.replace(/[()]/g,'').toUpperCase():'';
+  return {n:i+1,q:o.question||'',c,a:Object.keys(c).length?a:'',x:Object.keys(c).length?(o.explanation||o.hint||''):[ans,o.explanation||o.hint].filter(Boolean).join('\n\n'),ut:o.topic||''}}).filter(q=>q.q)}
+function csvRows(t){const rows=[];let row=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'&&t[i+1]==='"'){c+='"';i++}else if(ch==='"')q=false;else c+=ch}else if(ch==='"')q=true;else if(ch===','){row.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(c);rows.push(row);row=[];c=''}else c+=ch}
+ if(c||row.length){row.push(c);rows.push(row)}const h=rows.shift()||[];return rows.filter(r=>r.some(x=>x.trim())).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??''])))}
+$('#u-go').onclick=async()=>{const f=$('#u-q').files[0],k=$('#u-a').files[0];if(!f){notify('Choose a question file first.','warn');return}
+ $('#u-prev').textContent='Reading…';
+ try{let qs,isPdf=/\.pdf$/i.test(f.name);
+  if(isPdf||/\.txt$/i.test(f.name)){const txt=isPdf?await pdfText(f):await f.text();qs=parseQs(txt);const key=parseKey(k?(/\.pdf$/i.test(k.name)?await pdfText(k):await k.text()):'');
+    if(!k){const inl=parseKey(txt.split(/answer key|answers/i).slice(1).join('\n'));Object.assign(key,inl)}
+    qs.forEach(q=>{if(key[q.n]){q.a=key[q.n].a;q.x=key[q.n].x}})}
+  else qs=await readTable(f);
+  if(!qs.length){$('#u-prev').innerHTML='No numbered questions were found. If this is a scanned PDF, it has no text to read; try a CSV instead.';return}
+  qs.forEach(q=>{if(!q.t){const s=(q.ut||'')+' '+q.q;q.t=guessTopic(s)}});
+  pending={file:isPdf?f:null,qs,name:$('#u-name').value.trim()||f.name.replace(/\.[^.]+$/,'')};
+  const wa=qs.filter(q=>q.a).length,wc=qs.filter(q=>Object.keys(q.c).length>1).length;
+  $('#u-prev').innerHTML=`<p><b>${qs.length}</b> questions found, <b>${wc}</b> with choices, <b>${wa}</b> with an answer.</p>${wa?'':'<p class="notice" style="margin:8px 0">No answers were found, so you will check your own answers. Add an answer key file to grade automatically.</p>'}<div class="facts-box" style="max-height:240px;margin-top:8px">${qs.slice(0,3).map(q=>`<p><b>${q.n}.</b> ${esc(q.q.slice(0,200))}${Object.keys(q.c).length?'<br>'+Object.entries(q.c).map(([L,v])=>`(${L}) ${esc(v.slice(0,70))}`).join('<br>'):''}${q.a?`<br><b>Answer: ${esc(q.a)}</b>`:''}</p>`).join('')}</div><button class="btn btn-green" id="u-save" style="margin-top:10px">Save "${esc(pending.name)}"</button>`;
+ }catch(e){$('#u-prev').textContent='Could not read that file: '+(e.message||e)}};
+$('#u-prev').addEventListener('click',async e=>{if(e.target.id!=='u-save'||!pending)return;const id=uid8();
+ if(pending.file)await idbPut(id,pending.file);
+ await S.put('uploads',id,{name:pending.name,qs:pending.qs.map(({n,q,c,a,x,t})=>({n,q,c,a,x,t})),pdf:!!pending.file,at:Date.now()});
+ notify('Saved. Pick it under "Questions from" on the practice page.');pending=null;$('#u-prev').textContent='Saved.';$('#u-q').value='';$('#u-a').value='';$('#u-name').value='';fillSources();renderUploads()});
+function renderUploads(){const us=Object.entries(S.d.uploads);
+ $('#u-list').innerHTML=us.length?`<div class="tbl"><table class="stack"><thead><tr><th>Exam</th><th>Questions</th><th>Added</th><th></th></tr></thead><tbody>${us.map(([i,u])=>`<tr><td>${esc(u.name)}</td><td>${(u.qs||[]).length}</td><td>${fmtD(u.at)}</td><td><div class="row"><button class="btn btn-blue btn-sm" data-up="${i}">Practise</button>${u.pdf?`<button class="btn btn-ghost btn-sm" data-upv="${i}">View PDF with notes</button>`:''}<button class="btn btn-ghost btn-sm" data-upd="${i}">Delete</button></div></td></tr>`).join('')}</tbody></table></div>`:'None yet.'}
+$('#u-list').addEventListener('click',e=>{const p=e.target.closest('[data-up]'),v=e.target.closest('[data-upv]'),d=e.target.closest('[data-upd]');
+ if(p){fillSources();$('#p-src').value='u:'+p.dataset.up;$('#p-topic').value='all';go('practice');updCount()}
+ if(v){go('exams');openPdf('up:'+v.dataset.upv)}
+ if(d){const id=d.dataset.upd,u=S.d.uploads[id];S.del('uploads',id);renderUploads();fillSources();notify('Deleted.','',()=>{S.put('uploads',id,u);renderUploads();fillSources()})}});
+const KW=[['ethics',/practitioner|disciplin|client|conflict|misconduct|attorney|agent/i],['reissue',/reissue|certificate of correction/i],['reexam',/reexamin|interference|inter partes|derivation/i],['restrict',/restriction|double patenting|terminal disclaimer|election/i],['ids',/information disclosure|duty of (candor|disclosure)|\bIDS\b/i],['appeals',/appeal|board|petition|PTAB/i],['issue',/issue fee|maintenance fee|patent term/i],['priority',/priority|PCT|provisional|continuation|foreign/i],['t103',/obvious|103/i],['t102',/anticipat|102|on sale|public use|prior art|novel/i],['t112',/112|indefinite|written description|enablement|claim/i],['oa',/office action|final rejection|amendment|extension of time|RCE/i],['filing',/fee|filing date|small entity|oath|declaration/i]];
+function guessTopic(s){for(const [k,r] of KW)if(r.test(s))return k;return 'filing'}
+
+// ───────── ask admin ─────────
+let askMine=null;
+function updAskCtx(){const row=$('#ask-ctx-row');let lbl='';
+ if(curView==='practice'&&P&&P.qs[P.i])lbl='Attach the question I am on ('+qLabel(P.qs[P.i])+')';
+ else if(curView==='videos'&&curVid)lbl='Attach the video I am watching';
+ else if(curView==='exams'&&curPdf)lbl='Attach the PDF I am reading ('+pdfLabel(curPdf.id)+', page '+curPdf.page+')';
+ row.hidden=!lbl;$('#ask-ctx-lbl').textContent=lbl}
+function askCtx(){if($('#ask-ctx-row').hidden||!$('#ask-ctx').checked)return null;
+ if(curView==='practice'&&P){const q=P.qs[P.i];return {k:'q',id:q.id,label:qLabel(q),text:q.q.slice(0,600)}}
+ if(curView==='videos'&&curVid)return {k:'video',id:curVid.id,label:`${curVid.title} (Part ${curVid.part}) at ${fmtT($('#vid').currentTime)}`};
+ if(curView==='exams'&&curPdf)return {k:'pdf',id:curPdf.id,label:`${pdfLabel(curPdf.id)}, page ${curPdf.page}`};return null}
+$('#askbtn').onclick=()=>{const p=$('#askpanel');const o=p.classList.toggle('open');$('#askbtn').setAttribute('aria-expanded',o);$('#askbtn').textContent=o?'Close':'Ask admin';if(o){updAskCtx();setTimeout(()=>$('#ask-txt').focus(),30)}};
+function initAsk(){try{S.db.doc('asks/'+U.id).onSnapshot(s=>{askMine=s.exists?s.data():null;renderAskMine()},()=>{})}catch(e){}}
+function renderAskMine(){const it=(askMine&&askMine.items)||[];
+ $('#ask-mine').innerHTML=it.length?'<h3 style="margin-top:14px">Your questions</h3>'+it.slice().reverse().map(x=>`<div class="thread"><div class="small muted">${fmtD(x.at)}${x.ctx?' · '+esc(x.ctx.label):''}</div>${esc(x.text)}${x.reply?`<div class="reply"><b>Admin:</b> ${esc(x.reply.text)}</div>`:'<div class="small muted">Waiting for a reply</div>'}</div>`).join(''):''}
+$('#ask-send').onclick=async()=>{const text=$('#ask-txt').value.trim();if(!text){$('#ask-st').textContent='Type your question first.';return}
+ const item={id:uid8(),text,ctx:askCtx(),contact:$('#ask-contact').value.trim(),at:Date.now()};
+ if(!S.db||!U.id){if(ADMIN_EMAIL){$('#ask-st').innerHTML=`Email your question to <b>${esc(ADMIN_EMAIL)}</b>. <button class="btn btn-ghost btn-sm" id="ask-copy">Copy question</button>`;$('#ask-copy').onclick=()=>navigator.clipboard.writeText(text+(item.ctx?'\n\n['+item.ctx.label+']':'')).then(()=>notify('Copied.')).catch(()=>{})}else $('#ask-st').textContent='Sending questions works on the Claude-hosted version of this site, when you are signed in. Your question was not sent.';return}
+ $('#ask-send').disabled=true;$('#ask-st').textContent='Sending…';
+ try{const ref=S.db.doc('asks/'+U.id);const s=await ref.get();const items=s.exists?[...(s.data().items||[])]:[];items.push(item);await ref.set({items,up:Date.now()});
+  $('#ask-txt').value='';$('#ask-st').textContent='Sent. The admin\'s reply will show up below.'}
+ catch(e){$('#ask-st').textContent=e&&e.code==='invalid_argument'?'Your access to this page is view-only, so questions cannot be sent from here. Ask the person who shared it for Contributor access.':'Could not send right now. Try again in a minute.'}
+ $('#ask-send').disabled=false};
+
+// ───────── admin ─────────
+let asksAll=[];
+function initAdmin(db){if(!db)return;try{db.collection('asks').onSnapshot(async snap=>{asksAll=snap.docs.map(d=>({uid:d.id,...d.data()}));renderAdmin()},e=>{$('#a-list').textContent='Could not load questions.'})}catch(e){}
+ $('#nw-go').onclick=async()=>{const t=$('#nw-t').value.trim(),b=$('#nw-b').value.trim(),u=$('#nw-u').value.trim();if(!t){notify('Add a headline.','warn');return}
+  try{await db.collection('news').add({t,b,u:u.startsWith('https://')?u:'',at:Date.now()});$('#nw-t').value=$('#nw-b').value=$('#nw-u').value='';notify('Update posted.')}catch(e){notify('Could not post.','err')}}}
+async function renderAdmin(){const all=[];asksAll.forEach(d=>(d.items||[]).forEach(x=>all.push({...x,uid:d.uid})));all.sort((a,b)=>(!!a.reply-!!b.reply)||b.at-a.at);
+ let names={};try{if(U.user&&U.user.profiles)names=await U.user.profiles([...new Set(all.map(x=>x.uid))])}catch(e){}
+ $('#a-list').innerHTML=all.length?all.map(x=>`<div class="thread"><div class="small muted">${esc((names[x.uid]&&names[x.uid].name)||'A student')} · ${fmtD(x.at)}${x.contact?' · reach at '+esc(x.contact):''}${x.ctx?' · '+esc(x.ctx.label):''}</div><p>${esc(x.text)}</p>${x.ctx&&x.ctx.text?`<div class="facts-box small">${esc(x.ctx.text)}</div>`:''}${x.reply?`<div class="reply"><b>Your reply:</b> ${esc(x.reply.text)}</div>`:`<textarea rows="2" data-rt="${esc(x.uid)}|${esc(x.id)}" placeholder="Write a reply"></textarea><button class="btn btn-blue btn-sm" data-rs="${esc(x.uid)}|${esc(x.id)}" style="margin-top:6px">Send reply</button>`}</div>`).join(''):'<p class="muted">No questions yet.</p>'}
+$('#a-list').addEventListener('click',async e=>{const b=e.target.closest('[data-rs]');if(!b||!S.db)return;const [u,i]=b.dataset.rs.split('|');const ta=document.querySelector(`[data-rt="${CSS.escape(b.dataset.rs)}"]`);const txt=ta.value.trim();if(!txt)return;
+ b.disabled=true;try{const ref=S.db.doc('asks/'+u);const s=await ref.get();if(!s.exists)return;const d=s.data();const items=(d.items||[]).map(x=>x.id===i?{...x,reply:{text:txt,at:Date.now()}}:x);await ref.set({...d,items});notify('Reply sent.')}catch(err){notify('Could not send the reply.','err');b.disabled=false}});
+function loadNews(db){try{db.collection('news').orderBy('at','desc').limit(30).onSnapshot(s=>{
+ $('#news-admin').innerHTML=s.docs.map(d=>{const x=d.data();return `<div class="card" style="padding:12px;margin-bottom:10px;border-left:4px solid var(--accent)"><div class="small muted">${fmtD(x.at)} · from the admin</div><b>${esc(x.t)}</b><p class="small">${esc(x.b||'')}</p>${x.u&&String(x.u).startsWith('https://')?`<a class="small" href="${esc(x.u)}" target="_blank" rel="noopener">Read more</a>`:''}${U.admin?`<button class="btn btn-ghost btn-sm" data-nd="${esc(d.id)}" style="margin-left:8px">Delete</button>`:''}</div>`}).join('')},()=>{})}catch(e){}
+ $('#news-admin').addEventListener('click',e=>{const b=e.target.closest('[data-nd]');if(b)db.collection('news').doc(b.dataset.nd).delete().catch(()=>{})})}
+
+// ───────── profile / username ─────────
+let ME={name:''};
+async function initProfile(){$('#me-edit').hidden=false;
+ try{const d=await S.db.doc('data/users/'+U.id+'/profile').get();if(d.exists)ME={...d.data()}}catch(e){}
+ if(!ME.name){try{const m=await U.user.me();ME.suggest=(m&&m.name)||''}catch(e){}}
+ showMe();if(!ME.name&&!ME.skipped)openNameBox();else pubStats()}
+function showMe(){$('#me-name').textContent=ME.name||'Signed in, no username yet'}
+function openNameBox(){$('#nb-name').value=ME.name||ME.suggest||'';$('#namebox').classList.add('open');setTimeout(()=>$('#nb-name').focus(),50)}
+$('#me-edit').onclick=openNameBox;
+$('#nb-skip').onclick=async()=>{$('#namebox').classList.remove('open');ME.skipped=true;try{await S.db.doc('data/users/'+U.id+'/profile').set({...ME})}catch(e){}};
+$('#nb-save').onclick=async()=>{const n=$('#nb-name').value.trim().replace(/\s+/g,' ').slice(0,40);if(n.length<2){notify('Use at least 2 characters.','warn');return}
+ ME={name:n};try{await S.db.doc('data/users/'+U.id+'/profile').set(ME)}catch(e){}$('#namebox').classList.remove('open');showMe();pubStats();notify('Username saved.')};
+// Summary the admin can read: username, totals by topic, missed questions. Never notes.
+let pubBusy=false;
+async function pubStats(){if(!S.db||!U.id||pubBusy)return;pubBusy=true;
+ const by={},miss={};let c=0,w=0,last=0;
+ for(const [qid,x] of Object.entries(S.d.stats)){const q=BYID[qid];if(!q)continue;const t=q.t;by[t]=by[t]||{c:0,w:0};by[t].c+=x.c;by[t].w+=x.w;c+=x.c;w+=x.w;if(x.w)miss[qid]=x.w;last=Math.max(last,x.t||0)}
+ try{await S.db.doc('stats/'+U.id).set({name:ME.name||'',c,w,by,miss,last,up:Date.now()})}catch(e){}pubBusy=false}
+// ───────── admin statistics ─────────
+let statsAll=[];
+function initStats(db){try{db.collection('stats').onSnapshot(s=>{statsAll=s.docs.map(d=>({uid:d.id,...d.data()}));if(curView==='stats')renderStats()},()=>{})}catch(e){}}
+$('#st-search')&&$('#st-search').addEventListener('input',()=>renderStats());
+function renderStats(){if(!U.admin){$('#st-kpi').innerHTML='<p class="muted">This page is for the site admin only.</p>';$('#st-topics').innerHTML=$('#st-qs').innerHTML=$('#st-users').innerHTML='';return}
+ const us=statsAll.filter(u=>u.c+u.w>0);const tot=us.reduce((a,u)=>a+u.c+u.w,0),ok=us.reduce((a,u)=>a+u.c,0);const wk=Date.now()-7*864e5;
+ $('#st-kpi').innerHTML=[[us.length,'students who have practised'],[us.filter(u=>u.last>wk).length,'active in the last 7 days'],[tot.toLocaleString(),'answers given'],[tot?Math.round(ok/tot*100)+'%':'–','answered correctly overall']].map(([n,l])=>`<div class="card"><b style="font:600 30px Lora,serif">${esc(n)}</b><div class="small muted">${esc(l)}</div></div>`).join('');
+ const bt={};us.forEach(u=>{for(const [t,x] of Object.entries(u.by||{})){bt[t]=bt[t]||{c:0,w:0,n:0};bt[t].c+=x.c;bt[t].w+=x.w;bt[t].n++}});
+ const tr=Object.entries(bt).filter(([t,x])=>TN[t]&&x.c+x.w).map(([t,x])=>({t,...x,r:x.w/(x.c+x.w)})).sort((a,b)=>b.r-a.r);
+ $('#st-topics').innerHTML=tr.length?tr.map(x=>{const p=Math.round(x.r*100);return `<div class="trow"><span>${esc(TN[x.t])}<br><span class="small muted">${x.c+x.w} answers · ${x.n} students</span></span><div class="bar"><i style="width:${p}%;background:${p>=50?'var(--red)':p>=30?'var(--amber)':'var(--green)'}"></i></div><span class="n">${p}% wrong</span></div>`}).join(''):'<p class="muted small">No answers yet.</p>';
+ const mq={};us.forEach(u=>{for(const [q,n] of Object.entries(u.miss||{})){mq[q]=mq[q]||{n:0,s:0};mq[q].n+=n;mq[q].s++}});
+ const top=Object.entries(mq).filter(([q])=>BYID[q]).sort((a,b)=>b[1].s-a[1].s||b[1].n-a[1].n).slice(0,12);
+ $('#st-qs').innerHTML=top.length?top.map(([q,x])=>`<div class="thread"><div class="small muted">${esc(qLabel(BYID[q]))} · missed by ${x.s} student${x.s>1?'s':''} · answer ${esc(BYID[q].a)}</div>${esc(BYID[q].q.slice(0,160))}… <button class="btn btn-ghost btn-sm" data-stq="${esc(q)}">Open</button></div>`).join(''):'<p class="muted small">No misses yet.</p>';
+ const f=($('#st-search').value||'').toLowerCase();
+ const rows=us.filter(u=>!f||(u.name||'').toLowerCase().includes(f)).sort((a,b)=>b.last-a.last);
+ $('#st-users').innerHTML=rows.length?`<div class="tbl"><table class="stack"><thead><tr><th>Username</th><th>Answers</th><th>Correct</th><th>Weakest topic</th><th>Last active</th></tr></thead><tbody>${rows.map(u=>{const t=Object.entries(u.by||{}).filter(([k,x])=>TN[k]&&x.c+x.w>=3).sort((a,b)=>b[1].w/(b[1].c+b[1].w)-a[1].w/(a[1].c+a[1].w))[0];return `<tr><td>${esc(u.name||'No username yet')}</td><td>${u.c+u.w}</td><td>${Math.round(u.c/(u.c+u.w)*100)}%</td><td>${t?esc(TN[t[0]]):'–'}</td><td>${u.last?fmtD(u.last):'–'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted small">No students yet.</p>'}
+$('#st-qs').addEventListener('click',e=>{const b=e.target.closest('[data-stq]');if(b){go('practice');startPractice([BYID[b.dataset.stq]],'study')}});
+
+// ───────── video autoplay ─────────
+let vQueue=[];
+function buildQueue(startId,startTopic){const seq=[];TOPICS.forEach(t=>t.v.forEach(v=>seq.push({v,t:t.id})));
+ let i=seq.findIndex(x=>x.v===startId&&x.t===startTopic);if(i<0)i=seq.findIndex(x=>x.v===startId);
+ let rest=seq.filter((x,j)=>j!==i&&!(x.v===startId));
+ if($('#v-shuf').checked){for(let k=rest.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[rest[k],rest[j]]=[rest[j],rest[k]]}}
+ else rest=seq.slice(i+1).filter(x=>x.v!==startId).concat(seq.slice(0,Math.max(0,i)).filter(x=>x.v!==startId));
+ const seen=new Set([startId]);vQueue=rest.filter(x=>!seen.has(x.v)&&seen.add(x.v));showUpNext()}
+function showUpNext(){const n=vQueue[0];$('#v-upnext').textContent=$('#v-auto').checked&&n?'Up next: '+(VIDEOS.find(v=>v.id===n.v).title)+' (Part '+(n.v.startsWith('set2')?2:1)+')':''}
+$('#vid').addEventListener('ended',()=>{if(!$('#v-auto').checked)return;const n=vQueue.shift();if(n){playVideo(n.v,n.t,true,true);showUpNext()}});
+$('#v-auto').addEventListener('change',showUpNext);
+$('#v-shuf').addEventListener('change',()=>{if(curVid)buildQueue(curVid.id,curVid.topic)});
+$('#v-all').onclick=()=>{if($('#v-shuf').checked){const r=VIDEOS[Math.floor(Math.random()*VIDEOS.length)];playVideo(r.id,r.topic,true)}else playVideo(VIDEOS[0].id,TOPICS[0].id,true)};
+
+// ───────── boot ─────────
+renderPlaylist();fillSources();refreshCounts();route();
+playVideo(VIDEOS[0].id,TOPICS[0].id,false);
+const loadScript=src=>new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+fetch('data/bank.json').then(r=>r.json()).catch(()=>loadScript('data/bank.js').then(()=>window.PB_BANK)).then(b=>{BANK=b;BYID=Object.fromEntries(b.map(q=>[q.id,q]));$('#hbadge').textContent=b.length+' questions loaded';fetch('data/finals.json').then(r=>r.json()).catch(()=>loadScript('data/finals.js').then(()=>window.PB_FINALS)).then(f=>{FINALS=f||[];renderFinals()}).catch(()=>{});$('#s-q').textContent=b.length;updCount();rerenderData()}).catch(()=>{$('#hbadge').textContent='Questions could not load'});
+initSync();
+}

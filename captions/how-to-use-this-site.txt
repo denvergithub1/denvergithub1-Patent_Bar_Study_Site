@@ -1,0 +1,94 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:02.684
+Welcome to the Patent Bar Study Center.
+
+2
+00:00:02.684 --> 00:00:06.993
+This short tour shows you where everything is, and how to study with it.
+
+3
+00:00:07.843 --> 00:00:09.395
+Start with Study topics.
+
+4
+00:00:09.395 --> 00:00:14.827
+Every subject from the USPTO exams is listed here, with its video and its questions.
+
+5
+00:00:14.827 --> 00:00:19.095
+You can also create your own topics, and add any question to them.
+
+6
+00:00:19.945 --> 00:00:24.819
+Topic videos teach the key rules, and walk through real exam questions.
+
+7
+00:00:24.819 --> 00:00:28.594
+Leave autoplay on, and the next video starts by itself.
+
+8
+00:00:28.594 --> 00:00:30.791
+Or tick shuffle, to mix them up.
+
+9
+00:00:31.641 --> 00:00:34.779
+On Practice questions, choose a topic and a mode.
+
+10
+00:00:34.779 --> 00:00:40.479
+In Study mode, you see the right answer and the official explanation as soon as you pick.
+
+11
+00:00:40.479 --> 00:00:44.385
+Timed mode works like the real exam, with a score at the end.
+
+12
+00:00:45.235 --> 00:00:52.113
+Under every question, you can flag it for review later, send it to your notes, or add it to one of your own topics.
+
+13
+00:00:52.963 --> 00:01:00.695
+Exam PDFs has the original USPTO question booklets and answer keys, with a notes panel beside every page.
+
+14
+00:01:01.545 --> 00:01:03.854
+My notes keeps everything you save.
+
+15
+00:01:03.854 --> 00:01:08.209
+Each note links back to the question, video, or page it came from.
+
+16
+00:01:09.059 --> 00:01:13.804
+Review later lists everything you flagged, and can quiz you on just those questions.
+
+17
+00:01:14.654 --> 00:01:16.347
+Have another practice exam?
+
+18
+00:01:16.347 --> 00:01:19.356
+Upload it here, and it joins your practice list.
+
+19
+00:01:20.206 --> 00:01:29.559
+MPEP and updates links to the current MPEP, the older PDF edition, and the Prometric tutorial, so the real test screen feels familiar.
+
+20
+00:01:30.409 --> 00:01:31.651
+Stuck on something?
+
+21
+00:01:31.651 --> 00:01:34.853
+Press Ask admin, at the bottom right of any page.
+
+22
+00:01:34.853 --> 00:01:38.579
+Your question, and the admin's reply, stay in that panel.
+
+23
+00:01:38.579 --> 00:01:40.017
+Good luck on the exam.
+

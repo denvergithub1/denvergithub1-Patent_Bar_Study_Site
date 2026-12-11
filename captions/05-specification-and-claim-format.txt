@@ -1,0 +1,130 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:05.171
+This video covers the format rules for the specification, abstract, and claims.
+
+2
+00:00:05.421 --> 00:00:08.493
+Key rules first, then three real exam questions.
+
+3
+00:00:09.793 --> 00:00:14.807
+Each claim is a single sentence that starts with a capital letter and ends with a period.
+
+4
+00:00:15.057 --> 00:00:21.627
+Claims can include chemical formulas and math equations, but no drawings, and tables only when necessary.
+
+5
+00:00:21.877 --> 00:00:29.387
+A multiple dependent claim refers back in the alternative, like claim one or two, and it's read as separate dependent claims.
+
+6
+00:00:29.637 --> 00:00:32.730
+The abstract is short, at most one hundred fifty words.
+
+7
+00:00:32.980 --> 00:00:37.567
+It focuses on what's new, and it does not compare the invention to the prior art.
+
+8
+00:00:38.867 --> 00:00:39.848
+Question one.
+
+9
+00:00:40.098 --> 00:00:43.341
+Which statement about multiple dependent claims is wrong?
+
+10
+00:00:46.641 --> 00:00:47.793
+The answer is A.
+
+11
+00:00:48.043 --> 00:00:51.584
+A multiple dependent claim refers back in the alternative.
+
+12
+00:00:51.834 --> 00:00:56.143
+Each version only includes the limits of one parent claim, not all of them.
+
+13
+00:00:56.393 --> 00:00:58.121
+The other statements are correct.
+
+14
+00:00:59.421 --> 00:01:00.403
+Question two.
+
+15
+00:01:00.653 --> 00:01:02.189
+What can't a claim contain?
+
+16
+00:01:05.489 --> 00:01:06.641
+The answer is C.
+
+17
+00:01:06.891 --> 00:01:09.643
+No drawings or flow diagrams in the claims.
+
+18
+00:01:09.893 --> 00:01:14.245
+Formulas and equations are fine, and a claim is always one sentence.
+
+19
+00:01:14.495 --> 00:01:16.799
+Tables are allowed only when they're needed.
+
+20
+00:01:18.099 --> 00:01:19.101
+Question three.
+
+21
+00:01:19.351 --> 00:01:21.079
+What doesn't belong in an abstract?
+
+22
+00:01:24.379 --> 00:01:25.510
+The answer is E.
+
+23
+00:01:25.760 --> 00:01:29.237
+The abstract should never compare the invention to the prior art.
+
+24
+00:01:29.487 --> 00:01:31.066
+It simply states what's new.
+
+25
+00:01:32.366 --> 00:01:33.859
+Not much has changed here.
+
+26
+00:01:34.109 --> 00:01:37.011
+These format rules are basically the same today.
+
+27
+00:01:37.261 --> 00:01:38.114
+One note.
+
+28
+00:01:38.364 --> 00:01:45.916
+Under the America Invents Act, a missing best mode can no longer invalidate an issued patent, but you still have to disclose it.
+
+29
+00:01:47.216 --> 00:01:48.027
+Remember.
+
+30
+00:01:48.277 --> 00:01:50.687
+One sentence per claim, and no drawings.
+
+31
+00:01:50.937 --> 00:01:54.393
+Multiple dependent claims are read one parent at a time.
+
+32
+00:01:54.643 --> 00:01:57.289
+And the abstract never compares to the prior art.
+
