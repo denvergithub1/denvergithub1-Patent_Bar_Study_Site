@@ -149,23 +149,49 @@ details.faq{padding:0;margin-bottom:8px}details.faq summary{cursor:pointer;paddi
 @media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}aside{position:sticky;top:52px;height:auto;z-index:20;border-right:0;border-bottom:1px solid var(--border);padding:6px 8px;overflow-x:auto}
 aside .slabel,aside .side-extra{display:none}nav{display:flex;gap:2px}nav a{white-space:nowrap;flex:none}header h1{font-size:17px}h2{font-size:26px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.hero .card:first-child a:not(.btn){color:#fff;font-weight:600;text-decoration:underline}
+.gen .pb-only{display:none!important}body:not(.gen) .gen-only{display:none!important}
+.modesw{display:flex;gap:4px;margin:0 8px 14px;padding:3px;background:var(--bg);border:1px solid var(--border);border-radius:10px}
+.modesw button{flex:1;border:0;background:none;padding:7px 6px;border-radius:7px;font:inherit;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.modesw button[aria-pressed="true"]{background:var(--white);color:var(--text);box-shadow:var(--shadow-sm,0 1px 2px rgba(0,0,0,.12))}
+#side-prog{padding:0 8px 10px}#side-prog .bar{height:6px;margin-top:4px}
+.ovtop{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.ovpct{font-size:26px;font-weight:700;color:var(--accent)}
+.bar.big{height:14px;margin-bottom:12px}.ovrow{margin-top:10px}.ovrow .bar{height:8px;margin-top:4px}
+.eta{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--border)}.eta-h{font-weight:700;color:var(--accent)}
+.resume{margin-bottom:16px;border-left:4px solid var(--accent)}.resitem{display:flex;gap:14px;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--border);flex-wrap:wrap}.resitem:first-of-type{border-top:0}.resitem>div:first-child{flex:1;min-width:220px}.resitem .bar{height:6px;margin-top:6px}
+.qprog{display:flex;align-items:center;gap:10px;margin-bottom:10px}.qprog .bar{flex:1;height:8px}
+.fc-layout{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start}@media(max-width:900px){.fc-layout{grid-template-columns:1fr}}
+#fc-decks{max-height:420px;overflow:auto}
+.fcwrap{margin-top:12px}.fcard{display:flex;flex-direction:column;gap:12px;justify-content:center;align-items:center;width:100%;min-height:280px;max-height:60vh;overflow:auto;padding:28px;border-radius:16px;border:1px solid var(--border);background:var(--white);box-shadow:0 6px 18px rgba(0,0,0,.08);cursor:pointer;font:inherit;color:var(--text);text-align:center;white-space:pre-wrap}
+.fcard.back{background:var(--green-l);border-color:color-mix(in srgb,var(--green) 35%,transparent)}.fc-side{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.fc-text.l{font-size:24px;font-weight:600}.fc-text.m{font-size:18px}.fc-text.s{font-size:15px;text-align:left}.fc-text.xs{font-size:13.5px;text-align:left}
+.fv{position:relative;aspect-ratio:16/9;width:100%;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#0f2a4a,#1e3a8a);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:4% 6%;white-space:pre-wrap}
+.fv.a{background:linear-gradient(135deg,#064e3b,#0f766e)}.fv.title,.fv.end{background:linear-gradient(135deg,#1e1b4b,#1d4ed8);text-align:center}
+.fv:fullscreen{border-radius:0;padding:5% 8%}.fv-c{display:flex;flex-direction:column;align-items:center}.fv-h{font-size:clamp(22px,4vw,44px);font-weight:700}.fv-sub{opacity:.85;margin-top:8px;font-size:clamp(14px,1.8vw,20px)}
+.fv-lbl{position:absolute;top:4%;left:6%;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.8}.fv-q{opacity:.7;font-size:13px;margin-bottom:10px}
+.fv-t{overflow:auto;max-height:78%}.fv-t.l{font-size:clamp(20px,3.4vw,38px);font-weight:600;text-align:center}.fv-t.m{font-size:clamp(16px,2.3vw,26px)}.fv-t.s{font-size:clamp(13px,1.6vw,19px)}.fv-t.xs{font-size:clamp(11px,1.25vw,15px)}
+.fv-think{position:absolute;bottom:9%;left:0;right:0;text-align:center;font-weight:600;color:#fde68a}.fv-bar{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,.2)}.fv-bar i{display:block;height:100%;background:#fbbf24}
 </style>
 </head>
 <body>
-<header><h1>Patent Bar Study Center</h1><span id="hbadge" class="hbadge">Loading questions…</span></header>
+<header><h1 id="h-title">Patent Bar Study Center</h1><span id="hbadge" class="hbadge">Loading questions…</span></header>
 <div class="layout">
 <aside>
+  <div class="slabel">I am studying for</div>
+  <div class="modesw" role="group" aria-label="What you are studying for"><button id="m-pb" aria-pressed="true">Patent bar</button><button id="m-gen" aria-pressed="false">Other exams</button></div>
+  <div id="side-prog"></div>
   <div class="slabel">Study</div>
   <nav id="nav">
     <a href="#start" data-v="start">Start here</a>
-    <a href="#topics" data-v="topics">Study topics</a>
-    <a href="#videos" data-v="videos">Topic videos</a>
+    <a href="#topics" data-v="topics" class="pb-only">Study topics</a>
+    <a href="#videos" data-v="videos" class="pb-only">Topic videos</a>
     <a href="#practice" data-v="practice">Practice questions</a>
-    <a href="#exams" data-v="exams">Exam PDFs</a>
+    <a href="#flash" data-v="flash">Flashcards and short videos</a>
+    <a href="#exams" data-v="exams" class="pb-only">Exam PDFs</a>
     <a href="#notes" data-v="notes">My notes <span class="cnt" id="c-notes">0</span></a>
     <a href="#review" data-v="review">Review later <span class="cnt" id="c-review">0</span></a>
     <a href="#upload" data-v="upload">Upload an exam</a>
-    <a href="#mpep" data-v="mpep">MPEP and updates</a>
+    <a href="#mpep" data-v="mpep" class="pb-only">MPEP and updates</a>
     <a href="#faq" data-v="faq">Help and FAQ</a>
     <a href="#admin" data-v="admin" id="nav-admin" hidden>Admin inbox</a>
     <a href="#stats" data-v="stats" id="nav-stats" hidden>Admin statistics</a>
@@ -181,7 +207,21 @@ aside .slabel,aside .side-extra{display:none}nav{display:flex;gap:2px}nav a{whit
 
 <!-- START -->
 <section class="view" id="v-start">
-  <div class="hero">
+  <div id="resume"></div>
+  <div class="hero gen-only">
+    <div class="card">
+      <h2>Study for any exam</h2>
+      <p>Upload a practice exam on any subject and this site turns it into timed practice questions, flashcards and short narrated videos. Your notes, Review later list and progress work the same way as on the patent bar side.</p>
+      <ol class="steps" style="margin-top:12px">
+        <li><a href="#upload">Upload an exam</a> as a PDF, CSV, Excel or text file, with its answer key if you have one.</li>
+        <li>Practise it on <a href="#practice">Practice questions</a>, in Study mode or Timed mode.</li>
+        <li>Open <a href="#flash">Flashcards and short videos</a> to drill the same questions as cards, or make your own deck by typing "term :: meaning" lines.</li>
+        <li>Press "Play as a short video" on any deck for a narrated run-through of 8 cards at a time.</li>
+      </ol>
+    </div>
+    <div class="card"><div id="overall-g"></div><h3 style="margin-top:14px">Weakest topics</h3><p class="small muted" id="prog-sum-g"></p></div>
+  </div>
+  <div class="hero pb-only">
     <div class="card">
       <h2>Pass the patent bar with real USPTO questions</h2>
       <p>Watch a short video on each topic, practise on 800 questions from the USPTO's own 2000 to 2003 registration exams with the official model answers, and keep every note and weak spot in one place.</p>
@@ -189,13 +229,14 @@ aside .slabel,aside .side-extra{display:none}nav{display:flex;gap:2px}nav a{whit
       <div class="stats"><div class="stat"><b id="s-q">800</b><span>past exam questions</span></div><div class="stat"><b>25</b><span>topic videos</span></div><div class="stat"><b>16</b><span>full exam sessions</span></div></div>
     </div>
     <div class="card">
-      <h3>Your progress</h3>
+      <div id="overall"></div>
+      <h3 style="margin-top:16px">Your weakest topics</h3>
       <p class="small muted" id="prog-sum">Answer a few questions and your weakest topics show up here.</p>
       <div id="prog"></div>
     </div>
   </div>
-  <div class="notice"><b>About these questions.</b> Every practice question on this site comes from the USPTO registration exams given from 2000 to 2003, when the USPTO published its exams and model answers. Other practice sites use these same questions and variations of them. The law has changed since then, so read the "what has changed" list below before trusting an old answer.</div>
-  <div class="grid g2">
+  <div class="notice pb-only"><b>About these questions.</b> Every practice question on this site comes from the USPTO registration exams given from 2000 to 2003, when the USPTO published its exams and model answers. Other practice sites use these same questions and variations of them. The law has changed since then, so read the "what has changed" list below before trusting an old answer.</div>
+  <div class="grid g2 pb-only">
     <div class="card"><h3>The exam today</h3><ul class="facts">
       <li>100 multiple-choice questions on a computer at a Prometric test centre, offered year-round.</li>
       <li>90 questions are scored and 10 are unscored beta questions you cannot tell apart.</li>
@@ -257,8 +298,9 @@ aside .slabel,aside .side-extra{display:none}nav{display:flex;gap:2px}nav a{whit
 <!-- PRACTICE -->
 <section class="view" id="v-practice">
   <h2>Practice questions</h2>
-  <div class="notice"><b>The real exam is timed.</b> You get 100 questions in about 6 hours, split into two 3-hour sessions of 50. Only 90 of the 100 are graded; the other 10 are unscored test questions you cannot pick out, so treat every question as if it counts. That works out to about 3 minutes 36 seconds a question. Leave "Time each question" on to build that pace, and use Pause when you want to stop and think.</div>
-  <div class="card" style="margin-bottom:16px"><h3>Final exams in USPTO format</h3><p class="small muted" style="margin-bottom:10px">Four fixed 50-question exams, each a 3-hour session like one half of the real test, mixing every topic in the same proportions as the old exams. No question appears in more than one final.</p><div class="exam-grid" id="finals"></div></div>
+  <div id="p-resume"></div>
+  <div class="notice pb-only"><b>The real exam is timed.</b> You get 100 questions in about 6 hours, split into two 3-hour sessions of 50. Only 90 of the 100 are graded; the other 10 are unscored test questions you cannot pick out, so treat every question as if it counts. That works out to about 3 minutes 36 seconds a question. Leave "Time each question" on to build that pace, and use Pause when you want to stop and think.</div>
+  <div class="card pb-only" style="margin-bottom:16px"><h3>Final exams in USPTO format</h3><p class="small muted" style="margin-bottom:10px">Four fixed 50-question exams, each a 3-hour session like one half of the real test, mixing every topic in the same proportions as the old exams. No question appears in more than one final.</p><div class="exam-grid" id="finals"></div></div>
   <div class="card">
     <div class="toolbar">
       <div><label class="f" for="p-topic">Topic</label><select id="p-topic"></select></div>
@@ -272,6 +314,23 @@ aside .slabel,aside .side-extra{display:none}nav{display:flex;gap:2px}nav a{whit
     </div>
   </div>
   <div id="p-area"></div>
+</section>
+
+<!-- FLASHCARDS -->
+<section class="view" id="v-flash">
+  <h2>Flashcards and short videos</h2>
+  <p class="muted" style="margin-bottom:14px">Every topic and every exam you upload is also a flashcard deck. Flip a card, then mark it "Got it" or "Still learning" and the site keeps count. "Play as a short video" turns any deck into a narrated video, 8 cards a part.</p>
+  <div class="fc-layout">
+    <div class="card">
+      <h3>Decks</h3><div id="fc-decks" class="plist"></div>
+      <h3 style="margin-top:18px">Make your own deck</h3>
+      <label class="f" for="fc-name">Deck name</label><input type="text" id="fc-name" placeholder="For example: Biology chapter 3">
+      <label class="f" for="fc-paste">Cards, one a line: front :: back</label><textarea id="fc-paste" rows="5" placeholder="Mitochondria :: Makes most of the cell's energy (ATP)&#10;Osmosis :: Water moving across a membrane"></textarea>
+      <label class="f" for="fc-file">Or a file with front and back columns (CSV, Excel or text)</label><input type="file" id="fc-file" accept=".csv,.xlsx,.xls,.txt">
+      <button class="btn btn-blue" id="fc-make" style="margin-top:10px">Make deck</button>
+    </div>
+    <div id="fc-main"></div>
+  </div>
 </section>
 
 <!-- EXAMS -->
@@ -367,7 +426,7 @@ aside .slabel,aside .side-extra{display:none}nav{display:flex;gap:2px}nav a{whit
   <h2>Help and FAQ</h2>
   <div class="grid g2" style="align-items:start">
     <div class="card"><h3>Quick tour of the site (under 2 minutes)</h3><video id="howto" controls preload="auto" playsinline></video><p class="small muted" id="howto-st" aria-live="polite"></p><p class="small muted" style="margin-top:8px">Shows where everything is and how to study with it.</p></div>
-    <div><details class="card faq"><summary>Where do these questions come from?</summary><p>Every question is from a real USPTO patent registration exam given between 2000 and 2003, when the USPTO published its exams with model answers. Other practice sites use these same questions and variations of them. Each question shows the exam and question number it came from, and the Exam PDFs page has the original booklets.</p></details><details class="card faq"><summary>Are the old answers still correct today?</summary><p>Mostly, but not always. The America Invents Act (first-inventor-to-file from March 16, 2013), the move of ethics rules to 37 CFR Part 11, new fees and other changes mean some old answers are out of date. The Start here page lists the main changes. When an old answer and the current MPEP disagree, go with the current MPEP.</p></details><details class="card faq"><summary>Which MPEP does the real exam use?</summary><p>The USPTO says the exam tests the MPEP, Ninth Edition, Revision 01.2024. The MPEP and updates page links to it, to the older 2017 PDF, and to the USPTO's change summaries. The admin also posts updates there.</p></details><details class="card faq"><summary>What is the difference between Study mode and Timed mode?</summary><p>Study mode shows the right answer and the USPTO's explanation as soon as you pick a choice. Timed mode works like the real exam: up to 50 questions at about 3.5 minutes each, no answers until you press Finish and score, and a question grid so you can jump around and mark questions to revisit.</p></details><details class="card faq"><summary>How does the question timer work?</summary><p>With "Time each question" on, a clock runs on every question and turns amber after 3 minutes 36 seconds, the pace you need on the real exam (100 questions in about 6 hours, 90 of them graded). Press Pause timer whenever you want to stop and think, then Resume. Your time on each question is saved, shown after you answer, and listed in your score table.</p></details><details class="card faq"><summary>What are the final exams?</summary><p>Four fixed 50-question exams on the Practice page, each a 3-hour session in the USPTO format with directions first, a question grid and Mark to revisit. They mix every topic, never repeat a question between them, and keep your best and most recent score.</p></details><details class="card faq"><summary>What does Smart mix do?</summary><p>It shuffles your questions but brings back the ones you got wrong more often, and mixes in ones you have not seen yet. Use it once you have done a first pass through a topic.</p></details><details class="card faq"><summary>How do I save a question to look at later?</summary><p>Press Review later on any question, video or exam PDF page. Everything you flag is on the Review later page, and the button there practises all your flagged questions in one go.</p></details><details class="card faq"><summary>How do notes work?</summary><p>Press Send to my notes on a question, Add note at this moment under a video, or type in the notes panel beside any exam PDF. Every note remembers where it came from, so you can click back to the question, the moment in the video, or the PDF page. My notes has search, editing, and Copy all notes, so you can paste them into a document.</p></details><details class="card faq"><summary>Can I make my own study topics?</summary><p>Yes. On Study topics, type a name and press Create topic. Add questions with the Add to my topic button on any question, or search all 800 questions from the topic's edit panel. Each topic has its own notes box, and you can practise it from the Practice page under My topics.</p></details><details class="card faq"><summary>Can I practise with another exam I have?</summary><p>Yes. On Upload an exam, choose a PDF, CSV or Excel file and, if it has one, a separate answer key. The site reads the questions, shows you a preview, and adds the exam to the Questions from list on the Practice page. Scanned PDFs that are only pictures cannot be read, so use a CSV for those.</p></details><details class="card faq"><summary>Do the videos play one after another?</summary><p>Yes. Leave Play the next video automatically ticked and the next video starts when one ends. Tick Shuffle to play them in random order, or press Play all to start the full list. Captions are on by default.</p></details><details class="card faq"><summary>Is my work saved? Can I use another device?</summary><p>When you are signed in with Claude and have Contributor access to this page, your notes, topics, flags and scores are saved to your account and show up on any device. Otherwise they are saved in the browser you are using, so use the same browser each time.</p></details><details class="card faq"><summary>Who can see my notes and scores?</summary><p>Nobody else can see your notes, flags or topics. The site admin can see your username and your practice scores (how many questions you answered, how many you got right, and which topics give you trouble), so they can help where students struggle.</p></details><details class="card faq"><summary>How do I ask a question?</summary><p>Press Ask admin at the bottom right of any page. If you are on a question, video or PDF, you can attach it so the admin knows exactly what you mean. The admin's reply shows up in the same panel.</p></details><details class="card faq"><summary>How do I prepare for the test screen itself?</summary><p>Take the Prometric practice tutorial (linked on Start here and on MPEP and updates) so the real test screens feel familiar. Also practise searching the MPEP quickly, since you can search it on screen during the exam.</p></details></div>
+    <div><details class="card faq"><summary>How do I pick up where I left off?</summary><p>The site saves your place as you go: the question you were on in a practice set or final exam (with the time left on the clock), the moment you stopped in a video, and the card you were on in a flashcard deck. Open Start here and press Continue. The Overall progress bar on Start here, and the small one at the left, show how much of the questions, videos and final exams you have covered, and the estimated time to finish. That estimate counts what you have not done yet, timed at your own average pace per question once you have answered a few with the timer on, and turns it into days or weeks based on how much you have studied over the last two weeks.</p></details><details class="card faq"><summary>Can I use the site for other exams?</summary><p>Yes. Press Other exams at the top left. The patent bar pages hide, and the site works with exams you upload on any subject: practice questions, timed sessions, flashcards, short videos, notes and Review later. Press Patent bar to switch back. Your work on each side is kept.</p></details><details class="card faq"><summary>How do flashcards and short videos work?</summary><p>Every topic, and every exam you upload, is a flashcard deck. You can also make your own deck by typing one card a line as "front :: back", or by uploading a spreadsheet with front and back columns. Press Play as a short video on any deck for a narrated run-through of 8 cards a part: it reads the question, pauses so you can think, then reads the answer.</p></details><details class="card faq"><summary>How soon does the admin answer?</summary><p>Within 24 hours. Leave your email in the Ask admin panel if you want the answer by email.</p></details><details class="card faq"><summary>Where do these questions come from?</summary><p>Every question is from a real USPTO patent registration exam given between 2000 and 2003, when the USPTO published its exams with model answers. Other practice sites use these same questions and variations of them. Each question shows the exam and question number it came from, and the Exam PDFs page has the original booklets.</p></details><details class="card faq"><summary>Are the old answers still correct today?</summary><p>Mostly, but not always. The America Invents Act (first-inventor-to-file from March 16, 2013), the move of ethics rules to 37 CFR Part 11, new fees and other changes mean some old answers are out of date. The Start here page lists the main changes. When an old answer and the current MPEP disagree, go with the current MPEP.</p></details><details class="card faq"><summary>Which MPEP does the real exam use?</summary><p>The USPTO says the exam tests the MPEP, Ninth Edition, Revision 01.2024. The MPEP and updates page links to it, to the older 2017 PDF, and to the USPTO's change summaries. The admin also posts updates there.</p></details><details class="card faq"><summary>What is the difference between Study mode and Timed mode?</summary><p>Study mode shows the right answer and the USPTO's explanation as soon as you pick a choice. Timed mode works like the real exam: up to 50 questions at about 3.5 minutes each, no answers until you press Finish and score, and a question grid so you can jump around and mark questions to revisit.</p></details><details class="card faq"><summary>How does the question timer work?</summary><p>With "Time each question" on, a clock runs on every question and turns amber after 3 minutes 36 seconds, the pace you need on the real exam (100 questions in about 6 hours, 90 of them graded). Press Pause timer whenever you want to stop and think, then Resume. Your time on each question is saved, shown after you answer, and listed in your score table.</p></details><details class="card faq"><summary>What are the final exams?</summary><p>Four fixed 50-question exams on the Practice page, each a 3-hour session in the USPTO format with directions first, a question grid and Mark to revisit. They mix every topic, never repeat a question between them, and keep your best and most recent score.</p></details><details class="card faq"><summary>What does Smart mix do?</summary><p>It shuffles your questions but brings back the ones you got wrong more often, and mixes in ones you have not seen yet. Use it once you have done a first pass through a topic.</p></details><details class="card faq"><summary>How do I save a question to look at later?</summary><p>Press Review later on any question, video or exam PDF page. Everything you flag is on the Review later page, and the button there practises all your flagged questions in one go.</p></details><details class="card faq"><summary>How do notes work?</summary><p>Press Send to my notes on a question, Add note at this moment under a video, or type in the notes panel beside any exam PDF. Every note remembers where it came from, so you can click back to the question, the moment in the video, or the PDF page. My notes has search, editing, and Copy all notes, so you can paste them into a document.</p></details><details class="card faq"><summary>Can I make my own study topics?</summary><p>Yes. On Study topics, type a name and press Create topic. Add questions with the Add to my topic button on any question, or search all 800 questions from the topic's edit panel. Each topic has its own notes box, and you can practise it from the Practice page under My topics.</p></details><details class="card faq"><summary>Can I practise with another exam I have?</summary><p>Yes. On Upload an exam, choose a PDF, CSV or Excel file and, if it has one, a separate answer key. The site reads the questions, shows you a preview, and adds the exam to the Questions from list on the Practice page. Scanned PDFs that are only pictures cannot be read, so use a CSV for those.</p></details><details class="card faq"><summary>Do the videos play one after another?</summary><p>Yes. Leave Play the next video automatically ticked and the next video starts when one ends. Tick Shuffle to play them in random order, or press Play all to start the full list. Captions are on by default.</p></details><details class="card faq"><summary>Is my work saved? Can I use another device?</summary><p>When you are signed in with Claude and have Contributor access to this page, your notes, topics, flags and scores are saved to your account and show up on any device. Otherwise they are saved in the browser you are using, so use the same browser each time.</p></details><details class="card faq"><summary>Who can see my notes and scores?</summary><p>Nobody else can see your notes, flags or topics. The site admin can see your username and your practice scores (how many questions you answered, how many you got right, and which topics give you trouble), so they can help where students struggle.</p></details><details class="card faq"><summary>How do I ask a question?</summary><p>Press Ask admin at the bottom right of any page. If you are on a question, video or PDF, you can attach it so the admin knows exactly what you mean. The admin's reply shows up in the same panel.</p></details><details class="card faq"><summary>How do I prepare for the test screen itself?</summary><p>Take the Prometric practice tutorial (linked on Start here and on MPEP and updates) so the real test screens feel familiar. Also practise searching the MPEP quickly, since you can search it on screen during the exam.</p></details></div>
   </div>
 </section>
 
@@ -375,6 +434,12 @@ aside .slabel,aside .side-extra{display:none}nav{display:flex;gap:2px}nav a{whit
 <section class="view" id="v-admin">
   <h2>Admin inbox</h2>
   <p class="muted" style="margin-bottom:14px">Questions people sent with Ask admin. Your reply shows up in their Ask admin panel.</p>
+  <div class="card" style="margin-bottom:16px"><h3>Get a ping when someone asks</h3>
+    <p class="small muted">Uses ntfy, a free notification app with no account needed. Install ntfy on your phone (App Store or Google Play) or open ntfy.sh/app in a browser, press Make a private topic below, then subscribe to that same topic name in the app. Turn this on and you get a notification the moment a question comes in. The notification only says a question arrived; the question itself stays here in the inbox.</p>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="an-on"> Ping me when a new question comes in</label>
+    <label class="f" for="an-topic">Your private topic name</label><div class="row"><input type="text" id="an-topic" style="flex:1;min-width:200px"><button class="btn btn-ghost btn-sm" id="an-gen">Make a private topic</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn btn-blue btn-sm" id="an-save">Save</button><button class="btn btn-ghost btn-sm" id="an-test">Send a test ping</button><span class="small muted" id="an-st"></span></div>
+  </div>
   <div id="a-list" class="card">Loading…</div>
   <div class="card" style="margin-top:16px"><h3>Post an MPEP update</h3>
     <label class="f" for="nw-t">Headline</label><input type="text" id="nw-t">
@@ -398,7 +463,7 @@ aside .slabel,aside .side-extra{display:none}nav{display:flex;gap:2px}nav a{whit
 <button class="askbtn" id="askbtn" aria-expanded="false">Ask admin</button>
 <div class="askpanel" id="askpanel" role="dialog" aria-label="Ask the admin a question">
   <h3>Ask the admin</h3>
-  <p class="small muted">Stuck on a rule or a question? Send it here and the site admin will answer.</p>
+  <p class="small muted">Stuck on a rule or a question? Send it here. <b>The admin replies within 24 hours.</b></p>
   <label class="chk" id="ask-ctx-row" hidden><input type="checkbox" id="ask-ctx" checked> <span id="ask-ctx-lbl"></span></label>
   <textarea id="ask-txt" rows="4" placeholder="Type your question"></textarea>
   <label class="f" for="ask-contact">How to reach you, if you want an email reply (optional)</label><input type="email" id="ask-contact" placeholder="you@example.com">
@@ -409,6 +474,7 @@ aside .slabel,aside .side-extra{display:none}nav{display:flex;gap:2px}nav a{whit
 <div id="notif"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=20261212"></script>
+<script src="app.js?v=20261212b"></script>
 </body>
 </html>

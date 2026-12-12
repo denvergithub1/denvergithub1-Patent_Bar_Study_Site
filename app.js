@@ -1,6 +1,7 @@
 {
-// Set this to the address students should email when the page is not running inside Claude (for example on GitHub Pages).
-const ADMIN_EMAIL='';
+// Site settings live in config.js (admin email, notification topic). See README.md.
+const CFG=Object.assign({adminEmail:'',notifyTopic:'',formspreeId:'',replyHours:24},window.PB_CONFIG||{});
+const ADMIN_EMAIL=CFG.adminEmail||'';
 // ───────── data ─────────
 const TOPICS=[
  {id:'t102',name:'Novelty and prior art (§102)',mpep:'MPEP 2120–2159, 706.02',v:['01-novelty-and-prior-art-102','set2-01-novelty-and-prior-art-102']},
@@ -38,21 +39,36 @@ const qLabel=q=>q.exam.startsWith('u:')?`${(S.d.uploads[q.exam.slice(2)]||{}).na
 
 // ───────── storage: this browser first, account sync when available ─────────
 const LK='pbsc.v1';
-const S={d:{notes:{},review:{},stats:{},uploads:{},topics:{},finals:{}},db:null,uid:null,synced:false,
- load(){try{const j=JSON.parse(localStorage.getItem(LK)||'null');if(j)Object.assign(this.d,j);this.d.topics=this.d.topics||{};this.d.finals=this.d.finals||{}}catch(e){}},
+const KINDS=['notes','review','stats','uploads','topics','finals','prog','decks'];
+const S={d:{notes:{},review:{},stats:{},uploads:{},topics:{},finals:{},prog:{},decks:{}},db:null,uid:null,synced:false,
+ load(){try{const j=JSON.parse(localStorage.getItem(LK)||'null');if(j)Object.assign(this.d,j);KINDS.forEach(k=>{this.d[k]=this.d[k]||{}})}catch(e){}},
+ soonT:{},pend:{},
+ // for state that changes often (progress, place in a session): saved here at once, sent to the account a few seconds later
+ putSoon(kind,id,obj){this.d[kind][id]=obj;this.saveLocal();if(!this.synced)return;const k=kind+'|'+id;this.pend[k]=1;clearTimeout(this.soonT[k]);
+   this.soonT[k]=setTimeout(()=>{delete this.pend[k];this.col().doc(kind[0]+'_'+id).set({kind,item:this.d[kind][id]}).catch(syncFail)},3000)},
  saveLocal(){try{localStorage.setItem(LK,JSON.stringify(this.d))}catch(e){}},
  col(){return this.db.collection('data/users/'+this.uid)},
  async put(kind,id,obj){this.d[kind][id]=obj;this.saveLocal();refreshCounts();if(this.synced){try{await this.col().doc(kind[0]+'_'+id).set({kind,item:obj})}catch(e){syncFail(e)}}},
  async del(kind,id){delete this.d[kind][id];this.saveLocal();refreshCounts();if(this.synced){try{await this.col().doc(kind[0]+'_'+id).delete()}catch(e){syncFail(e)}}},
  statT:null,
- stat(qid,ok,pick,ms){const s=this.d.stats[qid]||{w:0,c:0};ok?s.c++:s.w++;s.p=pick;s.t=Date.now();if(ms>0){s.ms=Math.round(ms);s.tt=(s.tt||0)+Math.round(ms);s.tn=(s.tn||0)+1}this.d.stats[qid]=s;this.saveLocal();
+ stat(qid,ok,pick,ms){const s=this.d.stats[qid]||{w:0,c:0};ok?s.c++:s.w++;s.p=pick;s.t=Date.now();if(ms>0){s.ms=Math.round(ms);s.tt=(s.tt||0)+Math.round(ms);s.tn=(s.tn||0)+1}this.d.stats[qid]=s;this.saveLocal();if(typeof logStudy==='function')logStudy(ms>0?Math.min(ms,900000):(pick?90000:0));if(typeof renderOverall==='function')renderOverall();
    if(this.synced){clearTimeout(this.statT);this.statT=setTimeout(()=>{this.col().doc('stats').set({kind:'stats',item:this.d.stats}).catch(syncFail);pubStats()},2500)}}
 };
 function syncFail(e){if(e&&e.code==='invalid_argument'){S.synced=false;$('#sync-st').textContent='This browser (your account is view-only here)'}}
 S.load();
+const PG=()=>S.d.prog.main||(S.d.prog.main={});
+function savePG(){S.putSoon('prog','main',PG())}
+const CM=()=>S.d.prog.cards||(S.d.prog.cards={});
+function saveCM(){S.putSoon('prog','cards',CM())}
+let GEN=false;
+// minutes studied each day, for the time-to-finish estimate
+function logStudy(ms){if(!(ms>0))return;const g=PG(),d=new Date().toLocaleDateString('en-CA');g.days=g.days||{};g.days[d]=(g.days[d]||0)+Math.round(ms);
+ const ks=Object.keys(g.days).sort();while(ks.length>90)delete g.days[ks.shift()];savePG()}
+const VLEN={'01-novelty-and-prior-art-102':140,'02-obviousness-103':127,'03-claims-and-112':126,'04-filing-requirements-and-fees':132,'05-specification-and-claim-format':117,'06-priority-benefit-and-pct':138,'07-office-actions-and-rce':130,'08-restriction-and-double-patenting':125,'09-duty-of-disclosure-and-ids':142,'10-appeals-and-petitions':126,'11-issue-patent-term-and-maintenance-fees':143,'12-reexamination-and-interferences':135,'13-practitioner-ethics-and-representation':147,'reissue-and-certificates-of-correction':244,'set2-01-novelty-and-prior-art-102':125,'set2-02-obviousness-103':124,'set2-03-claims-and-112':123,'set2-04-filing-and-application-format':128,'set2-05-priority-and-pct':137,'set2-06-office-actions-and-deadlines':126,'set2-07-duty-of-disclosure-and-ids':141,'set2-08-appeals-issue-and-maintenance':120,'set2-09-reissue':123,'set2-10-reexamination':101,'set2-11-practitioner-ethics':94};
 
 async function initSync(){
  if(!window.claude||!claude.use)return;
+ claude.use('tts').then(t=>{NAR.t=t}).catch(()=>{});
  try{
   const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
   U.user=user;
@@ -60,46 +76,50 @@ async function initSync(){
     if(U.admin){$('#nav-admin').hidden=false;$('#nav-stats').hidden=false;initAdmin(db);initStats(db)} }
   if(!db||!user)return;
   const id=await user.id(); if(!id)return;
-  S.db=db;S.uid=id;U.id=id;initAsk();loadNews(db);initProfile();
+  S.db=db;S.uid=id;U.id=id;initAsk();initNotifyCfg(db);loadNews(db);initProfile();
   let first=true;const tm=setTimeout(()=>{if(first)$('#sync-st').textContent='This browser (account not reachable yet)'},10000);
   S.col().onSnapshot(async snap=>{
    if(snap.metadata.fromCache)return;
-   const remote={notes:{},review:{},stats:{},uploads:{},topics:{},finals:{}};
+   const remote=Object.fromEntries(KINDS.map(k=>[k,{}]));
    snap.docs.forEach(d=>{const x=d.data();if(!x||!remote[x.kind])return;if(x.kind==='stats')remote.stats=x.item||{};else remote[x.kind][d.id.slice(2)]=x.item});
    if(first){first=false;clearTimeout(tm);S.synced=true;
      // first contact: copy anything saved only in this browser up to the account
-     for(const k of ['notes','review','uploads','topics','finals'])for(const [i,o] of Object.entries(S.d[k]))if(!remote[k][i]){remote[k][i]=o;try{await S.col().doc(k[0]+'_'+i).set({kind:k,item:o})}catch(e){syncFail(e);return}}
+     for(const k of KINDS.filter(k=>k!=='stats'))for(const [i,o] of Object.entries(S.d[k]))if(!remote[k][i]){remote[k][i]=o;try{await S.col().doc(k[0]+'_'+i).set({kind:k,item:o})}catch(e){syncFail(e);return}}
      for(const [q,s] of Object.entries(S.d.stats))if(!remote.stats[q])remote.stats[q]=s;
      if(Object.keys(remote.stats).length)S.col().doc('stats').set({kind:'stats',item:remote.stats}).catch(syncFail);
      $('#sync-st').textContent='Your Claude account, on every device';setTimeout(pubStats,1500);}
-   S.d=remote;S.saveLocal();refreshCounts();rerenderData();
+   for(const k of Object.keys(S.pend)){const [kind,id]=k.split('|');if(S.d[kind]&&S.d[kind][id])remote[kind][id]=S.d[kind][id]}
+   S.d=remote;S.saveLocal();refreshCounts();applyMode(true);rerenderData();
   },e=>{clearTimeout(tm);$('#sync-st').textContent='This browser'});
  }catch(e){}
 }
 const U={user:null,id:null,owner:false,admin:false};
 
 // ───────── routing ─────────
-const VIEWS=['faq','stats','start','topics','videos','practice','exams','notes','review','upload','mpep','admin'];
+const VIEWS=['flash','faq','stats','start','topics','videos','practice','exams','notes','review','upload','mpep','admin'];
 let curView='start';
 function route(){let v=(location.hash||'#start').slice(1);if(!VIEWS.includes(v))v='start';curView=v;
  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='v-'+v));
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('active',a.dataset.v===v));
- if(v==='notes')renderNotes();if(v==='review')renderReview();if(v==='start')renderProgress();if(v==='upload')renderUploads();if(v==='practice')updCount();if(v==='topics')renderTopics();if(v==='stats')renderStats();if(v==='faq'&&!$('#howto').src)loadInto($('#howto'),'how-to-use-this-site',$('#howto-st'),false);
+ if(v==='notes')renderNotes();if(v==='review')renderReview();if(v==='start')renderProgress();if(v==='upload')renderUploads();if(v==='practice')updCount();if(v==='topics')renderTopics();if(v==='stats')renderStats();if(v==='flash')renderFlash();if(v==='start')renderResume();if(v==='practice'&&!P)renderResume();if(v==='faq'&&!$('#howto').src)loadInto($('#howto'),'how-to-use-this-site',$('#howto-st'),false);
  updAskCtx();window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 function go(v){if(location.hash==='#'+v)route();else location.hash=v}
-function rerenderData(){renderFinals();if(curView==='topics')renderTopics();if(curView==='notes')renderNotes();if(curView==='review')renderReview();if(curView==='start')renderProgress();if(curView==='upload')renderUploads();fillSources();fillTopicSel();}
+function rerenderData(){renderFinals();renderResume();renderOverall();if(curView==='flash')renderFlash();if(curView==='topics')renderTopics();if(curView==='notes')renderNotes();if(curView==='review')renderReview();if(curView==='start')renderProgress();if(curView==='upload')renderUploads();fillSources();fillTopicSel();}
 function refreshCounts(){$('#c-notes').textContent=Object.keys(S.d.notes).length;$('#c-review').textContent=Object.keys(S.d.review).length}
 
 // ───────── progress ─────────
-function renderProgress(){
- const st=S.d.stats,by={};let tot=0,ok=0;
- for(const [qid,s] of Object.entries(st)){const q=BYID[qid];if(!q)continue;const t=q.t||'other';by[t]=by[t]||{c:0,w:0};by[t].c+=s.c;by[t].w+=s.w;ok+=s.c;tot+=s.c+s.w}
- const rows=TOPICS.map(t=>({t,...(by[t.id]||{c:0,w:0})})).filter(r=>r.c+r.w).sort((a,b)=>a.c/(a.c+a.w)-b.c/(b.c+b.w));
+function renderProgress(){renderOverall();
+ const st=S.d.stats,by={},AM=qMap();let tot=0,ok=0;
+ for(const [qid,s] of Object.entries(st)){const q=AM[qid];if(!q||(GEN!==q.exam.startsWith('u:')))continue;const t=q.t||'other';by[t]=by[t]||{c:0,w:0};by[t].c+=s.c;by[t].w+=s.w;ok+=s.c;tot+=s.c+s.w}
+ const tl=GEN?Object.keys(by).map(k=>({id:k,name:k})):TOPICS;
+ const rows=tl.map(t=>({t,...(by[t.id]||{c:0,w:0})})).filter(r=>r.c+r.w).sort((a,b)=>a.c/(a.c+a.w)-b.c/(b.c+b.w));
  $('#prog-sum').textContent=tot?`${ok} of ${tot} answers right (${Math.round(ok/tot*100)}%). Weakest topics first.`:'Answer a few questions and your weakest topics show up here.';
- $('#prog').innerHTML=rows.slice(0,8).map(r=>{const p=Math.round(r.c/(r.c+r.w)*100);return `<div class="trow"><a href="#practice" data-topic="${r.t.id}">${esc(r.t.name)}</a><div class="bar"><i style="width:${p}%;background:${p>=70?'var(--green)':p>=50?'var(--amber)':'var(--red)'}"></i></div><span class="n">${p}%</span></div>`}).join('');
+ $('#prog').innerHTML=rows.slice(0,8).map(r=>{const p=Math.round(r.c/(r.c+r.w)*100);return `<div class="trow"><a href="#practice" data-topic="${esc(r.t.id)}">${esc(TN[r.t.id]||r.t.name)}</a><div class="bar"><i style="width:${p}%;background:${p>=70?'var(--green)':p>=50?'var(--amber)':'var(--red)'}"></i></div><span class="n">${p}%</span></div>`}).join('');
+ const g=$('#prog-sum-g');if(g)g.innerHTML=esc($('#prog-sum').textContent)+$('#prog').innerHTML;
 }
-$('#prog').addEventListener('click',e=>{const a=e.target.closest('[data-topic]');if(a){$('#p-topic').value=a.dataset.topic;updCount()}});
+$('#prog-sum-g').addEventListener('click',e=>{const a=e.target.closest('[data-topic]');if(a){fillTopicSel();$('#p-topic').value=a.dataset.topic;updCount()}});
+$('#prog').addEventListener('click',e=>{const a=e.target.closest('[data-topic]');if(a){fillTopicSel();$('#p-topic').value=a.dataset.topic;updCount()}});
 
 // ───────── videos ─────────
 let curVid=null;
@@ -118,17 +138,30 @@ async function loadInto(el,id,stEl,auto){const tok=Symbol();el._tok=tok;
  el.removeAttribute('src');el.innerHTML='';el.load();
  if(stEl)stEl.textContent='Loading video…';
  try{const v=await mediaUrl(`videos/${id}.mp4`,'video/mp4',(g,t)=>{if(stEl&&el._tok===tok)stEl.textContent=t?`Loading video… ${Math.round(g/t*100)}%`:`Loading video… ${(g/1048576).toFixed(1)} MB`});
-  if(el._tok!==tok)return;el.src=v;
+  if(el._tok!==tok)return;el.onerror=()=>{if(el._tok===tok&&stEl)diagnose(id,stEl)};el.oncanplay=null;el.src=v;
   try{const c=await mediaUrl(`captions/${id}.txt`,'text/vtt');if(el._tok===tok){const tr=document.createElement('track');tr.kind='captions';tr.srclang='en';tr.label='English';tr.default=true;tr.src=c;el.appendChild(tr);setTimeout(()=>{if(el.textTracks[0])el.textTracks[0].mode='showing'},50)}}catch(e){}
   if(stEl)stEl.textContent='';if(auto)el.play().catch(()=>{});
- }catch(e){ // fallback: let the player load the file itself (works when the page is opened from disk, too)
+ }catch(e){ // fallback: let the player load the file itself, trying the usual folder layouts in turn
   if(el._tok!==tok)return;
-  el.onerror=()=>{if(stEl&&el._tok===tok)stEl.textContent='This video could not load. If you opened the downloaded copy, keep the videos folder next to index.html.'};
-  el.oncanplay=()=>{if(stEl&&el._tok===tok)stEl.textContent=''};
-  el.src=`videos/${id}.mp4`;const tr=document.createElement('track');tr.kind='captions';tr.srclang='en';tr.label='English';tr.default=true;tr.src=`captions/${id}.txt`;el.appendChild(tr);
-  if(stEl)stEl.textContent='Loading video…';if(auto)el.play().catch(()=>{})}}
-function playVideo(id,topic,auto,fromQueue){const x=VIDEOS.find(v=>v.id===id);if(!x)return;curVid={...x,topic:topic||x.topic};const el=$('#vid');
+  const set2=id.startsWith('set2-')?['videos/set2-2000-2001/','set2-2000-2001/','patent-bar-videos/set2-2000-2001/']:[];
+  const tries=['videos/',...set2,'','patent-bar-videos/','Videos/'].map(d=>d+id+'.mp4');let k=0;
+  const next=()=>{if(el._tok!==tok)return;if(k>=tries.length){if(stEl)diagnose(id,stEl);return}el.src=tries[k++];if(auto)el.play().catch(()=>{})};
+  el.onerror=next;el.oncanplay=()=>{if(stEl&&el._tok===tok)stEl.textContent=''};
+  const tr=document.createElement('track');tr.kind='captions';tr.srclang='en';tr.label='English';tr.default=true;tr.src=`captions/${id}.txt`;el.appendChild(tr);
+  if(stEl)stEl.textContent='Loading video…';next()}}
+// Says why a video failed: missing file, a Git LFS pointer instead of the video, or a file the browser cannot play.
+async function diagnose(id,stEl){const u=new URL('videos/'+id+'.mp4',location.href).href;let why='';
+ try{const r=await fetch(u,{cache:'no-store'});const len=+r.headers.get('content-length')||0;const ct=r.headers.get('content-type')||'';
+  if(!r.ok)why=`The server answered ${r.status}${r.status===404?' (no file at this address)':''}.`;
+  else{const head=new Uint8Array(await r.clone().arrayBuffer()).slice(0,200);const txt=new TextDecoder().decode(head);
+   if(txt.startsWith('version https://git-lfs'))why='The file in your repository is a Git LFS pointer, not the video. GitHub Pages cannot serve LFS files: upload the .mp4 again without LFS.';
+   else why=`The file is there (${len?Math.round(len/1024)+' KB':'size unknown'}, type ${ct||'unknown'}) but this browser could not play it.`}}
+ catch(e){why='The browser could not request the file ('+(e.message||e)+').'}
+ stEl.innerHTML=`This video could not load from <a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>. ${esc(why)}`}
+function playVideo(id,topic,auto,fromQueue,start){const x=VIDEOS.find(v=>v.id===id);if(!x)return;curVid={...x,topic:topic||x.topic};const el=$('#vid');
+ el.onloadedmetadata=start>5?()=>{el.onloadedmetadata=null;try{el.currentTime=Math.min(start,(el.duration||start+1)-1)}catch(e){}}:null;
  loadInto(el,id,$('#v-load'),auto);
+ if(fromQueue||auto){const g=PG();g.vid={id,topic:curVid.topic,t:start||0};savePG()}
  $('#v-title').textContent=`${x.part===1?'Part 1':'Part 2'}: ${x.title}`;
  $('#v-sub').textContent=`${TN[curVid.topic]} · ${TOPICS.find(t=>t.id===curVid.topic).mpep}`;
  document.querySelectorAll('.vitem').forEach(b=>b.classList.toggle('cur',b.dataset.v===id&&b.dataset.t===curVid.topic));
@@ -141,14 +174,17 @@ $('#v-prac').onclick=()=>{if(!curVid)return;$('#p-topic').value=curVid.topic;go(
 
 // ───────── practice ─────────
 function fillSources(){const sel=$('#p-src'),cur=sel.value;
- sel.innerHTML=`<option value="all">All 2000 to 2003 exams</option>`+EXAMS.map(e=>`<option value="${e.id}">${e.label}</option>`).join('')+Object.entries(S.d.uploads).map(([i,u])=>`<option value="u:${i}">My upload: ${esc(u.name)}</option>`).join('');
+ sel.innerHTML=(GEN?`<option value="all">All my uploaded exams</option>`:`<option value="all">All 2000 to 2003 exams</option>`+EXAMS.map(e=>`<option value="${e.id}">${e.label}</option>`).join(''))+Object.entries(S.d.uploads).map(([i,u])=>`<option value="u:${i}">My upload: ${esc(u.name)}</option>`).join('');
  if([...sel.options].some(o=>o.value===cur))sel.value=cur;}
-function fillTopicSel(){const sel=$('#p-topic'),cur=sel.value;sel.innerHTML=`<option value="all">All topics</option><optgroup label="Exam topics">`+TOPICS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')+'</optgroup>'+(Object.keys(S.d.topics).length?`<optgroup label="My topics">`+Object.entries(S.d.topics).map(([i,t])=>`<option value="my:${i}">${esc(t.name)}</option>`).join('')+'</optgroup>':'');if([...sel.options].some(o=>o.value===cur))sel.value=cur}
+function upTopics(){const s=new Set();Object.values(S.d.uploads).forEach(u=>(u.qs||[]).forEach(q=>{if(q.t)s.add(q.t)}));return [...s].sort()}
+function fillTopicSel(){const sel=$('#p-topic'),cur=sel.value;sel.innerHTML=`<option value="all">All topics</option>`+(GEN?(upTopics().length?`<optgroup label="Topics in my uploads">`+upTopics().map(t=>`<option value="${esc(t)}">${esc(TN[t]||t)}</option>`).join('')+'</optgroup>':''):`<optgroup label="Exam topics">`+TOPICS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')+'</optgroup>')+(Object.keys(S.d.topics).length?`<optgroup label="My topics">`+Object.entries(S.d.topics).map(([i,t])=>`<option value="my:${i}">${esc(t.name)}</option>`).join('')+'</optgroup>':'');if([...sel.options].some(o=>o.value===cur))sel.value=cur}
 fillTopicSel();
+let QMAP=null,QMAPn=-1;
+function qMap(){const n=BANK.length+Object.values(S.d.uploads).reduce((a,u)=>a+(u.qs||[]).length,0)+Object.keys(S.d.uploads).join().length;if(!QMAP||QMAPn!==n){QMAP=Object.fromEntries(allQs().map(q=>[q.id,q]));QMAPn=n}return QMAP}
 function allQs(){const up=[];for(const [i,u] of Object.entries(S.d.uploads))(u.qs||[]).forEach(q=>up.push({...q,id:`u:${i}:${q.n}`,exam:'u:'+i}));return BANK.concat(up)}
 function getPool(){const t=$('#p-topic').value,src=$('#p-src').value,mi=$('#p-missed').checked,fl=$('#p-flag').checked;
  const my=t.startsWith('my:')?new Set((S.d.topics[t.slice(3)]||{}).qids||[]):null;
- return allQs().filter(q=>(my?true:(src==='all'?!q.exam.startsWith('u:'):q.exam===src))&&(t==='all'||(my?my.has(q.id):q.t===t))&&(!mi||(S.d.stats[q.id]||{}).w>0)&&(!fl||S.d.review['q_'+q.id]))}
+ return allQs().filter(q=>(my?true:(src==='all'?GEN===q.exam.startsWith('u:'):q.exam===src))&&(t==='all'||(my?my.has(q.id):q.t===t))&&(!mi||(S.d.stats[q.id]||{}).w>0)&&(!fl||S.d.review['q_'+q.id]))}
 function updCount(){const n=getPool().length;$('#p-count').textContent=n+' question'+(n===1?'':'s')}
 ['#p-topic','#p-src','#p-missed','#p-flag'].forEach(s=>$(s).addEventListener('change',updCount));
 let P=null,timerI=null;
@@ -189,7 +225,9 @@ function renderQ(){
   if(!hasC&&a==='reveal')ex+=`<div class="row" style="margin-top:10px"><button class="btn btn-green btn-sm" data-self="ok">I got it right</button><button class="btn btn-red btn-sm" data-self="bad">I got it wrong</button></div>`;}
  const flagged=!!S.d.review['q_'+q.id];
  const top=P.mode==='exam'?`<div class="row" style="justify-content:space-between;margin-top:16px"><span class="pill amber">${P.final?'Final exam '+P.final:'Timed session'} · ${Object.keys(P.ans).length} of ${P.qs.length} answered</span><span><span class="small muted">Time left </span><span class="timer" id="p-timer">${fmtT(P.limit-clockMs()/1000)}</span></span><button class="btn btn-red btn-sm" id="q-finish">Finish and score</button></div><div class="palette">${P.qs.map((x,i)=>`<button data-i="${i}" class="${P.ans[x.id]!==undefined?'done':''} ${i===P.i?'cur':''} ${P.fl[x.id]?'flag':''}" aria-label="Question ${i+1}">${i+1}</button>`).join('')}</div>`:'';
+ const nAns=Object.keys(P.ans).length,pc=Math.round(nAns/P.qs.length*100);
  $('#p-area').innerHTML=top+`<div class="q-card">
+  <div class="qprog" title="${nAns} of ${P.qs.length} answered"><div class="bar"><i style="width:${pc}%"></i></div><span class="small muted">${nAns} of ${P.qs.length} answered (${pc}%)</span></div>
   <div class="q-top"><span class="q-topic">${esc(TN[q.t]||q.t||'Uploaded question')}</span><span>${P.final?'':esc(qLabel(q))}</span><span style="margin-left:auto">${P.i+1} of ${P.qs.length}</span></div>
   ${q.f?`<div class="facts-box"><b>Facts for this question</b><br>${esc(q.f)}</div>`:''}
   ${timerBar(q)}<div class="q-text">${esc(q.q)}</div>${ch}${ex}
@@ -202,7 +240,7 @@ function renderQ(){
    ${P.mode==='exam'?`<button class="btn btn-ghost btn-sm" id="q-mark">${P.fl[q.id]?'Unmark':'Mark to revisit'}</button>`:''}
    ${q.t&&TN[q.t]&&study?`<button class="btn btn-ghost btn-sm" id="q-vid">Watch the ${esc(TN[q.t].split(' (')[0].toLowerCase())} video</button>`:''}
   </div><div id="q-tpick"></div></div>`;
- updAskCtx();}
+ updAskCtx();saveSess();}
 $('#p-area').addEventListener('click',e=>{
  if(!P)return;const q=P.qs[P.i],t=e.target;
  const c=t.closest('.choice');if(c&&!c.disabled){const k=c.dataset.k;
@@ -213,7 +251,7 @@ $('#p-area').addEventListener('click',e=>{
   case 'q-reveal':clockStop();P.ans[q.id]='reveal';renderQ();break;
   case 'q-pause':if(P.paused){P.paused=false;if(!(P.mode==='study'&&P.ans[q.id]!==undefined))P.run=Date.now()}else{clockStop();P.paused=true}renderQ();break;
   case 'q-prev':P.i--;renderQ();break;
-  case 'q-next':if(P.i<P.qs.length-1){P.i++;renderQ();window.scrollTo({top:$('#p-area').offsetTop-70})}else if(P.mode==='exam')finishExam();else{clockStop();P.done=true;const ts=Object.values(P.qt).filter(x=>x>0);$('#p-area').innerHTML=`<div class="empty card" style="margin-top:16px">Set finished.${ts.length?` Average time: ${fmtT(ts.reduce((a,b)=>a+b,0)/ts.length/1000)} a question, against the 3:36 exam pace.`:''} Check your progress on the Start page or start another set.</div>`}break;
+  case 'q-next':if(P.i<P.qs.length-1){P.i++;renderQ();window.scrollTo({top:$('#p-area').offsetTop-70})}else if(P.mode==='exam')finishExam();else{clockStop();P.done=true;clearSess();const ts=Object.values(P.qt).filter(x=>x>0);$('#p-area').innerHTML=`<div class="empty card" style="margin-top:16px">Set finished.${ts.length?` Average time: ${fmtT(ts.reduce((a,b)=>a+b,0)/ts.length/1000)} a question, against the 3:36 exam pace.`:''} Check your progress on the Start page or start another set.</div>`}break;
   case 'q-flag':toggleFlag({k:'q',id:q.id,label:'Question: '+qLabel(q)});renderQ();break;
   case 'q-note':openDrawer({k:'q',id:q.id,label:'Question: '+qLabel(q)},qLabel(q),`Q: ${q.q.slice(0,300)}${q.q.length>300?'…':''}\n${q.a&&P.mode==='study'&&P.ans[q.id]!==undefined?'Answer: ('+q.a+')\n':''}\nMy note: `);break;
   case 'q-topic':showTopicPick(q);break;
@@ -222,7 +260,7 @@ $('#p-area').addEventListener('click',e=>{
   case 'q-vid':{const tp=TOPICS.find(x=>x.id===q.t);go('videos');playVideo(tp.v[0],tp.id,false);break}
   case 'q-finish':finishExam();break;
  }});
-function finishExam(){if(!P||P.done)return;clockStop();P.done=true;clearInterval(timerI);
+function finishExam(){if(!P||P.done)return;clockStop();P.done=true;clearInterval(timerI);clearSess();
  let ok=0,scored=0;const rows=P.qs.map((q,i)=>{const a=P.ans[q.id];const has=!!q.a;const r=has&&(q.a==='*'||a===q.a);if(has){scored++;if(r)ok++;if(a!==undefined)S.stat(q.id,r,a,P.qt[q.id]);else S.stat(q.id,false,'',P.qt[q.id])}
   return {q,i,a,r,has}});
  const pct=scored?Math.round(ok/scored*100):0,used=Math.round(P.acc/1000);const slow=rows.filter(x=>(P.qt[x.q.id]||0)/1000>TARGET).length;
@@ -395,18 +433,20 @@ $('#u-go').onclick=async()=>{const f=$('#u-q').files[0],k=$('#u-a').files[0];if(
     qs.forEach(q=>{if(key[q.n]){q.a=key[q.n].a;q.x=key[q.n].x}})}
   else qs=await readTable(f);
   if(!qs.length){$('#u-prev').innerHTML='No numbered questions were found. If this is a scanned PDF, it has no text to read; try a CSV instead.';return}
-  qs.forEach(q=>{if(!q.t){const s=(q.ut||'')+' '+q.q;q.t=guessTopic(s)}});
-  pending={file:isPdf?f:null,qs,name:$('#u-name').value.trim()||f.name.replace(/\.[^.]+$/,'')};
+  const nm=$('#u-name').value.trim()||f.name.replace(/\.[^.]+$/,'');
+  qs.forEach(q=>{if(!q.t){const s=(q.ut||'')+' '+q.q;q.t=GEN?((q.ut||'').trim()||nm):guessTopic(s)}});
+  pending={file:isPdf?f:null,qs,name:nm};
   const wa=qs.filter(q=>q.a).length,wc=qs.filter(q=>Object.keys(q.c).length>1).length;
   $('#u-prev').innerHTML=`<p><b>${qs.length}</b> questions found, <b>${wc}</b> with choices, <b>${wa}</b> with an answer.</p>${wa?'':'<p class="notice" style="margin:8px 0">No answers were found, so you will check your own answers. Add an answer key file to grade automatically.</p>'}<div class="facts-box" style="max-height:240px;margin-top:8px">${qs.slice(0,3).map(q=>`<p><b>${q.n}.</b> ${esc(q.q.slice(0,200))}${Object.keys(q.c).length?'<br>'+Object.entries(q.c).map(([L,v])=>`(${L}) ${esc(v.slice(0,70))}`).join('<br>'):''}${q.a?`<br><b>Answer: ${esc(q.a)}</b>`:''}</p>`).join('')}</div><button class="btn btn-green" id="u-save" style="margin-top:10px">Save "${esc(pending.name)}"</button>`;
  }catch(e){$('#u-prev').textContent='Could not read that file: '+(e.message||e)}};
 $('#u-prev').addEventListener('click',async e=>{if(e.target.id!=='u-save'||!pending)return;const id=uid8();
  if(pending.file)await idbPut(id,pending.file);
- await S.put('uploads',id,{name:pending.name,qs:pending.qs.map(({n,q,c,a,x,t})=>({n,q,c,a,x,t})),pdf:!!pending.file,at:Date.now()});
- notify('Saved. Pick it under "Questions from" on the practice page.');pending=null;$('#u-prev').textContent='Saved.';$('#u-q').value='';$('#u-a').value='';$('#u-name').value='';fillSources();renderUploads()});
+ await S.put('uploads',id,{name:pending.name,qs:pending.qs.map(({n,q,c,a,x,t})=>({n,q,c,a,x,t})),pdf:!!pending.file,gen:GEN,at:Date.now()});
+ notify('Saved. Practise it on the Practice page, or study it as flashcards.');fillTopicSel();applyMode(true);renderOverall();pending=null;$('#u-prev').textContent='Saved.';$('#u-q').value='';$('#u-a').value='';$('#u-name').value='';fillSources();renderUploads()});
 function renderUploads(){const us=Object.entries(S.d.uploads);
- $('#u-list').innerHTML=us.length?`<div class="tbl"><table class="stack"><thead><tr><th>Exam</th><th>Questions</th><th>Added</th><th></th></tr></thead><tbody>${us.map(([i,u])=>`<tr><td>${esc(u.name)}</td><td>${(u.qs||[]).length}</td><td>${fmtD(u.at)}</td><td><div class="row"><button class="btn btn-blue btn-sm" data-up="${i}">Practise</button>${u.pdf?`<button class="btn btn-ghost btn-sm" data-upv="${i}">View PDF with notes</button>`:''}<button class="btn btn-ghost btn-sm" data-upd="${i}">Delete</button></div></td></tr>`).join('')}</tbody></table></div>`:'None yet.'}
-$('#u-list').addEventListener('click',e=>{const p=e.target.closest('[data-up]'),v=e.target.closest('[data-upv]'),d=e.target.closest('[data-upd]');
+ $('#u-list').innerHTML=us.length?`<div class="tbl"><table class="stack"><thead><tr><th>Exam</th><th>Questions</th><th>Added</th><th></th></tr></thead><tbody>${us.map(([i,u])=>`<tr><td>${esc(u.name)}</td><td>${(u.qs||[]).length}</td><td>${fmtD(u.at)}</td><td><div class="row"><button class="btn btn-blue btn-sm" data-up="${i}">Practise</button><button class="btn btn-ghost btn-sm" data-upf="${i}">Flashcards</button>${u.pdf?`<button class="btn btn-ghost btn-sm" data-upv="${i}">View PDF with notes</button>`:''}<button class="btn btn-ghost btn-sm" data-upd="${i}">Delete</button></div></td></tr>`).join('')}</tbody></table></div>`:'None yet.'}
+$('#u-list').addEventListener('click',e=>{const p=e.target.closest('[data-up]'),v=e.target.closest('[data-upv]'),d=e.target.closest('[data-upd]'),fc=e.target.closest('[data-upf]');
+ if(fc){FC.deck='up:'+fc.dataset.upf;FC.view='study';FC.i=0;FC.list=null;go('flash')}
  if(p){fillSources();$('#p-src').value='u:'+p.dataset.up;$('#p-topic').value='all';go('practice');updCount()}
  if(v){go('exams');openPdf('up:'+v.dataset.upv)}
  if(d){const id=d.dataset.upd,u=S.d.uploads[id];S.del('uploads',id);renderUploads();fillSources();notify('Deleted.','',()=>{S.put('uploads',id,u);renderUploads();fillSources()})}});
@@ -427,13 +467,19 @@ function askCtx(){if($('#ask-ctx-row').hidden||!$('#ask-ctx').checked)return nul
 $('#askbtn').onclick=()=>{const p=$('#askpanel');const o=p.classList.toggle('open');$('#askbtn').setAttribute('aria-expanded',o);$('#askbtn').textContent=o?'Close':'Ask admin';if(o){updAskCtx();setTimeout(()=>$('#ask-txt').focus(),30)}};
 function initAsk(){try{S.db.doc('asks/'+U.id).onSnapshot(s=>{askMine=s.exists?s.data():null;renderAskMine()},()=>{})}catch(e){}}
 function renderAskMine(){const it=(askMine&&askMine.items)||[];
- $('#ask-mine').innerHTML=it.length?'<h3 style="margin-top:14px">Your questions</h3>'+it.slice().reverse().map(x=>`<div class="thread"><div class="small muted">${fmtD(x.at)}${x.ctx?' · '+esc(x.ctx.label):''}</div>${esc(x.text)}${x.reply?`<div class="reply"><b>Admin:</b> ${esc(x.reply.text)}</div>`:'<div class="small muted">Waiting for a reply</div>'}</div>`).join(''):''}
+ const loc=!S.db||!U.id;const all=loc?(PG().asks||[]):it;
+ $('#ask-mine').innerHTML=all.length?'<h3 style="margin-top:14px">Your questions</h3>'+all.slice().reverse().map(x=>`<div class="thread"><div class="small muted">${fmtD(x.at)}${x.ctx?' · '+esc(x.ctx.label):''}</div>${esc(x.text)}${x.reply?`<div class="reply"><b>Admin:</b> ${esc(x.reply.text)}</div>`:`<div class="small muted">${loc?(x.contact?'Sent. The reply comes by email to '+esc(x.contact)+'.':'Sent. Leave an email next time so the admin can write back.'):'Waiting for a reply. The admin replies within '+CFG.replyHours+' hours.'}</div>`}</div>`).join(''):''}
 $('#ask-send').onclick=async()=>{const text=$('#ask-txt').value.trim();if(!text){$('#ask-st').textContent='Type your question first.';return}
  const item={id:uid8(),text,ctx:askCtx(),contact:$('#ask-contact').value.trim(),at:Date.now()};
- if(!S.db||!U.id){if(ADMIN_EMAIL){$('#ask-st').innerHTML=`Email your question to <b>${esc(ADMIN_EMAIL)}</b>. <button class="btn btn-ghost btn-sm" id="ask-copy">Copy question</button>`;$('#ask-copy').onclick=()=>navigator.clipboard.writeText(text+(item.ctx?'\n\n['+item.ctx.label+']':'')).then(()=>notify('Copied.')).catch(()=>{})}else $('#ask-st').textContent='Sending questions works on the Claude-hosted version of this site, when you are signed in. Your question was not sent.';return}
+ if(!S.db||!U.id){
+  if(CFG.notifyTopic||CFG.formspreeId){$('#ask-send').disabled=true;$('#ask-st').textContent='Sending…';
+   const ok=await sendOutside(item);$('#ask-send').disabled=false;
+   if(ok){const g=PG();g.asks=[...(g.asks||[]),item].slice(-30);savePG();$('#ask-txt').value='';$('#ask-st').textContent=`Sent. The admin replies within ${CFG.replyHours} hours${item.contact?', by email':''}.`;renderAskMine()}
+   else $('#ask-st').textContent='Could not send right now. Check your connection and try again.';return}
+  if(ADMIN_EMAIL){$('#ask-st').innerHTML=`Email your question to <b>${esc(ADMIN_EMAIL)}</b>. <button class="btn btn-ghost btn-sm" id="ask-copy">Copy question</button>`;$('#ask-copy').onclick=()=>navigator.clipboard.writeText(text+(item.ctx?'\n\n['+item.ctx.label+']':'')).then(()=>notify('Copied.')).catch(()=>{})}else $('#ask-st').textContent='Sending questions works on the Claude-hosted version of this site, when you are signed in. Your question was not sent.';return}
  $('#ask-send').disabled=true;$('#ask-st').textContent='Sending…';
  try{const ref=S.db.doc('asks/'+U.id);const s=await ref.get();const items=s.exists?[...(s.data().items||[])]:[];items.push(item);await ref.set({items,up:Date.now()});
-  $('#ask-txt').value='';$('#ask-st').textContent='Sent. The admin\'s reply will show up below.'}
+  $('#ask-txt').value='';$('#ask-st').textContent=`Sent. The admin replies within ${CFG.replyHours} hours, and the reply shows up below.`;pingAdmin()}
  catch(e){$('#ask-st').textContent=e&&e.code==='invalid_argument'?'Your access to this page is view-only, so questions cannot be sent from here. Ask the person who shared it for Contributor access.':'Could not send right now. Try again in a minute.'}
  $('#ask-send').disabled=false};
 
@@ -501,9 +547,203 @@ $('#v-auto').addEventListener('change',showUpNext);
 $('#v-shuf').addEventListener('change',()=>{if(curVid)buildQueue(curVid.id,curVid.topic)});
 $('#v-all').onclick=()=>{if($('#v-shuf').checked){const r=VIDEOS[Math.floor(Math.random()*VIDEOS.length)];playVideo(r.id,r.topic,true)}else playVideo(VIDEOS[0].id,TOPICS[0].id,true)};
 
+// ───────── progress, resume and study mode ─────────
+function applyMode(quiet){const was=GEN;GEN=PG().mode==='gen';document.body.classList.toggle('gen',GEN);
+ $('#h-title').textContent=GEN?'My Study Center':'Patent Bar Study Center';document.title=GEN?'My Study Center':'Patent Bar Study Center';
+ $('#m-pb').setAttribute('aria-pressed',!GEN);$('#m-gen').setAttribute('aria-pressed',GEN);
+ const nu=Object.values(S.d.uploads).reduce((a,u)=>a+(u.qs||[]).length,0);
+ if(GEN)$('#hbadge').textContent=nu?nu+' of your questions loaded':'Upload an exam to begin';else if(BANK.length)$('#hbadge').textContent=BANK.length+' questions loaded';
+ if(was!==GEN||!quiet){fillSources();fillTopicSel();if(typeof updCount==='function'&&BANK)updCount();renderOverall();renderResume();if(curView==='start')renderProgress();if(curView==='flash'){FC.deck=null;renderFlash()}}
+ if(GEN&&['videos','exams','mpep','topics'].includes(curView)&&!quiet)go('start')}
+function setMode(m){const g=PG();if((g.mode||'pb')===m)return;g.mode=m;savePG();P=null;clearInterval(timerI);$('#p-area').innerHTML='';applyMode(false);
+ notify(m==='gen'?'Switched to your own exams. Upload any exam to study it.':'Switched to the patent bar.')}
+$('#m-pb').onclick=()=>setMode('pb');$('#m-gen').onclick=()=>setMode('gen');
+
+function bar(p,lbl,sub){p=Math.max(0,Math.min(100,Math.round(p)));return `<div class="ovrow"><div class="row" style="justify-content:space-between"><b class="small">${esc(lbl)}</b><span class="small muted">${esc(sub)}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}
+function renderOverall(){const el=$('#overall');if(!el)return;const st=S.d.stats;let parts=[];
+ if(!GEN){const tried=BANK.filter(q=>st[q.id]).length,tot=BANK.length||800;const right=BANK.filter(q=>st[q.id]&&st[q.id].c>0).length;
+  const w=PG().watched||{},vw=VIDEOS.filter(v=>w[v.id]).length;const fd=[1,2,3,4].filter(n=>S.d.finals[n]).length;
+  parts=[[tried/tot,'Questions tried',`${tried} of ${tot}`],[right/tot,'Questions answered right at least once',`${right} of ${tot}`],[vw/VIDEOS.length,'Videos watched',`${vw} of ${VIDEOS.length}`],[fd/4,'Final exams taken',`${fd} of 4`]]}
+ else{const qs=allQs().filter(q=>q.exam.startsWith('u:'));const tried=qs.filter(q=>st[q.id]).length;const cards=deckList().flatMap(d=>d.cards());const kn=cards.filter(c=>(CM()[c.k]||0)>0).length;
+  parts=[[qs.length?tried/qs.length:0,'Questions tried',`${tried} of ${qs.length}`],[cards.length?kn/cards.length:0,'Flashcards known',`${kn} of ${cards.length}`]]}
+ const all=parts.reduce((a,x)=>a+x[0],0)/parts.length*100;
+ const ovh=`<div class="ovtop"><b>Overall progress</b><span class="ovpct">${Math.round(all)}%</span></div><div class="bar big"><i style="width:${Math.round(all)}%"></i></div>`+parts.map(x=>bar(x[0]*100,x[1],x[2])).join('');
+ const E=estimate();const etah=`<div class="eta"><div class="ovtop" style="margin:0"><b>Estimated time to finish</b><span class="eta-h">${E.empty?'not started':E.left>0?'about '+fmtH(E.left):'done'}</span></div><p class="small muted" style="margin-top:4px">${esc(E.note)}</p></div>`;
+ el.innerHTML=ovh+etah;const eg=$('#overall-g');if(eg)eg.innerHTML=ovh+etah;
+ const sp=$('#side-prog');if(sp)sp.innerHTML=`<div class="small" style="display:flex;justify-content:space-between"><span>Overall</span><b>${Math.round(all)}%</b></div><div class="bar"><i style="width:${Math.round(all)}%"></i></div>${E.left>0?`<div class="small muted" style="margin-top:4px">About ${fmtH(E.left)} left</div>`:''}`}
+function fmtH(ms){const m=Math.round(ms/60000);if(m<60)return m+' minute'+(m===1?'':'s');const h=Math.round(m/60);return h+' hour'+(h===1?'':'s')}
+// Time left = what is still unseen, timed at this student's own pace (or the exam pace until there is enough history)
+function estimate(){const st=S.d.stats;let tt=0,tn=0;Object.values(st).forEach(x=>{if(x.tn){tt+=x.tt;tn+=x.tn}});
+ const own=tn>=5,avg=own?Math.max(45000,Math.min(600000,tt/tn)):216000,perQ=avg+45000;let empty=false;let left=0,what=[];
+ if(!GEN){const remQ=BANK.filter(q=>!st[q.id]).length;left+=remQ*perQ;if(remQ)what.push(remQ+' questions');
+  const w=PG().watched||{};const rv=VIDEOS.filter(v=>!w[v.id]);left+=rv.reduce((a,v)=>a+(VLEN[v.id]||130)*1000,0);if(rv.length)what.push(rv.length+' videos');
+  const rf=[1,2,3,4].filter(n=>!S.d.finals[n]).length;left+=rf*50*avg;if(rf)what.push(rf+' final exam'+(rf>1?'s':''))}
+ else{const qs=allQs().filter(q=>q.exam.startsWith('u:'));const remQ=qs.filter(q=>!st[q.id]).length;left+=remQ*perQ;if(remQ)what.push(remQ+' questions');
+  const cm=CM();const rc=deckList().flatMap(d=>d.cards()).filter(c=>!(cm[c.k]>0)).length;left+=rc*20000;if(rc)what.push(rc+' flashcards');empty=!qs.length&&!deckList().length}
+ const days=PG().days||{};const ks=Object.keys(days).sort();const today=new Date();let recent=0,span=0;
+ if(ks.length){const first=new Date(ks[0]+'T12:00');span=Math.min(14,Math.max(1,Math.round((today-first)/864e5)+1));for(let i=0;i<span;i++){const d=new Date(today-i*864e5).toLocaleDateString('en-CA');recent+=days[d]||0}}
+ const pace=span?recent/span:0;let note;
+ if(empty)note='Upload an exam or make a flashcard deck and your estimate shows up here.';
+ else if(!(left>0))note=GEN?'You have been through everything you uploaded. Keep reviewing your misses.':'You have covered every question, video and final exam. Keep reviewing your misses and flagged questions.';
+ else{const base=`Left: ${what.join(', ')}, at ${own?'your average of '+fmtT(avg/1000)+' a question':'the exam pace of 3:36 a question'} plus time to read each answer.`;
+  if(pace>=5*60000){const d=Math.ceil(left/pace),end=new Date(Date.now()+d*864e5);note=`${base} At your pace over the last ${span} day${span>1?'s':''} (about ${fmtH(pace)} a day), you would finish in about ${d<14?d+' day'+(d>1?'s':''):Math.round(d/7)+' weeks'}, around ${fmtD(end)}.`}
+  else{const d=Math.ceil(left/3600000);note=`${base} At 1 hour a day, that is about ${d<14?d+' day'+(d>1?'s':''):Math.round(d/7)+' weeks'}. Your own pace will show here once you have studied for a few days.`}}
+ return {left,note,empty}}
+
+// where you left off
+function saveSess(){if(!P||P.done)return;const g=PG();
+ g.sess={ids:P.qs.map(q=>q.id),i:P.i,mode:P.mode,final:P.final,ans:P.ans,fl:P.fl,qt:Object.fromEntries(P.qs.map(q=>[q.id,Math.round(qMs(q.id))]).filter(x=>x[1]>0)),acc:Math.round(clockMs()),timed:P.timed,limit:P.limit,gen:GEN,at:Date.now()};savePG()}
+function clearSess(){const g=PG();if(g.sess){delete g.sess;savePG()}}
+function sessLabel(s){return s.final?`Final exam ${s.final}`:(s.mode==='exam'?'Timed session':'Study set')}
+function resumeSess(){const s=PG().sess;if(!s)return;const AM=qMap();const qs=s.ids.map(i=>AM[i]).filter(Boolean);if(!qs.length){clearSess();renderResume();notify('That set is no longer available.','warn');return}
+ if(!!s.gen!==GEN){PG().mode=s.gen?'gen':'pb';applyMode(true)}
+ clearInterval(timerI);P={qs,i:Math.min(s.i,qs.length-1),mode:s.mode,final:s.final||0,ans:s.ans||{},fl:s.fl||{},qt:s.qt||{},acc:s.acc||0,run:0,cq:null,paused:false,limit:s.limit||qs.length*TARGET,done:false,timed:s.timed,locked:{}};
+ timerI=setInterval(tick,1000);go('practice');renderQ();setTimeout(()=>$('#p-area').scrollIntoView({behavior:'smooth'}),60)}
+function renderResume(){const g=PG(),items=[];
+ if(g.sess&&!!g.sess.gen===GEN&&!(P&&!P.done)){const s=g.sess;const n=Object.keys(s.ans||{}).length;items.push(`<div class="resitem"><div><b>${esc(sessLabel(s))}</b><div class="small muted">Question ${s.i+1} of ${s.ids.length} · ${n} answered${s.mode==='exam'?` · ${fmtT(s.limit-s.acc/1000)} left on the clock`:''} · ${fmtD(s.at)}</div><div class="bar"><i style="width:${Math.round(n/s.ids.length*100)}%"></i></div></div><div class="row"><button class="btn btn-blue btn-sm" data-res="sess">Continue</button><button class="btn btn-ghost btn-sm" data-res="drop">Discard</button></div></div>`)}
+ if(!GEN&&g.vid&&g.vid.t>5){const x=VIDEOS.find(v=>v.id===g.vid.id);if(x)items.push(`<div class="resitem"><div><b>Video: ${esc(x.title)} (Part ${x.part})</b><div class="small muted">Stopped at ${fmtT(g.vid.t)}</div></div><div class="row"><button class="btn btn-blue btn-sm" data-res="vid">Continue watching</button></div></div>`)}
+ if(g.fc&&g.fc.deck){const d=deckList().find(x=>x.id===g.fc.deck);if(d){const n=d.cards().length;items.push(`<div class="resitem"><div><b>Flashcards: ${esc(d.name)}</b><div class="small muted">Card ${Math.min(g.fc.i+1,n)} of ${n}</div></div><div class="row"><button class="btn btn-blue btn-sm" data-res="fc">Continue</button></div></div>`)}}
+ const html=items.length?`<div class="card resume"><h3>Continue where you left off</h3>${items.join('')}</div>`:'';
+ const a=$('#resume');if(a)a.innerHTML=html;const b=$('#p-resume');if(b)b.innerHTML=(g.sess&&!!g.sess.gen===GEN&&!(P&&!P.done))?html.replace(/<div class="resitem">(?![\s\S]*data-res="sess")[\s\S]*$/,''):''}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-res]');if(!b)return;const k=b.dataset.res,g=PG();
+ if(k==='sess')resumeSess();
+ if(k==='drop'){const s=g.sess;clearSess();renderResume();notify('Discarded.','',()=>{g.sess=s;savePG();renderResume()})}
+ if(k==='vid'){go('videos');playVideo(g.vid.id,g.vid.topic,true,false,g.vid.t)}
+ if(k==='fc'){FC.deck=g.fc.deck;FC.i=g.fc.i||0;FC.list=null;FC.view='study';go('flash')}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){saveSess();vidSave(true)}});
+let vSaveT=0;
+function vidSave(force){const el=$('#vid');if(vAcc>1){logStudy(vAcc*1000);vAcc=0}if(!curVid||!el||!el.duration||(!force&&Date.now()-vSaveT<5000))return;if(el.currentTime<1&&!force)return;vSaveT=Date.now();
+ const g=PG();g.vid={id:curVid.id,topic:curVid.topic,t:Math.floor(el.currentTime)};if(el.currentTime/el.duration>0.9){g.watched=g.watched||{};if(!g.watched[curVid.id]){g.watched[curVid.id]=1;renderOverall()}}savePG()}
+let vAcc=0,vLast=null;
+$('#vid').addEventListener('timeupdate',()=>{const el=$('#vid');if(!el.paused){const n=el.currentTime;if(vLast!=null&&n>vLast&&n-vLast<3)vAcc+=n-vLast;vLast=n}vidSave(false)});
+$('#vid').addEventListener('seeking',()=>{vLast=null});$('#vid').addEventListener('loadedmetadata',()=>{vLast=null});
+$('#vid').addEventListener('pause',()=>vidSave(true));
+$('#vid').addEventListener('ended',()=>{if(!curVid)return;const g=PG();g.watched=g.watched||{};g.watched[curVid.id]=1;g.vid={id:curVid.id,topic:curVid.topic,t:0};savePG();renderOverall()});
+
+// ───────── admin notifications ─────────
+// On GitHub Pages (no account database) questions go out through ntfy.sh and/or Formspree, set in config.js.
+async function ntfy(topic,title,message,priority){if(!topic)return false;
+ try{const r=await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic,title,message:message.slice(0,3900),tags:['question'],priority:priority||4})});return r.ok}catch(e){return false}}
+async function sendOutside(item){const ctx=item.ctx?`\n\n[${item.ctx.label}]${item.ctx.text?'\n'+item.ctx.text:''}`:'';let ok=false;
+ if(CFG.formspreeId){try{const r=await fetch('https://formspree.io/f/'+encodeURIComponent(CFG.formspreeId),{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({_subject:'Study site question',message:item.text+ctx,email:item.contact||undefined,page:location.href})});ok=r.ok||ok}catch(e){}}
+ if(CFG.notifyTopic){const sent=await ntfy(CFG.notifyTopic,'New question on the study site',(CFG.formspreeId?'A student sent a question. It is in your email.\n\n':'')+item.text+ctx+(item.contact?'\n\nReply to: '+item.contact:''));ok=sent||ok}
+ return ok}
+let NCFG=null;
+function initNotifyCfg(db){try{db.doc('cfg/notify').onSnapshot(s=>{NCFG=s.exists?s.data():null;if(U.admin)showNotifyCfg()},()=>{})}catch(e){}}
+async function pingAdmin(){try{if(!NCFG||!NCFG.on||!NCFG.topic)return;await ntfy(NCFG.topic,'New Ask admin question','Someone sent a question on the study site. Open the Admin inbox to answer it.',4)}catch(e){}}
+function showNotifyCfg(){if(!$('#an-on'))return;const c=NCFG||{};$('#an-on').checked=!!c.on;if(document.activeElement!==$('#an-topic'))$('#an-topic').value=c.topic||'';$('#an-st').textContent=c.on&&c.topic?'Pings are on.':'Pings are off.'}
+$('#an-gen').onclick=()=>{$('#an-topic').value='study-admin-'+uid8()+uid8()};
+$('#an-save').onclick=async()=>{if(!S.db||!U.admin)return;const topic=$('#an-topic').value.trim().replace(/[^\w-]/g,'');const on=$('#an-on').checked;
+ if(on&&topic.length<12){notify('Make a private topic first (press "Make a private topic").','warn');return}
+ try{await S.db.doc('cfg/notify').set({on,topic,up:Date.now()});notify(on?'Pings are on.':'Pings are off.')}catch(e){notify('Could not save.','err')}};
+$('#an-test').onclick=async()=>{const t=$('#an-topic').value.trim();if(!t){notify('Add a topic first.','warn');return}const ok=await ntfy(t,'Test ping','Notifications from your study site are working.',3);notify(ok?'Test ping sent. Check your phone.':'The ping could not be sent from here.',ok?'':'warn')};
+
+// ───────── flashcards ─────────
+const FC={deck:null,i:0,flip:false,list:null,view:'study',shuf:false,learn:false,edit:false};
+function frontQ(q){return (q.f?'Facts: '+q.f+'\n\n':'')+q.q+(q.c&&Object.keys(q.c).length>1?'\n\n'+Object.entries(q.c).map(([k,v])=>`(${k}) ${v}`).join('\n'):'')}
+function backQ(q){const a=q.a==='*'?'The USPTO accepted every answer for this question.':q.a?`Answer: (${q.a})${q.c&&q.c[q.a]?' '+q.c[q.a]:''}`:'';return [a,q.x].filter(Boolean).join('\n\n')||'No answer was given for this question.'}
+function deckList(){const out=[];
+ if(!GEN&&BANK.length)TOPICS.forEach(t=>{out.push({id:'pb:'+t.id,name:t.name,group:'Patent bar topics',cards:()=>BANK.filter(q=>q.t===t.id&&q.a).map(q=>({k:'b:'+q.id,f:frontQ(q),b:backQ(q)}))})});
+ Object.entries(S.d.uploads).forEach(([i,u])=>out.push({id:'up:'+i,name:u.name,group:'From my uploaded exams',cards:()=>(u.qs||[]).map(q=>({k:`u:${i}:${q.n}`,f:frontQ(q),b:backQ(q)}))}));
+ Object.entries(S.d.decks).sort((a,b)=>a[1].at-b[1].at).forEach(([i,d])=>out.push({id:'my:'+i,name:d.name,group:'My decks',mine:i,cards:()=>(d.cards||[]).map(c=>({k:`c:${i}:${c.id}`,f:c.f,b:c.b}))}));
+ return out}
+function renderDecks(){const ds=deckList(),cm=CM();let g='',h='';
+ ds.forEach(d=>{if(d.group!==g){g=d.group;h+=`<div class="vgroup">${esc(g)}</div>`}const cs=d.cards();const kn=cs.filter(c=>(cm[c.k]||0)>0).length;
+  h+=`<button class="vitem ${FC.deck===d.id?'cur':''}" data-deck="${esc(d.id)}">${esc(d.name)}<small>${cs.length} cards · ${kn} known</small></button>`});
+ $('#fc-decks').innerHTML=h||'<p class="small muted">No decks yet. Upload an exam or make a deck below.</p>'}
+function deckCards(d){let cs=d.cards();const cm=CM();if(FC.learn)cs=cs.filter(c=>!(cm[c.k]>0));
+ if(FC.shuf){cs=cs.slice();for(let i=cs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cs[i],cs[j]]=[cs[j],cs[i]]}}return cs}
+function fsz(t){const n=(t||'').length;return n>900?'xs':n>450?'s':n>160?'m':'l'}
+function renderFlash(){renderDecks();const el=$('#fc-main');const d=deckList().find(x=>x.id===FC.deck);
+ if(!d){el.innerHTML=`<div class="card empty">Pick a deck on the left to study it as flashcards, or play it as a short narrated video.</div>`;return}
+ if(!FC.list)FC.list=deckCards(d);const cs=FC.list,cm=CM();const all=d.cards();const kn=all.filter(c=>(cm[c.k]||0)>0).length;
+ const head=`<div class="card"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0">${esc(d.name)}</h3><p class="small muted">${all.length} cards · ${kn} known</p></div>
+  <div class="row"><button class="btn btn-sm ${FC.view==='study'?'btn-blue':'btn-ghost'}" data-fc="study">Study cards</button><button class="btn btn-sm ${FC.view==='video'?'btn-blue':'btn-ghost'}" data-fc="video">Play as a short video</button>${d.mine?`<button class="btn btn-ghost btn-sm" data-fc="edit">Edit cards</button><button class="btn btn-ghost btn-sm" data-fc="del">Delete deck</button>`:''}</div></div>
+  <div class="bar" style="margin-top:10px" title="Known cards"><i style="width:${all.length?Math.round(kn/all.length*100):0}%;background:var(--green)"></i></div></div>`;
+ if(FC.edit&&d.mine){const dk=S.d.decks[d.mine];el.innerHTML=head+`<div class="card" style="margin-top:12px"><h3>Edit cards</h3><p class="small muted">One card a line: front :: back</p><textarea id="fc-etext" rows="14">${esc((dk.cards||[]).map(c=>c.f.replace(/\n/g,' ')+' :: '+c.b.replace(/\n/g,' ')).join('\n'))}</textarea><div class="row" style="margin-top:8px"><button class="btn btn-blue" data-fc="esave">Save cards</button><button class="btn btn-ghost" data-fc="ecancel">Cancel</button></div></div>`;return}
+ if(FC.view==='video'){el.innerHTML=head+fvShell(d);fvRender();return}
+ if(!cs.length){el.innerHTML=head+`<div class="card empty" style="margin-top:12px">${FC.learn?'You know every card in this deck. Untick "Only cards I am still learning" to go through them all again.':'This deck has no cards yet.'}</div>`+fcOpts();return}
+ FC.i=Math.min(FC.i,cs.length-1);const c=cs[FC.i];const t=FC.flip?c.b:c.f;
+ el.innerHTML=head+`<div class="fcwrap"><div class="qprog"><div class="bar"><i style="width:${Math.round((FC.i+1)/cs.length*100)}%"></i></div><span class="small muted">Card ${FC.i+1} of ${cs.length}</span></div>
+  <button class="fcard ${FC.flip?'back':''}" id="fc-card" aria-label="Flip card"><span class="fc-side">${FC.flip?'Back':'Front'}${(cm[c.k]||0)>0?' · known':''}</span><span class="fc-text ${fsz(t)}">${esc(t)}</span><span class="small muted">Click the card or press Space to flip</span></button>
+  <div class="row" style="justify-content:center;margin-top:12px"><button class="btn btn-ghost" data-fc="prev" ${FC.i?'':'disabled'}>Previous</button><button class="btn btn-red" data-fc="again">Still learning</button><button class="btn btn-green" data-fc="got">Got it</button><button class="btn btn-ghost" data-fc="next">Skip</button></div></div>`+fcOpts();
+ const g=PG();g.fc={deck:d.id,i:FC.i};savePG()}
+function fcOpts(){return `<div class="row" style="justify-content:center;margin-top:10px"><label class="chk"><input type="checkbox" id="fc-shuf" ${FC.shuf?'checked':''}> Shuffle</label><label class="chk"><input type="checkbox" id="fc-learn" ${FC.learn?'checked':''}> Only cards I am still learning</label></div>`}
+function fcMark(ok){logStudy(20000);const d=deckList().find(x=>x.id===FC.deck);if(!d||!FC.list)return;const c=FC.list[FC.i];if(!c)return;const cm=CM();cm[c.k]=ok?Math.min(5,(cm[c.k]||0)+1):0;saveCM();
+ if(FC.i<FC.list.length-1){FC.i++;FC.flip=false;renderFlash()}else{FC.flip=false;renderFlash();const kn=d.cards().filter(x=>(cm[x.k]||0)>0).length;notify(`End of the deck. You know ${kn} of ${d.cards().length}.`);renderOverall()}}
+$('#fc-decks').addEventListener('click',e=>{const b=e.target.closest('[data-deck]');if(!b)return;fvStop();FC.deck=b.dataset.deck;FC.i=0;FC.flip=false;FC.list=null;FC.edit=false;FC.view='study';renderFlash();if(innerWidth<900)$('#fc-main').scrollIntoView({behavior:'smooth'})});
+$('#fc-main').addEventListener('change',e=>{if(e.target.id==='fc-shuf'){FC.shuf=e.target.checked;FC.list=null;FC.i=0;FC.flip=false;renderFlash()}if(e.target.id==='fc-learn'){FC.learn=e.target.checked;FC.list=null;FC.i=0;FC.flip=false;renderFlash()}if(e.target.id==='fv-rate'&&FV)FV.rate=+e.target.value;if(e.target.id==='fv-voice'&&FV){FV.voice=e.target.checked;if(!FV.voice)speakStop()}});
+$('#fc-main').addEventListener('click',e=>{if(e.target.closest('#fc-card')){FC.flip=!FC.flip;renderFlash();$('#fc-card')&&$('#fc-card').focus();return}
+ const b=e.target.closest('[data-fc]');if(!b)return;const k=b.dataset.fc,d=deckList().find(x=>x.id===FC.deck);
+ switch(k){case 'study':fvStop();FC.view='study';FC.edit=false;renderFlash();break;case 'video':FC.view='video';FC.edit=false;FV=null;renderFlash();break;
+  case 'prev':FC.i=Math.max(0,FC.i-1);FC.flip=false;renderFlash();break;case 'next':if(FC.i<FC.list.length-1){FC.i++;FC.flip=false;renderFlash()}break;
+  case 'got':fcMark(true);break;case 'again':fcMark(false);break;
+  case 'edit':fvStop();FC.edit=true;renderFlash();break;case 'ecancel':FC.edit=false;renderFlash();break;
+  case 'esave':{const id=d.mine,dk=S.d.decks[id];const cards=parseCards($('#fc-etext').value).cards;S.put('decks',id,{...dk,cards});FC.edit=false;FC.list=null;notify(`Saved ${cards.length} cards.`);renderFlash();break}
+  case 'del':{const id=d.mine,dk=S.d.decks[id];fvStop();S.del('decks',id);FC.deck=null;renderFlash();notify('Deck deleted.','',()=>{S.put('decks',id,dk);renderFlash()});break}}
+ if(k.startsWith('fv'))fvCtl(k,b)});
+document.addEventListener('keydown',e=>{if(curView!=='flash'||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+ if(FC.view==='study'&&FC.list&&!FC.edit){if(e.key===' '){e.preventDefault();FC.flip=!FC.flip;renderFlash()}else if(e.key==='ArrowRight'){if(FC.i<FC.list.length-1){FC.i++;FC.flip=false;renderFlash()}}else if(e.key==='ArrowLeft'){FC.i=Math.max(0,FC.i-1);FC.flip=false;renderFlash()}else if(e.key==='1')fcMark(false);else if(e.key==='2')fcMark(true)}});
+// making decks: "front :: back" lines, or tab, " - " or ": " between the two sides
+function parseCards(txt){const cards=[];let skip=0;
+ for(const raw of txt.split(/\r?\n/)){const l=raw.trim();if(!l)continue;let m=null;for(const sep of ['::','\t',' — ',' - ',' = ',': ']){const i=l.indexOf(sep);if(i>0){m=[l.slice(0,i).trim(),l.slice(i+sep.length).trim()];break}}
+  if(m&&m[0]&&m[1])cards.push({id:uid8(),f:m[0],b:m[1]});else skip++}
+ return {cards,skip}}
+async function cardsFromFile(f){const name=f.name.toLowerCase();let rows;
+ if(name.endsWith('.txt'))return parseCards(await f.text()).cards;
+ if(name.endsWith('.csv'))rows=csvRows(await f.text());
+ else{if(!window.XLSX)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');const wb=XLSX.read(await f.arrayBuffer());rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''})}
+ return rows.map(r=>{const o={};for(const [k,v] of Object.entries(r))o[k.toLowerCase().trim()]=String(v??'').trim();const vals=Object.values(o);
+  const fr=o.front||o.term||o.question||o.word||vals[0]||'',bk=o.back||o.definition||o.answer||o.meaning||vals[1]||'';return fr&&bk?{id:uid8(),f:fr,b:bk}:null}).filter(Boolean)}
+$('#fc-make').onclick=async()=>{const name=$('#fc-name').value.trim();if(!name){notify('Give the deck a name.','warn');return}
+ let {cards,skip}=parseCards($('#fc-paste').value);const f=$('#fc-file').files[0];
+ if(f){try{cards=cards.concat(await cardsFromFile(f))}catch(e){notify('Could not read that file.','err');return}}
+ if(!cards.length){notify('Add at least one card, like: Term :: Meaning','warn');return}
+ const id=uid8();await S.put('decks',id,{name,cards,at:Date.now()});$('#fc-name').value=$('#fc-paste').value='';$('#fc-file').value='';
+ FC.deck='my:'+id;FC.i=0;FC.list=null;FC.view='study';renderFlash();notify(`Deck made with ${cards.length} cards.${skip?` ${skip} line${skip>1?'s':''} had no "::" and ${skip>1?'were':'was'} skipped.`:''}`)};
+
+// ───────── short narrated videos (any deck) ─────────
+// Plays a deck as a narrated slideshow, 8 cards a part. Uses the Claude voice when the page runs inside Claude, else the browser's own voice.
+const NAR={t:null};let FV=null;const PER=8;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function chunks(t){const out=[];let cur='';for(const s of t.replace(/\s+/g,' ').split(/(?<=[.!?;:])\s+/)){if((cur+' '+s).length>180&&cur){out.push(cur);cur=s}else cur=cur?cur+' '+s:s}if(cur)out.push(cur);return out.flatMap(c=>c.length>240?c.match(/.{1,220}(\s|$)/g):[c])}
+async function say(text,rate){if(!FV||!FV.voice){await sleep(Math.min(20000,1200+text.split(/\s+/).length*220/rate));return}
+ if(NAR.t){try{await NAR.t.speak(text.slice(0,2000),{rate:Math.max(0.7,Math.min(1.5,rate))});return}catch(e){if(e&&(e.code==='not_granted'))NAR.t=null;else{await sleep(400);if(!NAR.t)return}}}
+ if(window.speechSynthesis){for(const c of chunks(text)){if(!FV||!FV.playing)return;await new Promise(res=>{const u=new SpeechSynthesisUtterance(c);u.rate=rate;u.lang='en-US';u.onend=u.onerror=res;speechSynthesis.speak(u);setTimeout(res,Math.max(8000,c.length*120/rate))})}return}
+ await sleep(Math.min(20000,1200+text.split(/\s+/).length*220/rate))}
+function speakStop(){try{NAR.t&&NAR.t.stop()}catch(e){}try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
+function fvStop(){if(FV){FV.playing=false;FV.tok++}speakStop()}
+function fvShell(d){const n=d.cards().length,parts=Math.max(1,Math.ceil(n/PER));if(!FV||FV.deck!==d.id)FV={deck:d.id,part:0,step:0,playing:false,tok:0,rate:1,voice:true};
+ return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="row"><label class="f" for="fv-part" style="margin:0">Video</label><select id="fv-part" style="width:auto">${Array.from({length:parts},(_,p)=>`<option value="${p}" ${p===FV.part?'selected':''}>Part ${p+1} of ${parts}: cards ${p*PER+1} to ${Math.min(n,p*PER+PER)}</option>`).join('')}</select></div>
+  <div class="row"><label class="chk"><input type="checkbox" id="fv-voice" ${FV.voice?'checked':''}> Narration</label><select id="fv-rate" style="width:auto" aria-label="Speed">${[0.8,1,1.2,1.4].map(r=>`<option value="${r}" ${r===FV.rate?'selected':''}>${r}x</option>`).join('')}</select></div></div>
+  <div class="fv" id="fv"></div>
+  <div class="row" style="justify-content:center;margin-top:10px"><button class="btn btn-ghost btn-sm" data-fc="fvprev">Back</button><button class="btn btn-blue" data-fc="fvplay" id="fv-play">Play</button><button class="btn btn-ghost btn-sm" data-fc="fvnext">Next</button><button class="btn btn-ghost btn-sm" data-fc="fvfull">Full screen</button></div>
+  <p class="small muted" style="margin-top:8px">Each part is a short video of ${PER} cards: the question is read out, you get a moment to think, then the answer. The words stay on screen as captions.</p></div>`}
+function fvCards(){const d=deckList().find(x=>x.id===FV.deck);return d?d.cards().slice(FV.part*PER,FV.part*PER+PER):[]}
+function fvSlide(){const d=deckList().find(x=>x.id===FV.deck),cs=fvCards(),n=cs.length,last=1+n*2,parts=Math.ceil(d.cards().length/PER);
+ if(FV.step===0)return {k:'title',h:d.name,sub:`Part ${FV.part+1} of ${parts} · ${n} cards`,say:`${d.name}. Part ${FV.part+1}. ${n} cards. Try to answer each one before the answer appears.`};
+ if(FV.step>=last)return {k:'end',h:`End of part ${FV.part+1}`,sub:FV.part+1<parts?`Next: part ${FV.part+2}`:'That was the last part of this deck.',say:FV.part+1<parts?`That is the end of part ${FV.part+1}.`:'That is the end of this deck. Well done.'};
+ const j=Math.floor((FV.step-1)/2),c=cs[j];return FV.step%2===1?{k:'q',lbl:`Card ${FV.part*PER+j+1}`,t:c.f,say:c.f}:{k:'a',lbl:'Answer',t:c.b,q:c.f,say:c.b}}
+function fvRender(){const el=$('#fv');if(!el||!FV)return;const s=fvSlide(),total=2+fvCards().length*2;
+ el.className='fv '+s.k;el.innerHTML=(s.k==='title'||s.k==='end'?`<div class="fv-c"><div class="fv-h">${esc(s.h)}</div><div class="fv-sub">${esc(s.sub)}</div>${s.k==='end'&&FV.part+1<Math.ceil(deckList().find(x=>x.id===FV.deck).cards().length/PER)?'<button class="btn btn-blue" data-fc="fvnextpart" style="margin-top:16px">Play the next part</button>':''}</div>`
+  :`<div class="fv-lbl">${esc(s.lbl)}</div>${s.k==='a'?`<div class="fv-q">${esc(s.q.slice(0,160))}${s.q.length>160?'…':''}</div>`:''}<div class="fv-t ${fsz(s.t)}">${esc(s.t)}</div>${s.k==='q'&&FV.think?'<div class="fv-think">Think about your answer…</div>':''}`)+`<div class="fv-bar"><i style="width:${Math.round(FV.step/(total-1)*100)}%"></i></div>`;
+ const pb=$('#fv-play');if(pb)pb.textContent=FV.playing?'Pause':(FV.step>=total-1?'Play again':'Play')}
+async function fvRun(){const tok=++FV.tok;const total=2+fvCards().length*2;
+ while(FV&&FV.playing&&tok===FV.tok&&FV.step<total){FV.think=false;fvRender();const s=fvSlide();await say(s.say,FV.rate);if(!FV||tok!==FV.tok||!FV.playing)return;
+  if(s.k==='q'){FV.think=true;fvRender();await sleep(2500/FV.rate)}else await sleep(700);if(!FV||tok!==FV.tok||!FV.playing)return;
+  if(FV.step>=total-1){FV.playing=false;break}FV.step++}
+ if(FV){FV.think=false;fvRender()}}
+function fvCtl(k){if(!FV)return;const total=2+fvCards().length*2;
+ if(k==='fvplay'){if(FV.playing){fvStop();fvRender()}else{if(FV.step>=total-1)FV.step=0;FV.playing=true;fvRun()}}
+ if(k==='fvprev'||k==='fvnext'){speakStop();FV.tok++;FV.step=Math.max(0,Math.min(total-1,FV.step+(k==='fvnext'?1:-1)));FV.think=false;if(FV.playing)fvRun();else fvRender()}
+ if(k==='fvnextpart'){fvStop();FV.part++;FV.step=0;renderFlash();FV.playing=true;fvRun()}
+ if(k==='fvfull'){const el=$('#fv');if(document.fullscreenElement)document.exitFullscreen();else if(el.requestFullscreen)el.requestFullscreen().catch(()=>{})}}
+$('#fc-main').addEventListener('change',e=>{if(e.target.id==='fv-part'&&FV){fvStop();FV.part=+e.target.value;FV.step=0;fvRender()}});
+addEventListener('hashchange',()=>{if(location.hash!=='#flash')fvStop()});
+
 // ───────── boot ─────────
-renderPlaylist();fillSources();refreshCounts();route();
-playVideo(VIDEOS[0].id,TOPICS[0].id,false);
+applyMode(true);renderPlaylist();fillSources();refreshCounts();route();
+{const lv=PG().vid;if(lv&&VIDEOS.some(v=>v.id===lv.id))playVideo(lv.id,lv.topic,false,false,lv.t);else playVideo(VIDEOS[0].id,TOPICS[0].id,false)}
 const loadScript=src=>new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
 fetch('data/bank.json').then(r=>r.json()).catch(()=>loadScript('data/bank.js').then(()=>window.PB_BANK)).then(b=>{BANK=b;BYID=Object.fromEntries(b.map(q=>[q.id,q]));$('#hbadge').textContent=b.length+' questions loaded';fetch('data/finals.json').then(r=>r.json()).catch(()=>loadScript('data/finals.js').then(()=>window.PB_FINALS)).then(f=>{FINALS=f||[];renderFinals()}).catch(()=>{});$('#s-q').textContent=b.length;updCount();rerenderData()}).catch(()=>{$('#hbadge').textContent='Questions could not load'});
 initSync();

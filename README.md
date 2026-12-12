@@ -10,6 +10,7 @@ A study site for the USPTO patent bar exam: 25 topic videos plus a site tour, 80
 ```
 index.html
 app.js
+config.js
 README.md
 .nojekyll
 data/      bank.json, bank.js, finals.json, finals.js
@@ -23,9 +24,26 @@ exams/     32 .pdf files
 
 The names must match exactly, including lower case, because GitHub Pages is case-sensitive. `index.html` must sit at the top, next to the `videos` folder.
 
-## Ask admin on GitHub Pages
+## Ask admin questions and notifications (config.js)
 
-Sign-in, saving to an account, Ask admin messages and the admin pages only work on the Claude-hosted version. On GitHub Pages each student's notes, topics and scores are saved in their own browser. To give students an address for questions, open `app.js`, find `const ADMIN_EMAIL='';` near the top, and put your email address between the quotes.
+`config.js` holds the site's settings. Edit it on GitHub with the pencil icon.
+
+- **Phone notifications (ready now, free, no account).** `notifyTopic` is already set to a private, random topic name. Install the free **ntfy** app (App Store or Google Play), tap +, and subscribe to that exact topic name. Every question a student sends then arrives on your phone as a notification, with the question and the student's email if they gave one. You can also read them in a browser at ntfy.sh/app. Anyone who knows the topic name could read these, so don't post it anywhere.
+- **Questions by email (optional).** Make a free account at formspree.io with your email, create a form, and paste its ID (the letters after `/f/`) into `formspreeId`. Questions then come to your inbox and you can reply to the student directly.
+- `adminEmail` is shown to students only if both of the above are empty.
+- `replyHours` is the reply time students are promised (24).
+
+Sign-in, saving to an account, the in-site admin inbox and the statistics page need the Claude-hosted version. On GitHub Pages or your own domain, each student's notes, progress, flashcards and scores are saved in their own browser.
+
+## Moving to your own domain later
+
+Every link in the site is relative, so it runs unchanged on any address. When you buy a domain:
+
+1. In the repository, open Settings > Pages > Custom domain, type your domain (for example `www.yourdomain.com`) and save. GitHub adds a `CNAME` file for you.
+2. At the company you bought the domain from, add the DNS records GitHub lists on that page (a CNAME record for `www`, and A records for the bare domain).
+3. Tick "Enforce HTTPS" once it becomes available.
+
+Nothing in the code needs to change. If you later want real student accounts that work across devices, an admin inbox and statistics on your own domain, that needs a small back end (for example Firebase or Supabase); the site is laid out so that can be added later.
 
 ## Opening it from your computer
 
