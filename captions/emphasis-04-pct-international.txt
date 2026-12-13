@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:05.501
+This emphasis video covers the patterns for PCT and other international filings.
+
+00:00:05.501 --> 00:00:07.497
+These are the patterns to know.
+
+00:00:08.397 --> 00:00:10.374
+What a PCT application needs.
+
+00:00:10.374 --> 00:00:16.374
+A request, a description, at least one claim, and an applicant from a contracting state.
+
+00:00:16.374 --> 00:00:18.829
+Drawings and an abstract can follow.
+
+00:00:19.730 --> 00:00:21.089
+What it does not need.
+
+00:00:21.089 --> 00:00:26.770
+A certified copy of the priority document is not needed to get an international filing date.
+
+00:00:27.689 --> 00:00:28.669
+Designations.
+
+00:00:28.669 --> 00:00:39.379
+Since January 1, 2004, filing a PCT application designates every contracting state automatically, so no precautionary designations are needed.
+
+00:00:40.280 --> 00:00:45.309
+US not competent. If no applicant is a U.S. resident or national, the U.S.
+
+00:00:45.309 --> 00:00:53.805
+receiving office forwards the application to the International Bureau, as long as a fee equal to the transmittal fee is paid.
+
+00:00:54.705 --> 00:00:55.429
+Withdrawing.
+
+00:00:55.429 --> 00:01:01.766
+The applicant can withdraw an international application any time before 30 months from the priority date.
+
+00:01:02.666 --> 00:01:04.248
+Hague design filing date.
+
+00:01:04.248 --> 00:01:13.866
+The international filing date is the date of filing through a contracting party's office, or of filing directly with the International Bureau in Geneva.
+
+00:01:14.766 --> 00:01:17.401
+US design from a Hague filing. The U.S.
+
+00:01:17.401 --> 00:01:24.430
+filing date is the international filing date of the Hague application that designates the United States.
+
+00:01:25.349 --> 00:01:27.080
+Paris Convention exception.
+
+00:01:27.080 --> 00:01:39.194
+If a first application is withdrawn or abandoned before publication, with no rights left and no priority claimed from it, a later application in the same country can count as the first one.
+
+00:01:40.099 --> 00:01:44.734
+To remember. No certified priority copy needed for a filing date.
+
+00:01:44.734 --> 00:01:51.295
+All states designated automatically since 2004. Withdraw before 30 months. US not competent:
+
+00:01:51.295 --> 00:01:57.998
+forwarded to the International Bureau. Practise these as flashcards on the Exam patterns page.

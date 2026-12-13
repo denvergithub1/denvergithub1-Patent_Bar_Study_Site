@@ -23,6 +23,11 @@ const TN=Object.fromEntries(TOPICS.map(t=>[t.id,t.name]));
 const VTITLE={'set2-08-appeals-issue-and-maintenance':'Appeals, issue and maintenance','set2-04-filing-and-application-format':'Filing and application format','set2-06-office-actions-and-deadlines':'Office actions and deadlines'};
 const VIDEOS=[];
 TOPICS.forEach(t=>t.v.forEach(v=>{if(!VIDEOS.some(x=>x.id===v))VIDEOS.push({id:v,topic:t.id,part:v.startsWith('set2')?2:1,title:VTITLE[v]||t.name})}));
+// Emphasis videos: short reviews of the exam patterns on the Exam patterns page
+const EMPH=[['emphasis-01-obviousness','Obviousness patterns','t103',117],['emphasis-02-claims-112-eligibility','Claims, 112 and eligibility patterns','t112',102],['emphasis-03-aia-prior-art','AIA and prior art patterns','t102',138],['emphasis-04-pct-international','PCT and international patterns','priority',119],['emphasis-05-priority-continuations','Priority and continuing application patterns','priority',117],['emphasis-06-filing-papers','Oath, inventorship and assignment patterns','filing',129],['emphasis-07-final-rce-interviews','Final rejection, RCE and interview patterns','oa',97],['emphasis-08-appeals-new-grounds','Appeals and new ground of rejection patterns','appeals',89],['emphasis-09-reexamination','Reexamination patterns','reexam',78],['emphasis-10-trials-third-party','IPR, PGR and third-party submission patterns','reexam',101],['emphasis-11-fees-ids-special','Fees, IDS and special status patterns','issue',114]].map(([id,title,topic,len],i)=>({id,title,topic,len,n:i+1,part:'E'}));
+EMPH.forEach(e=>VIDEOS.push(e));
+const vPart=x=>x.part==='E'?'Emphasis video '+x.n:'Part '+x.part;
+let PATTERNS=[];
 const MON={'01':'January','04':'April','10':'October'};
 const EXAMS=[];['2000','2001','2002','2003'].forEach(y=>['04','10'].forEach(m=>['am','pm'].forEach(s=>EXAMS.push({id:`${y}-${m}-${s}`,label:`${MON[m]} ${y}, ${s==='am'?'morning':'afternoon'}`}))));
 const EXL=Object.fromEntries(EXAMS.map(e=>[e.id,e.label]));
@@ -64,7 +69,7 @@ let GEN=false;
 // minutes studied each day, for the time-to-finish estimate
 function logStudy(ms){if(!(ms>0))return;const g=PG(),d=new Date().toLocaleDateString('en-CA');g.days=g.days||{};g.days[d]=(g.days[d]||0)+Math.round(ms);
  const ks=Object.keys(g.days).sort();while(ks.length>90)delete g.days[ks.shift()];savePG()}
-const VLEN={'01-novelty-and-prior-art-102':140,'02-obviousness-103':127,'03-claims-and-112':126,'04-filing-requirements-and-fees':132,'05-specification-and-claim-format':117,'06-priority-benefit-and-pct':138,'07-office-actions-and-rce':130,'08-restriction-and-double-patenting':125,'09-duty-of-disclosure-and-ids':142,'10-appeals-and-petitions':126,'11-issue-patent-term-and-maintenance-fees':143,'12-reexamination-and-interferences':135,'13-practitioner-ethics-and-representation':147,'reissue-and-certificates-of-correction':244,'set2-01-novelty-and-prior-art-102':125,'set2-02-obviousness-103':124,'set2-03-claims-and-112':123,'set2-04-filing-and-application-format':128,'set2-05-priority-and-pct':137,'set2-06-office-actions-and-deadlines':126,'set2-07-duty-of-disclosure-and-ids':141,'set2-08-appeals-issue-and-maintenance':120,'set2-09-reissue':123,'set2-10-reexamination':101,'set2-11-practitioner-ethics':94};
+const VLEN={'emphasis-01-obviousness':117,'emphasis-02-claims-112-eligibility':102,'emphasis-03-aia-prior-art':138,'emphasis-04-pct-international':119,'emphasis-05-priority-continuations':117,'emphasis-06-filing-papers':129,'emphasis-07-final-rce-interviews':97,'emphasis-08-appeals-new-grounds':89,'emphasis-09-reexamination':78,'emphasis-10-trials-third-party':101,'emphasis-11-fees-ids-special':114,'01-novelty-and-prior-art-102':140,'02-obviousness-103':127,'03-claims-and-112':126,'04-filing-requirements-and-fees':132,'05-specification-and-claim-format':117,'06-priority-benefit-and-pct':138,'07-office-actions-and-rce':130,'08-restriction-and-double-patenting':125,'09-duty-of-disclosure-and-ids':142,'10-appeals-and-petitions':126,'11-issue-patent-term-and-maintenance-fees':143,'12-reexamination-and-interferences':135,'13-practitioner-ethics-and-representation':147,'reissue-and-certificates-of-correction':244,'set2-01-novelty-and-prior-art-102':125,'set2-02-obviousness-103':124,'set2-03-claims-and-112':123,'set2-04-filing-and-application-format':128,'set2-05-priority-and-pct':137,'set2-06-office-actions-and-deadlines':126,'set2-07-duty-of-disclosure-and-ids':141,'set2-08-appeals-issue-and-maintenance':120,'set2-09-reissue':123,'set2-10-reexamination':101,'set2-11-practitioner-ethics':94};
 
 async function initSync(){
  if(!window.claude||!claude.use)return;
@@ -96,12 +101,12 @@ async function initSync(){
 const U={user:null,id:null,owner:false,admin:false};
 
 // ───────── routing ─────────
-const VIEWS=['flash','faq','stats','start','topics','videos','practice','exams','notes','review','upload','mpep','admin'];
+const VIEWS=['patterns','flash','faq','stats','start','topics','videos','practice','exams','notes','review','upload','mpep','admin'];
 let curView='start';
 function route(){let v=(location.hash||'#start').slice(1);if(!VIEWS.includes(v))v='start';curView=v;
  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='v-'+v));
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('active',a.dataset.v===v));
- if(v==='notes')renderNotes();if(v==='review')renderReview();if(v==='start')renderProgress();if(v==='upload')renderUploads();if(v==='practice')updCount();if(v==='topics')renderTopics();if(v==='stats')renderStats();if(v==='flash')renderFlash();if(v==='start')renderResume();if(v==='practice'&&!P)renderResume();if(v==='faq'&&!$('#howto').src)loadInto($('#howto'),'how-to-use-this-site',$('#howto-st'),false);
+ if(v==='notes')renderNotes();if(v==='review')renderReview();if(v==='start')renderProgress();if(v==='upload')renderUploads();if(v==='practice')updCount();if(v==='topics')renderTopics();if(v==='stats')renderStats();if(v==='flash')renderFlash();if(v==='patterns')renderPatterns();if(v==='start')renderResume();if(v==='practice'&&!P)renderResume();if(v==='faq'&&!$('#howto').src)loadInto($('#howto'),'how-to-use-this-site',$('#howto-st'),false);
  updAskCtx();window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 function go(v){if(location.hash==='#'+v)route();else location.hash=v}
@@ -124,7 +129,7 @@ $('#prog').addEventListener('click',e=>{const a=e.target.closest('[data-topic]')
 // ───────── videos ─────────
 let curVid=null;
 function renderPlaylist(){
- $('#plist').innerHTML=TOPICS.map(t=>`<div class="vgroup">${esc(t.name)}</div>`+t.v.map(v=>{const x=VIDEOS.find(y=>y.id===v);return `<button class="vitem" data-v="${v}" data-t="${t.id}">${x.part===1?'Part 1':'Part 2'}: ${esc(x.title)}<small>${x.part===1?'Questions from the 2002 to 2003 exams':'Questions from the 2000 to 2001 exams'}</small></button>`}).join('')).join('');
+ $('#plist').innerHTML=`<div class="vgroup emph-g">Emphasis videos: exam patterns</div>`+EMPH.map(x=>`<button class="vitem" data-v="${x.id}" data-t="${x.topic}"><span class="pill amber" style="margin-right:6px">Emphasis ${x.n}</span>${esc(x.title)}<small>${fmtT(x.len)} · the patterns that keep showing up on the exam</small></button>`).join('')+TOPICS.map(t=>`<div class="vgroup">${esc(t.name)}</div>`+t.v.map(v=>{const x=VIDEOS.find(y=>y.id===v);return `<button class="vitem" data-v="${v}" data-t="${t.id}">${x.part===1?'Part 1':'Part 2'}: ${esc(x.title)}<small>${x.part===1?'Questions from the 2002 to 2003 exams':'Questions from the 2000 to 2001 exams'}</small></button>`}).join('')).join('');
 }
 // Media is fetched and handed to the player as blob: URLs, which the viewer's frame always allows.
 const MEDIA={};
@@ -162,14 +167,14 @@ function playVideo(id,topic,auto,fromQueue,start){const x=VIDEOS.find(v=>v.id===
  el.onloadedmetadata=start>5?()=>{el.onloadedmetadata=null;try{el.currentTime=Math.min(start,(el.duration||start+1)-1)}catch(e){}}:null;
  loadInto(el,id,$('#v-load'),auto);
  if(fromQueue||auto){const g=PG();g.vid={id,topic:curVid.topic,t:start||0};savePG()}
- $('#v-title').textContent=`${x.part===1?'Part 1':'Part 2'}: ${x.title}`;
+ $('#v-title').textContent=`${vPart(x)}: ${x.title}`;
  $('#v-sub').textContent=`${TN[curVid.topic]} · ${TOPICS.find(t=>t.id===curVid.topic).mpep}`;
  document.querySelectorAll('.vitem').forEach(b=>b.classList.toggle('cur',b.dataset.v===id&&b.dataset.t===curVid.topic));
  if(!fromQueue&&typeof buildQueue==='function')buildQueue(id,curVid.topic);
  setTimeout(()=>{const n=vQueue&&vQueue[0];if(n&&$('#v-auto').checked)mediaUrl(`videos/${n.v}.mp4`,'video/mp4').catch(()=>{})},4000)}
 $('#plist').addEventListener('click',e=>{const b=e.target.closest('.vitem');if(b)playVideo(b.dataset.v,b.dataset.t,true)});
-$('#v-note').onclick=()=>{if(!curVid)return;const t=$('#vid').currentTime;openDrawer({k:'video',id:curVid.id,t,label:`Video: ${curVid.title} (Part ${curVid.part}) at ${fmtT(t)}`},`${curVid.title} at ${fmtT(t)}`)};
-$('#v-flag').onclick=()=>{if(!curVid)return;flag({k:'video',id:curVid.id,label:`Video: ${curVid.title} (Part ${curVid.part})`})};
+$('#v-note').onclick=()=>{if(!curVid)return;const t=$('#vid').currentTime;openDrawer({k:'video',id:curVid.id,t,label:`Video: ${curVid.title} (${vPart(curVid)}) at ${fmtT(t)}`},`${curVid.title} at ${fmtT(t)}`)};
+$('#v-flag').onclick=()=>{if(!curVid)return;flag({k:'video',id:curVid.id,label:`Video: ${curVid.title} (${vPart(curVid)})`})};
 $('#v-prac').onclick=()=>{if(!curVid)return;$('#p-topic').value=curVid.topic;go('practice');updCount()};
 
 // ───────── practice ─────────
@@ -462,7 +467,7 @@ function updAskCtx(){const row=$('#ask-ctx-row');let lbl='';
  row.hidden=!lbl;$('#ask-ctx-lbl').textContent=lbl}
 function askCtx(){if($('#ask-ctx-row').hidden||!$('#ask-ctx').checked)return null;
  if(curView==='practice'&&P){const q=P.qs[P.i];return {k:'q',id:q.id,label:qLabel(q),text:q.q.slice(0,600)}}
- if(curView==='videos'&&curVid)return {k:'video',id:curVid.id,label:`${curVid.title} (Part ${curVid.part}) at ${fmtT($('#vid').currentTime)}`};
+ if(curView==='videos'&&curVid)return {k:'video',id:curVid.id,label:`${curVid.title} (${vPart(curVid)}) at ${fmtT($('#vid').currentTime)}`};
  if(curView==='exams'&&curPdf)return {k:'pdf',id:curPdf.id,label:`${pdfLabel(curPdf.id)}, page ${curPdf.page}`};return null}
 $('#askbtn').onclick=()=>{const p=$('#askpanel');const o=p.classList.toggle('open');$('#askbtn').setAttribute('aria-expanded',o);$('#askbtn').textContent=o?'Close':'Ask admin';if(o){updAskCtx();setTimeout(()=>$('#ask-txt').focus(),30)}};
 function initAsk(){try{S.db.doc('asks/'+U.id).onSnapshot(s=>{askMine=s.exists?s.data():null;renderAskMine()},()=>{})}catch(e){}}
@@ -535,13 +540,13 @@ $('#st-qs').addEventListener('click',e=>{const b=e.target.closest('[data-stq]');
 
 // ───────── video autoplay ─────────
 let vQueue=[];
-function buildQueue(startId,startTopic){const seq=[];TOPICS.forEach(t=>t.v.forEach(v=>seq.push({v,t:t.id})));
+function buildQueue(startId,startTopic){const seq=[];const isE=startId.startsWith('emphasis-');if(isE)EMPH.forEach(e=>seq.push({v:e.id,t:e.topic}));TOPICS.forEach(t=>t.v.forEach(v=>seq.push({v,t:t.id})));if(!isE)EMPH.forEach(e=>seq.push({v:e.id,t:e.topic}));
  let i=seq.findIndex(x=>x.v===startId&&x.t===startTopic);if(i<0)i=seq.findIndex(x=>x.v===startId);
  let rest=seq.filter((x,j)=>j!==i&&!(x.v===startId));
  if($('#v-shuf').checked){for(let k=rest.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[rest[k],rest[j]]=[rest[j],rest[k]]}}
  else rest=seq.slice(i+1).filter(x=>x.v!==startId).concat(seq.slice(0,Math.max(0,i)).filter(x=>x.v!==startId));
  const seen=new Set([startId]);vQueue=rest.filter(x=>!seen.has(x.v)&&seen.add(x.v));showUpNext()}
-function showUpNext(){const n=vQueue[0];$('#v-upnext').textContent=$('#v-auto').checked&&n?'Up next: '+(VIDEOS.find(v=>v.id===n.v).title)+' (Part '+(n.v.startsWith('set2')?2:1)+')':''}
+function showUpNext(){const n=vQueue[0];const nx=n&&VIDEOS.find(v=>v.id===n.v);$('#v-upnext').textContent=$('#v-auto').checked&&nx?'Up next: '+nx.title+' ('+vPart(nx)+')':''}
 $('#vid').addEventListener('ended',()=>{if(!$('#v-auto').checked)return;const n=vQueue.shift();if(n){playVideo(n.v,n.t,true,true);showUpNext()}});
 $('#v-auto').addEventListener('change',showUpNext);
 $('#v-shuf').addEventListener('change',()=>{if(curVid)buildQueue(curVid.id,curVid.topic)});
@@ -601,7 +606,7 @@ function resumeSess(){const s=PG().sess;if(!s)return;const AM=qMap();const qs=s.
  timerI=setInterval(tick,1000);go('practice');renderQ();setTimeout(()=>$('#p-area').scrollIntoView({behavior:'smooth'}),60)}
 function renderResume(){const g=PG(),items=[];
  if(g.sess&&!!g.sess.gen===GEN&&!(P&&!P.done)){const s=g.sess;const n=Object.keys(s.ans||{}).length;items.push(`<div class="resitem"><div><b>${esc(sessLabel(s))}</b><div class="small muted">Question ${s.i+1} of ${s.ids.length} · ${n} answered${s.mode==='exam'?` · ${fmtT(s.limit-s.acc/1000)} left on the clock`:''} · ${fmtD(s.at)}</div><div class="bar"><i style="width:${Math.round(n/s.ids.length*100)}%"></i></div></div><div class="row"><button class="btn btn-blue btn-sm" data-res="sess">Continue</button><button class="btn btn-ghost btn-sm" data-res="drop">Discard</button></div></div>`)}
- if(!GEN&&g.vid&&g.vid.t>5){const x=VIDEOS.find(v=>v.id===g.vid.id);if(x)items.push(`<div class="resitem"><div><b>Video: ${esc(x.title)} (Part ${x.part})</b><div class="small muted">Stopped at ${fmtT(g.vid.t)}</div></div><div class="row"><button class="btn btn-blue btn-sm" data-res="vid">Continue watching</button></div></div>`)}
+ if(!GEN&&g.vid&&g.vid.t>5){const x=VIDEOS.find(v=>v.id===g.vid.id);if(x)items.push(`<div class="resitem"><div><b>Video: ${esc(x.title)} (${vPart(x)})</b><div class="small muted">Stopped at ${fmtT(g.vid.t)}</div></div><div class="row"><button class="btn btn-blue btn-sm" data-res="vid">Continue watching</button></div></div>`)}
  if(g.fc&&g.fc.deck){const d=deckList().find(x=>x.id===g.fc.deck);if(d){const n=d.cards().length;items.push(`<div class="resitem"><div><b>Flashcards: ${esc(d.name)}</b><div class="small muted">Card ${Math.min(g.fc.i+1,n)} of ${n}</div></div><div class="row"><button class="btn btn-blue btn-sm" data-res="fc">Continue</button></div></div>`)}}
  const html=items.length?`<div class="card resume"><h3>Continue where you left off</h3>${items.join('')}</div>`:'';
  const a=$('#resume');if(a)a.innerHTML=html;const b=$('#p-resume');if(b)b.innerHTML=(g.sess&&!!g.sess.gen===GEN&&!(P&&!P.done))?html.replace(/<div class="resitem">(?![\s\S]*data-res="sess")[\s\S]*$/,''):''}
@@ -643,6 +648,7 @@ const FC={deck:null,i:0,flip:false,list:null,view:'study',shuf:false,learn:false
 function frontQ(q){return (q.f?'Facts: '+q.f+'\n\n':'')+q.q+(q.c&&Object.keys(q.c).length>1?'\n\n'+Object.entries(q.c).map(([k,v])=>`(${k}) ${v}`).join('\n'):'')}
 function backQ(q){const a=q.a==='*'?'The USPTO accepted every answer for this question.':q.a?`Answer: (${q.a})${q.c&&q.c[q.a]?' '+q.c[q.a]:''}`:'';return [a,q.x].filter(Boolean).join('\n\n')||'No answer was given for this question.'}
 function deckList(){const out=[];
+ if(!GEN)PATTERNS.forEach(p=>out.push({id:'em:'+p.id,name:p.title,group:'Exam patterns (emphasis)',cards:()=>p.items.map((it,i)=>({k:`e:${p.id}:${i}`,f:it.f,b:it.b}))}));
  if(!GEN&&BANK.length)TOPICS.forEach(t=>{out.push({id:'pb:'+t.id,name:t.name,group:'Patent bar topics',cards:()=>BANK.filter(q=>q.t===t.id&&q.a).map(q=>({k:'b:'+q.id,f:frontQ(q),b:backQ(q)}))})});
  Object.entries(S.d.uploads).forEach(([i,u])=>out.push({id:'up:'+i,name:u.name,group:'From my uploaded exams',cards:()=>(u.qs||[]).map(q=>({k:`u:${i}:${q.n}`,f:frontQ(q),b:backQ(q)}))}));
  Object.entries(S.d.decks).sort((a,b)=>a[1].at-b[1].at).forEach(([i,d])=>out.push({id:'my:'+i,name:d.name,group:'My decks',mine:i,cards:()=>(d.cards||[]).map(c=>({k:`c:${i}:${c.id}`,f:c.f,b:c.b}))}));
@@ -741,10 +747,27 @@ function fvCtl(k){if(!FV)return;const total=2+fvCards().length*2;
 $('#fc-main').addEventListener('change',e=>{if(e.target.id==='fv-part'&&FV){fvStop();FV.part=+e.target.value;FV.step=0;fvRender()}});
 addEventListener('hashchange',()=>{if(location.hash!=='#flash')fvStop()});
 
+// ───────── exam patterns (emphasis) ─────────
+function renderPatterns(){const el=$('#pt-list');if(!el)return;if(!PATTERNS.length){el.innerHTML='<p class="muted">Loading the patterns…</p>';return}
+ const s=($('#pt-q').value||'').trim().toLowerCase();const w=PG().watched||{};let shown=0;
+ el.innerHTML=PATTERNS.map(p=>{const its=p.items.filter(it=>!s||(it.f+' '+it.b).toLowerCase().includes(s));if(!its.length)return '';shown+=its.length;const e=EMPH.find(x=>x.id===p.video)||{};
+  return `<div class="card pt-card" id="pt-${p.id}"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><span class="pill amber">Emphasis video ${p.n}</span> <span class="small muted">${esc(TN[p.topic]||'')}</span><h3 style="margin-top:6px">${esc(p.title)}</h3></div>
+   <div class="row"><button class="btn btn-blue btn-sm" data-ptv="${p.video}" data-t="${p.topic}">${w[p.video]?'Watch again':'Watch the emphasis video'} (${fmtT(e.len||0)})</button><button class="btn btn-ghost btn-sm" data-ptf="${p.id}">Study as flashcards</button><button class="btn btn-ghost btn-sm" data-ptp="${p.topic}">Practise the topic</button></div></div>
+   <div class="pt-items">${its.map(it=>`<div class="pt-it"><b>${esc(it.f)}</b><p>${esc(it.b)}${it.fix?' <span class="pill" title="This pattern was reworded to match the current MPEP">updated</span>':''}</p></div>`).join('')}</div>
+   <div class="pt-rec"><b>Remember:</b> ${p.recap.map(esc).join(' · ')}</div></div>`}).join('')||'<p class="muted">No pattern matches that search.</p>';
+ $('#pt-count').textContent=s?`${shown} matching pattern${shown===1?'':'s'}`:`${PATTERNS.reduce((a,p)=>a+p.items.length,0)} patterns in ${PATTERNS.length} emphasis videos`}
+$('#pt-q').addEventListener('input',renderPatterns);
+$('#pt-list').addEventListener('click',e=>{const v=e.target.closest('[data-ptv]'),f=e.target.closest('[data-ptf]'),p=e.target.closest('[data-ptp]');
+ if(v){go('videos');playVideo(v.dataset.ptv,v.dataset.t,true)}
+ if(f){FC.deck='em:'+f.dataset.ptf;FC.i=0;FC.list=null;FC.view='study';FC.edit=false;go('flash')}
+ if(p){fillTopicSel();$('#p-topic').value=p.dataset.ptp;go('practice');updCount()}});
+$('#pt-all').onclick=()=>{go('videos');playVideo(EMPH[0].id,EMPH[0].topic,true)};
+function loadPatterns(){fetch('data/patterns.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>loadScript('data/patterns.js').then(()=>window.PB_PATTERNS)).then(p=>{PATTERNS=p||[];if(curView==='patterns')renderPatterns();if(curView==='flash')renderFlash();renderOverall()}).catch(()=>{})}
+
 // ───────── boot ─────────
 applyMode(true);renderPlaylist();fillSources();refreshCounts();route();
 {const lv=PG().vid;if(lv&&VIDEOS.some(v=>v.id===lv.id))playVideo(lv.id,lv.topic,false,false,lv.t);else playVideo(VIDEOS[0].id,TOPICS[0].id,false)}
 const loadScript=src=>new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
 fetch('data/bank.json').then(r=>r.json()).catch(()=>loadScript('data/bank.js').then(()=>window.PB_BANK)).then(b=>{BANK=b;BYID=Object.fromEntries(b.map(q=>[q.id,q]));$('#hbadge').textContent=b.length+' questions loaded';fetch('data/finals.json').then(r=>r.json()).catch(()=>loadScript('data/finals.js').then(()=>window.PB_FINALS)).then(f=>{FINALS=f||[];renderFinals()}).catch(()=>{});$('#s-q').textContent=b.length;updCount();rerenderData()}).catch(()=>{$('#hbadge').textContent='Questions could not load'});
-initSync();
+loadPatterns();initSync();
 }

@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:05.399
+This emphasis video covers the obviousness patterns that keep showing up on the exam.
+
+00:00:05.399 --> 00:00:07.241
+These are the patterns to know.
+
+00:00:08.142 --> 00:00:09.902
+When is a combination obvious?
+
+00:00:09.902 --> 00:00:15.416
+When the parts are expected to keep their own properties or functions after they are combined.
+
+00:00:16.317 --> 00:00:21.863
+Predictable results. A combination that yields only predictable results is obvious.
+
+00:00:22.775 --> 00:00:24.430
+Known and finite options.
+
+00:00:24.430 --> 00:00:31.842
+Choosing from a known and finite number of options, with a reasonable expectation of success, is obvious to try.
+
+00:00:32.742 --> 00:00:34.278
+Reasonably pertinent art.
+
+00:00:34.278 --> 00:00:40.977
+A reference counts if it is from the same field or is reasonably pertinent to the problem the inventor faced.
+
+00:00:41.877 --> 00:00:46.400
+Commonplace changes. Commonplace or routine changes are obvious.
+
+00:00:47.300 --> 00:00:52.676
+Expectation of success. Obviousness needs a reasonable expectation of success.
+
+00:00:52.676 --> 00:00:56.260
+It does not need certainty, or success in all cases.
+
+00:00:57.175 --> 00:00:58.640
+When is it not obvious?
+
+00:00:58.640 --> 00:01:06.220
+When there is no reason to modify or combine the references, or when the results are unexpected, more than predictable.
+
+00:01:07.133 --> 00:01:08.421
+Chemical compounds.
+
+00:01:08.421 --> 00:01:15.603
+For a new compound, the examiner must identify a lead compound in the prior art and a reason to modify it.
+
+00:01:16.508 --> 00:01:18.703
+Obviousness-type double patenting.
+
+00:01:18.703 --> 00:01:24.126
+Claims that are not identical but are obvious variations of your own earlier claims.
+
+00:01:24.126 --> 00:01:26.386
+A terminal disclaimer overcomes it.
+
+00:01:27.300 --> 00:01:34.383
+Design patents. A design is obvious only if a primary reference looks basically the same as the claimed design.
+
+00:01:35.300 --> 00:01:41.247
+To remember. Predictable results, known and finite options, routine changes: obvious.
+
+00:01:41.247 --> 00:01:48.733
+No reason to combine, or unexpected results: not obvious. Reasonable expectation of success, not certainty.
+
+00:01:48.733 --> 00:01:56.079
+Double patenting: a terminal disclaimer fixes it. Practise these as flashcards on the Exam patterns page.

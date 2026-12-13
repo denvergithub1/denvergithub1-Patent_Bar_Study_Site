@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:06.946
+This emphasis video covers what happens after a final rejection: RCEs, interviews and suspensions.
+
+00:00:06.946 --> 00:00:09.033
+These are the patterns to know.
+
+00:00:09.933 --> 00:00:11.045
+What an RCE does.
+
+00:00:11.045 --> 00:00:19.085
+It keeps the same application alive after prosecution closes, so you can keep prosecuting with new arguments or amendments.
+
+00:00:19.985 --> 00:00:23.873
+When you can file an RCE. Only when prosecution is closed:
+
+00:00:23.873 --> 00:00:29.436
+after a final action, a notice of allowance, or while the application is on appeal.
+
+00:00:30.336 --> 00:00:33.637
+RCE and appeal. They are alternative paths.
+
+00:00:33.637 --> 00:00:40.086
+Filing an RCE before the Board decides withdraws the appeal and reopens prosecution.
+
+00:00:41.003 --> 00:00:42.612
+Prioritized examination.
+
+00:00:42.612 --> 00:00:49.515
+Track One status ends when a final rejection is mailed; the application is then treated like any other.
+
+00:00:50.420 --> 00:00:55.902
+Interviews after final. They are permitted, but not as a matter of right; the examiner decides.
+
+00:00:56.803 --> 00:01:02.115
+Interviews before filing. No interview is permitted before the first application is filed.
+
+00:01:03.015 --> 00:01:04.387
+Suspension of action.
+
+00:01:04.387 --> 00:01:10.332
+An applicant can only request a suspension after replying to any outstanding office action.
+
+00:01:11.232 --> 00:01:17.696
+Petition or appeal? Petitions are for objections and procedural matters. Rejections go to appeal.
+
+00:01:18.607 --> 00:01:25.752
+To remember. RCE only after prosecution closes. RCE before a Board decision withdraws the appeal.
+
+00:01:25.752 --> 00:01:32.603
+Interviews after final: allowed, not a right. Petition for objections, appeal for rejections.
+
+00:01:32.603 --> 00:01:36.655
+Practise these as flashcards on the Exam patterns page.

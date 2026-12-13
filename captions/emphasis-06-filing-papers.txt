@@ -1,0 +1,79 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:05.541
+This emphasis video covers the oath, inventorship, assignments and other filing papers.
+
+00:00:05.541 --> 00:00:07.390
+These are the patterns to know.
+
+00:00:08.308 --> 00:00:09.905
+Inventor cannot be found.
+
+00:00:09.905 --> 00:00:17.375
+The applicant can file a substitute statement, showing the inventor cannot be found or refuses after diligent effort.
+
+00:00:18.275 --> 00:00:24.590
+What the oath does not need. It does not need to say the inventor holds an undivided interest in the invention.
+
+00:00:25.490 --> 00:00:30.973
+Amending an oath. There is no provision for amending an oath or declaration. File a new one.
+
+00:00:31.873 --> 00:00:33.034
+Timing of the oath.
+
+00:00:33.034 --> 00:00:40.364
+With an application data sheet, the oath can be postponed until the application is otherwise in condition for allowance.
+
+00:00:41.264 --> 00:00:43.035
+Filing date without an oath.
+
+00:00:43.035 --> 00:00:50.310
+An application gets a filing date without an oath, and the ADS supplies the inventors' names and mailing addresses.
+
+00:00:51.223 --> 00:00:53.006
+Correcting inventorship.
+
+00:00:53.006 --> 00:00:59.543
+Correct inventorship with a rule 1.48 request and an updated ADS, not with an amendment.
+
+00:01:00.443 --> 00:01:02.373
+Assignments in a foreign language.
+
+00:01:02.373 --> 00:01:07.483
+To be recorded, an assignment in a foreign language must come with an English translation.
+
+00:01:08.401 --> 00:01:10.428
+Assignments and continuations.
+
+00:01:10.428 --> 00:01:16.443
+An assignment of the parent covers a continuation or divisional with the same disclosure.
+
+00:01:16.443 --> 00:01:19.281
+A CIP's new matter needs a new assignment.
+
+00:01:20.193 --> 00:01:27.545
+Incorporation by reference. Essential material can only be incorporated from a U.S. patent or a published U.S.
+
+00:01:27.545 --> 00:01:31.755
+application. Nonessential material can come from other sources.
+
+00:01:32.656 --> 00:01:33.988
+Substitute drawings.
+
+00:01:33.988 --> 00:01:41.914
+Accepted only in limited situations, for example when the original drawing is lost or destroyed and cannot be replaced.
+
+00:01:42.822 --> 00:01:44.071
+Broadening reissue.
+
+00:01:44.071 --> 00:01:50.908
+All the inventors must apply, unless the assignee of the entire interest filed the original application.
+
+00:01:51.822 --> 00:01:59.465
+To remember. Inventor missing: substitute statement. No amending an oath; file a new one. Inventorship:
+
+00:01:59.465 --> 00:02:04.808
+1.48 request plus ADS. Foreign assignment: needs an English translation.
+
+00:02:04.808 --> 00:02:08.889
+Practise these as flashcards on the Exam patterns page.

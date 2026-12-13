@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:06.559
+This emphasis video covers the patterns for claim language, section 112 and patent eligibility.
+
+00:00:06.559 --> 00:00:08.585
+These are the patterns to know.
+
+00:00:09.485 --> 00:00:15.814
+Means-plus-function, 112(f). First ask whether the claim invokes 112(f), means plus function.
+
+00:00:15.814 --> 00:00:20.237
+Then check that the specification describes a matching structure.
+
+00:00:21.152 --> 00:00:22.146
+Words of degree.
+
+00:00:22.146 --> 00:00:30.410
+Terms like "about" or "substantially" are indefinite under 112(b) unless the specification gives a standard for measuring the degree.
+
+00:00:31.318 --> 00:00:37.761
+Product-by-process claims. Patentability is based on the product itself, not on the process used to make it.
+
+00:00:38.661 --> 00:00:40.651
+The Alice/Mayo test. Two steps:
+
+00:00:40.651 --> 00:00:46.363
+is the claim directed to a judicial exception, and if so, does it add significantly more?
+
+00:00:47.262 --> 00:00:50.572
+Computer claims. Computer systems are eligible.
+
+00:00:50.572 --> 00:00:58.036
+A computer readable medium claim is eligible if it is non-transitory. A transitory signal is not eligible.
+
+00:00:58.935 --> 00:01:04.909
+Double brackets. In a claim amendment, double brackets delete five or fewer consecutive characters.
+
+00:01:05.810 --> 00:01:11.549
+Single brackets. Single brackets show deletions in reissue and reexamination amendments.
+
+00:01:12.449 --> 00:01:14.264
+Amending the specification.
+
+00:01:14.264 --> 00:01:21.253
+Submit a replacement paragraph with markings, or a clean substitute specification with a marked-up copy.
+
+00:01:21.253 --> 00:01:22.732
+Not just instructions.
+
+00:01:23.632 --> 00:01:30.624
+To remember. 112(f): is it invoked, and is there structure? Words of degree need a standard in the spec.
+
+00:01:30.624 --> 00:01:37.279
+Alice/Mayo: judicial exception, then significantly more. Double brackets: five or fewer characters.
+
+00:01:37.279 --> 00:01:40.976
+Practise these as flashcards on the Exam patterns page.

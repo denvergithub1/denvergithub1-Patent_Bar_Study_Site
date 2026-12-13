@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:06.707
+This emphasis video covers priority claims and continuing applications. These are the patterns to know.
+
+00:00:07.607 --> 00:00:14.920
+A continuation is a new application. A continuation under rule 1.53(b) is a new application.
+
+00:00:14.920 --> 00:00:18.338
+Nothing carries over unless a rule says so.
+
+00:00:19.238 --> 00:00:24.805
+Foreign priority in a continuation. Repeat the priority claim in the continuation.
+
+00:00:24.805 --> 00:00:28.539
+You usually do not need to resubmit the certified copy.
+
+00:00:29.446 --> 00:00:34.165
+Domestic benefit claims. Put the benefit claim in an application data sheet.
+
+00:00:34.165 --> 00:00:39.132
+Under current rules the first sentence of the specification is no longer enough.
+
+00:00:40.031 --> 00:00:42.470
+Missing priority after the patent issues.
+
+00:00:42.470 --> 00:00:49.013
+You may still fix it with a petition for a delayed claim plus a certificate of correction, or through reissue.
+
+00:00:49.912 --> 00:00:54.952
+Continuation-in-part timing. File the CIP while the parent is still pending:
+
+00:00:54.952 --> 00:00:57.272
+before it is abandoned or patented.
+
+00:00:58.172 --> 00:00:59.612
+Same inventor? The U.S.
+
+00:00:59.612 --> 00:01:05.874
+and foreign applications do not need identical inventors, but they must share at least one inventor.
+
+00:01:06.773 --> 00:01:13.579
+Foreign priority translation. A translation of a foreign priority document does not need to be sworn.
+
+00:01:14.482 --> 00:01:21.196
+CPA under 1.53(d). A continued prosecution application, now for design applications only.
+
+00:01:21.196 --> 00:01:28.967
+Its filing date is the date the Office receives it; a certificate of transmission does not change that.
+
+00:01:29.867 --> 00:01:34.521
+Patent term. A patent expires 20 years from the earliest non-provisional U.S.
+
+00:01:34.521 --> 00:01:38.933
+filing date it claims, so a divisional ends when its parent's term would.
+
+00:01:39.834 --> 00:01:47.201
+To remember. Continuation: a new application; repeat the priority claim. Benefit claims go in the ADS.
+
+00:01:47.201 --> 00:01:51.968
+CIP while the parent is pending. One inventor in common is enough.
+
+00:01:51.968 --> 00:01:55.940
+Practise these as flashcards on the Exam patterns page.

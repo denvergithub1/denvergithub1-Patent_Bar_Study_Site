@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:05.257
+This emphasis video covers ex parte reexamination. These are the patterns to know.
+
+00:00:06.157 --> 00:00:11.832
+When it can be filed. Any time during the period of enforceability: the patent term plus six years.
+
+00:00:12.740 --> 00:00:17.924
+Request denied. The requester may petition the Director within one month of the decision.
+
+00:00:18.824 --> 00:00:24.670
+Stopping a reexam. There is no provision for stopping a reexamination once it is ordered.
+
+00:00:25.574 --> 00:00:26.693
+Fees and merging.
+
+00:00:26.693 --> 00:00:33.276
+There is no issue fee in reexamination, and several reexaminations of the same patent can be merged.
+
+00:00:34.175 --> 00:00:39.195
+Patent owner response. Usually two months, and it can be extended only for cause.
+
+00:00:39.195 --> 00:00:43.967
+If time is running out, file something, because the proceeding will not wait.
+
+00:00:44.884 --> 00:00:48.553
+Interviews. The third-party requester may not attend interviews.
+
+00:00:49.467 --> 00:00:50.735
+Citing prior art.
+
+00:00:50.735 --> 00:00:58.192
+Anyone can put patents and printed publications in the patent file with a citation under rule 1.501.
+
+00:00:59.092 --> 00:01:03.828
+Protests. Protests are only for pending applications, not issued patents.
+
+00:01:04.728 --> 00:01:11.831
+To remember. Patent term plus six years. No way to stop it once ordered. Denied? Petition within one month.
+
+00:01:11.831 --> 00:01:17.208
+Requester: no interviews. Practise these as flashcards on the Exam patterns page.

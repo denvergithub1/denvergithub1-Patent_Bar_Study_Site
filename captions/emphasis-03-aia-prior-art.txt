@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:06.109
+This emphasis video covers the AIA patterns: which law applies and how to deal with prior art.
+
+00:00:06.109 --> 00:00:08.009
+These are the patterns to know.
+
+00:00:08.909 --> 00:00:15.301
+AIA or pre-AIA? Always check first whether the application is AIA or pre-AIA.
+
+00:00:15.301 --> 00:00:21.858
+AIA applies to claims with an effective filing date on or after March 16, 2013.
+
+00:00:22.758 --> 00:00:31.355
+102(a)(2) and pre-AIA 102(e). AIA 102(a)(2) is the counterpart of pre-AIA 102(e): earlier-filed U.S.
+
+00:00:31.355 --> 00:00:34.363
+patents and published applications.
+
+00:00:35.263 --> 00:00:37.432
+Rule 1.130 declarations.
+
+00:00:37.432 --> 00:00:50.538
+A 1.130 declaration removes 102(a)(1) or 102(a)(2) prior art by showing it falls under a 102(b) exception, such as the inventor's own disclosure.
+
+00:00:51.438 --> 00:00:53.076
+Transition applications.
+
+00:00:53.076 --> 00:01:01.469
+If a later application claims an invention filed on or after March 16, 2013, the applicant must say so within the later of:
+
+00:01:01.469 --> 00:01:11.022
+four months from filing, four months from national stage entry, 16 months from the prior application, or when that claim is first presented.
+
+00:01:11.938 --> 00:01:15.279
+Derivation proceedings. Only for AIA applications.
+
+00:01:15.279 --> 00:01:22.029
+The petition must be filed within one year of the first publication of a claim to the same invention.
+
+00:01:22.938 --> 00:01:26.956
+Interferences. The pre-AIA contest over the same invention.
+
+00:01:26.956 --> 00:01:33.903
+A claim copying an issued patent or publication must come within one year of its issue or publication.
+
+00:01:34.813 --> 00:01:40.343
+PCT applications as prior art. A PCT application that designates the U.S.
+
+00:01:40.343 --> 00:01:48.525
+is prior art under 102(a)(2) from its filing date once WIPO publishes it. It does not need to enter the U.S.
+
+00:01:48.525 --> 00:01:49.661
+national stage.
+
+00:01:50.563 --> 00:01:57.283
+Printed publications. A chip specification sheet made available to the public counts as a printed publication.
+
+00:01:58.188 --> 00:02:05.572
+To remember. Check AIA or pre-AIA first. 102(a)(2) is the counterpart of pre-AIA 102(e).
+
+00:02:05.572 --> 00:02:12.453
+Use a 1.130 declaration for the 102(b) exceptions. Derivation: AIA only, one year.
+
+00:02:12.453 --> 00:02:17.068
+Practise these as flashcards on the Exam patterns page.

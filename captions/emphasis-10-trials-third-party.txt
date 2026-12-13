@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:06.157
+This emphasis video covers inter partes review, post-grant review and third-party submissions.
+
+00:00:06.157 --> 00:00:08.073
+These are the patterns to know.
+
+00:00:08.975 --> 00:00:16.484
+When IPR started. Inter partes review has been available since September 16, 2012, for any patent.
+
+00:00:17.392 --> 00:00:23.344
+When you can file an IPR. After nine months from grant, or after any post-grant review ends.
+
+00:00:24.244 --> 00:00:25.530
+Preliminary response.
+
+00:00:25.530 --> 00:00:32.329
+The patent owner has three months from the notice of the petition's filing date to file a preliminary response.
+
+00:00:33.244 --> 00:00:40.732
+After institution. The patent owner files its response, and depositions follow, after the IPR is instituted.
+
+00:00:41.632 --> 00:00:45.621
+Appeals. A final written decision is appealed to the Federal Circuit.
+
+00:00:46.521 --> 00:00:48.571
+PGR supplemental information.
+
+00:00:48.571 --> 00:00:55.993
+A party has one month after a post-grant review is instituted to move to submit supplemental information.
+
+00:00:56.896 --> 00:01:01.728
+Third-party submissions. Anyone can file one, on paper or electronically.
+
+00:01:01.728 --> 00:01:05.237
+The real party in interest does not have to be named.
+
+00:01:06.146 --> 00:01:12.764
+Fees for third-party submissions. The first submission of three or fewer documents by a party is free.
+
+00:01:12.764 --> 00:01:13.932
+Others need a fee.
+
+00:01:14.833 --> 00:01:16.569
+Non-compliant submissions.
+
+00:01:16.569 --> 00:01:23.046
+A non-compliant third-party submission cannot be amended; it can only be refiled if time remains.
+
+00:01:23.958 --> 00:01:31.030
+To remember. IPR: nine months after grant. Preliminary response: three months. Third-party submission:
+
+00:01:31.030 --> 00:01:36.784
+first one with three or fewer documents is free. Appeals go to the Federal Circuit.
+
+00:01:36.784 --> 00:01:40.598
+Practise these as flashcards on the Exam patterns page.
