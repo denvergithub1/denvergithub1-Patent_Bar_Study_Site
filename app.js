@@ -31,7 +31,7 @@ let PATTERNS=[];
 const MON={'01':'January','04':'April','10':'October'};
 const EXAMS=[];['2000','2001','2002','2003'].forEach(y=>['04','10'].forEach(m=>['am','pm'].forEach(s=>EXAMS.push({id:`${y}-${m}-${s}`,label:`${MON[m]} ${y}, ${s==='am'?'morning':'afternoon'}`}))));
 const EXL=Object.fromEntries(EXAMS.map(e=>[e.id,e.label]));
-let BANK=[],BYID={};
+let BANK=[],BYID={},RETIRED=[];
 
 // ───────── helpers ─────────
 const $=s=>document.querySelector(s);
@@ -122,8 +122,10 @@ function renderProgress(){renderOverall();
  $('#prog-sum').textContent=tot?`${ok} of ${tot} answers right (${Math.round(ok/tot*100)}%). Weakest topics first.`:'Answer a few questions and your weakest topics show up here.';
  $('#prog').innerHTML=rows.slice(0,8).map(r=>{const p=Math.round(r.c/(r.c+r.w)*100);return `<div class="trow"><a href="#practice" data-topic="${esc(r.t.id)}">${esc(TN[r.t.id]||r.t.name)}</a><div class="bar"><i style="width:${p}%;background:${p>=70?'var(--green)':p>=50?'var(--amber)':'var(--red)'}"></i></div><span class="n">${p}%</span></div>`}).join('');
  const g=$('#prog-sum-g');if(g)g.innerHTML=esc($('#prog-sum').textContent)+$('#prog').innerHTML;
+ renderFocus();
 }
 $('#prog-sum-g').addEventListener('click',e=>{const a=e.target.closest('[data-topic]');if(a){fillTopicSel();$('#p-topic').value=a.dataset.topic;updCount()}});
+['#focus','#focus-g'].forEach(sel=>{const el=$(sel);if(el)el.addEventListener('click',e=>{const a=e.target.closest('[data-topic]');if(a){fillTopicSel();$('#p-topic').value=a.dataset.topic;updCount()}})});
 $('#prog').addEventListener('click',e=>{const a=e.target.closest('[data-topic]');if(a){fillTopicSel();$('#p-topic').value=a.dataset.topic;updCount()}});
 
 // ───────── videos ─────────
@@ -185,7 +187,56 @@ function upTopics(){const s=new Set();Object.values(S.d.uploads).forEach(u=>(u.q
 function fillTopicSel(){const sel=$('#p-topic'),cur=sel.value;sel.innerHTML=`<option value="all">All topics</option>`+(GEN?(upTopics().length?`<optgroup label="Topics in my uploads">`+upTopics().map(t=>`<option value="${esc(t)}">${esc(TN[t]||t)}</option>`).join('')+'</optgroup>':''):`<optgroup label="Exam topics">`+TOPICS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')+'</optgroup>')+(Object.keys(S.d.topics).length?`<optgroup label="My topics">`+Object.entries(S.d.topics).map(([i,t])=>`<option value="my:${i}">${esc(t.name)}</option>`).join('')+'</optgroup>':'');if([...sel.options].some(o=>o.value===cur))sel.value=cur}
 fillTopicSel();
 let QMAP=null,QMAPn=-1;
-function qMap(){const n=BANK.length+Object.values(S.d.uploads).reduce((a,u)=>a+(u.qs||[]).length,0)+Object.keys(S.d.uploads).join().length;if(!QMAP||QMAPn!==n){QMAP=Object.fromEntries(allQs().map(q=>[q.id,q]));QMAPn=n}return QMAP}
+// ───────── what to focus on (from % correct) ─────────
+const TIPS={
+ t102:'Learn the AIA prior art categories in 102(a)(1) and (a)(2) and the one-year grace period exceptions in 102(b) (MPEP 2152 to 2154). For older applications, know pre-AIA 102(a) to (g).',
+ t103:'Work through the Graham factors and the KSR rationales (MPEP 2141 to 2143), and how to answer an obviousness rejection with evidence such as unexpected results (MPEP 716, 2145).',
+ t112:'Keep written description, enablement and definiteness apart (MPEP 2161 to 2174). Drill means-plus-function claims (2181) and dependent claim rules (608.01(n)).',
+ filing:'Know what gets a filing date (MPEP 601.01(a)), what can be filed later with a surcharge, and the fee discounts: 60% for small entity, 80% for micro entity (MPEP 509).',
+ spec:'Learn the parts of the specification and their order (MPEP 608.01), the drawing rules (608.02), and that an amendment cannot add new matter (2163.06).',
+ priority:'Drill the deadlines: 12 months for foreign priority (6 for designs), 30 months for PCT national stage, and how to claim benefit under 37 CFR 1.55 and 1.78 (MPEP 211, 213, 1893).',
+ oa:'Know the 3-month shortened period and extensions up to 6 months (MPEP 710, 711), when a final rejection is proper (706.07), and what you can file after final, including an RCE (706.07(h), 714.12).',
+ restrict:'Know when a restriction is proper (MPEP 803), how election works (818), and the difference between statutory and nonstatutory double patenting and terminal disclaimers (804).',
+ ids:'Learn the IDS time windows and what each needs under 37 CFR 1.97 (MPEP 609), and who owes the duty of candor under 37 CFR 1.56 (MPEP 2001).',
+ appeals:'Learn the appeal steps and deadlines in 37 CFR 41.31 to 41.41 (MPEP 1204 to 1207) and which issues go by petition instead of appeal (MPEP 1002.02, 1201).',
+ issue:'Know the 3-month issue fee period that cannot be extended (MPEP 1306), the maintenance fee windows at 3.5, 7.5 and 11.5 years with a 6-month grace period (2504 to 2506), and patent term adjustment basics (2730).',
+ reissue:'Know the 2-year limit for broadening reissues, the error requirement and the recapture rule (MPEP 1412), and when a certificate of correction is enough instead (1480 to 1485).',
+ reexam:'Know who can ask for ex parte reexamination, the substantial new question test (MPEP 2242), and the steps that follow (2245 to 2251). Interferences only matter for pre-AIA applications.',
+ ethics:'Read the main 37 CFR Part 11 rules: conflicts of interest (11.107), confidentiality (11.106), client funds (11.115) and signatures (11.18).'};
+function topicTip(id){return TIPS[id]||'Re-read the plain explanation on each question you missed in this topic, then practise it again with "Only ones I missed" ticked.'}
+function lvl(p){return p<60?{k:'red',t:'Focus here'}:p<75?{k:'amber',t:'Keep practising'}:{k:'green',t:'Strong'}}
+function focusData(){const st=S.d.stats,AM=qMap(),by={},law={pre:{c:0,w:0},cur:{c:0,w:0}};let ok=0,tot=0,tt=0,tn=0,missed=0;
+ for(const [qid,s] of Object.entries(st)){const q=AM[qid];if(!q||q.law==='old'||(GEN!==q.exam.startsWith('u:')))continue;const t=q.t||'other';
+  by[t]=by[t]||{c:0,w:0};by[t].c+=s.c;by[t].w+=s.w;ok+=s.c;tot+=s.c+s.w;if(s.tn){tt+=s.tt;tn+=s.tn}if(s.w>0)missed++;
+  if(!GEN){const L=q.law==='pre'?law.pre:law.cur;L.c+=s.c;L.w+=s.w}}
+ const tl=GEN?Object.keys(by).map(k=>({id:k,name:k})):TOPICS;
+ const rows=tl.map(t=>{const b=by[t.id]||{c:0,w:0},n=b.c+b.w;return {id:t.id,name:TN[t.id]||t.name,n,p:n?Math.round(b.c/n*100):null}});
+ return {rows,ok,tot,pct:tot?Math.round(ok/tot*100):0,avg:tn?tt/tn/1000:0,tn,law,missed}}
+function focusTips(f){const tips=[];
+ if(f.tot<20)tips.push(`Answer at least 20 questions (you have ${f.tot}) so the advice below rests on enough answers. A mixed set of 20 from "All topics" is a good start.`);
+ if(f.tot){if(f.pct<70){const gap=Math.ceil((0.7*f.tot-f.ok)/0.3);tips.push(`You are at ${f.pct}% and the pass mark is 70%. Spend most of your time on the "Focus here" topics: watch the topic video, then practise that topic in Study mode and read the plain explanation on every miss.`+(gap>0&&f.tot>=20?` About ${gap} more right answers in a row would put you at 70%.`:''))}
+  else tips.push(`You are at ${f.pct}%, above the 70% pass mark. Keep it there under exam conditions: take Timed sessions and the four final exams.`)}
+ if(f.missed)tips.push(`You have missed ${f.missed} question${f.missed>1?'s':''} at least once. Tick "Only ones I missed" on Practice and redo them until they stick.`);
+ if(f.tn>=5&&f.avg>TARGET)tips.push(`Your average is ${fmtT(f.avg)} a question, slower than the 3:36 exam pace. Read the last sentence of the question first, cross out choices you can rule out, and mark hard questions to come back to.`);
+ else if(f.tn<5&&f.tot>=10)tips.push('Turn on "Time each question" so you can see whether your pace is ready for the real exam (about 3:36 a question).');
+ if(!GEN){const P_=f.law.pre,C=f.law.cur,pn=P_.c+P_.w,cn=C.c+C.w;
+  if(pn>=5&&cn>=5){const pp=Math.round(P_.c/pn*100),cp=Math.round(C.c/cn*100);
+   if(pp+15<cp)tips.push(`You get ${pp}% of the pre-AIA questions right, against ${cp}% on current law. Review the pre-AIA §102 categories and the March 16, 2013 dividing line (MPEP 2159).`);
+   else if(cp+10<pp)tips.push(`You do better on pre-AIA questions (${pp}%) than on current law (${cp}%). Read the "Updated for current law" notes after each answer, since the real exam tests today's rules.`)}}
+ const un=f.rows.filter(r=>!r.n);if(!GEN&&un.length&&f.tot)tips.push(`Not tried yet: ${un.slice(0,4).map(r=>r.name).join('; ')}${un.length>4?` and ${un.length-4} more`:''}. Do 10 questions in each so nothing on the exam is new.`);
+ return tips}
+function renderFocus(){const el=$(GEN?'#focus-g':'#focus');if(!el)return;const f=focusData();
+ const rs=f.rows.filter(r=>r.n>=3).sort((a,b)=>a.p-b.p);
+ let h='';
+ if(!rs.length)h+='<p class="small muted">Answer at least 3 questions in a topic and it shows up here with a rating and a tip.</p>';
+ else h+='<div class="focus-list">'+rs.map(r=>{const L=lvl(r.p);return `<div class="frow"><div class="frow-h"><a href="#practice" data-topic="${esc(r.id)}">${esc(r.name)}</a><span class="pill ${L.k}">${L.t}</span><span class="fn">${r.p}% of ${r.n}</span></div>${L.k!=='green'?`<div class="small">${esc(topicTip(r.id))}</div>`:''}</div>`}).join('')+'</div>';
+ const tips=focusTips(f);if(tips.length)h+=`<h4 style="margin:14px 0 6px">How to raise your score</h4><ul class="tips">${tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
+ el.innerHTML=h}
+function examFocus(rows){const by={};rows.forEach(x=>{if(!x.has)return;const t=x.q.t||'other';by[t]=by[t]||{c:0,n:0};by[t].n++;if(x.r)by[t].c++});
+ const rs=Object.entries(by).map(([id,b])=>({id,name:TN[id]||id,n:b.n,p:Math.round(b.c/b.n*100)})).filter(r=>r.p<75).sort((a,b)=>a.p-b.p||b.n-a.n).slice(0,3);
+ if(!rs.length)return '<p class="small">No weak topics in this set: every topic was at 75% or better. Move on to a timed final exam.</p>';
+ return '<div class="focus-list">'+rs.map(r=>`<div class="frow"><div class="frow-h"><b>${esc(r.name)}</b><span class="pill ${lvl(r.p).k}">${r.p}% (${Math.round(r.p*r.n/100)} of ${r.n})</span></div><div class="small">${esc(topicTip(r.id))}</div></div>`).join('')+'</div>'}
+function qMap(){const n=BANK.length+Object.values(S.d.uploads).reduce((a,u)=>a+(u.qs||[]).length,0)+Object.keys(S.d.uploads).join().length;if(!QMAP||QMAPn!==n){QMAP=Object.fromEntries(RETIRED.concat(allQs()).map(q=>[q.id,q]));BANK.concat(RETIRED).forEach(q=>(q.dups||[]).forEach(d=>{if(!QMAP[d])QMAP[d]=q}));QMAPn=n}return QMAP}
 function allQs(){const up=[];for(const [i,u] of Object.entries(S.d.uploads))(u.qs||[]).forEach(q=>up.push({...q,id:`u:${i}:${q.n}`,exam:'u:'+i}));return BANK.concat(up)}
 function getPool(){const t=$('#p-topic').value,src=$('#p-src').value,mi=$('#p-missed').checked,fl=$('#p-flag').checked;
  const my=t.startsWith('my:')?new Set((S.d.topics[t.slice(3)]||{}).qids||[]):null;
@@ -217,25 +268,34 @@ function tick(){if(!P||P.done){clearInterval(timerI);return}
  if(P.mode==='exam'&&P.limit-clockMs()/1000<=0)finishExam()}
 function timerBar(q){if(!P.timed)return '';const sec=qMs(q.id)/1000;
  return `<div class="qtimer ${sec>TARGET?'over':''}"><span>This question <b id="q-clock">${fmtT(sec)}</b> <span class="muted">· aim for ${fmtT(TARGET)} or less</span></span><button class="btn btn-sm ${P.paused?'btn-green':'btn-ghost'}" id="q-pause">${P.paused?'Resume timer':'Pause timer'}</button>${P.paused?'<span class="small" style="color:var(--amber);font-weight:600">Paused. Take your time to think.</span>':''}</div>`}
+const LAWN={pre:'Pre-AIA rule. Still tested for applications filed before March 16, 2013.',upd:"Today's law",old:'Retired rule. Not tested any more.'};
+function lawPill(q){return q.law==='pre'?'<span class="pill amber lawp" title="Tests the pre-AIA rule, which still applies to older applications">Pre-AIA</span>':q.law==='upd'?'<span class="pill lawp" title="The question was updated for current law">Updated for current law</span>':q.law==='old'?'<span class="pill red lawp">Retired rule</span>':''}
+function explain(q){let h='';
+ if(q.e)h+=`<div class="ex-sec"><div class="ex-h">In plain words</div>${esc(q.e)}</div>`;
+ if(q.nw)h+=`<div class="ex-sec ex-law ${q.law||''}"><div class="ex-h">${esc(LAWN[q.law]||"Today's law")}</div>${esc(q.nw)}</div>`;
+ if(q.m)h+=`<div class="ex-mpep"><b>Where in the MPEP:</b> ${esc(q.m)} <a href="https://www.uspto.gov/web/offices/pac/mpep/index.html" target="_blank" rel="noopener">Open the MPEP</a></div>`;
+ if(q.x)h+=q.e?`<details class="ex-off"><summary>Official USPTO model answer</summary><div>${esc(q.x)}</div></details>`:`<div class="ex-sec">${esc(q.x)}</div>`;
+ if(q.a0)h+=`<div class="small muted" style="margin-top:6px">The USPTO accepted (${esc(q.a0)}) and (${esc(q.a)}) on the original exam. Under today's rules (${esc(q.a)}) is the best answer.</div>`;
+ return h||'<div class="ex-sec">No model answer was provided for this question.</div>'}
 function renderQ(){
  const q=P.qs[P.i];if(P.cq!==q.id&&!(P.mode==='study'&&P.ans[q.id]!==undefined))clockGo(q.id);else if(P.cq!==q.id){clockStop();P.cq=q.id}
  const a=P.ans[q.id],study=P.mode==='study',hasC=q.c&&Object.keys(q.c).length>1,show=study&&a!==undefined;
- const right=x=>q.a==='*'||x===q.a;
+ const right=x=>q.a==='*'||x===q.a;P.xo=P.xo||{};P.hl=P.hl||{};const xo=P.xo[q.id]||{},hl=P.hl[q.id]||{};
  let ch='';
- if(hasC)ch=Object.entries(q.c).map(([k,v])=>{let cls='';if(show){if(right(k)&&(k===a||q.a!=='*'))cls='ok';if(k===a&&!right(k))cls='bad'}else if(k===a)cls='sel';return `<button class="choice ${cls}" data-k="${k}" ${show?'disabled':''}><b>${k}</b><span>${esc(v)}</span></button>`}).join('');
+ if(hasC)ch=Object.entries(q.c).map(([k,v])=>{let cls='';if(show){if(right(k)&&(k===a||q.a!=='*'))cls='ok';if(k===a&&!right(k))cls='bad'}else if(k===a)cls='sel';const x=!show&&xo[k];return `<div class="chrow"><button class="choice ${cls} ${x?'xo':''}" data-k="${k}" ${show?'disabled':''}><b>${k}</b><span>${esc(v)}</span></button>${show?'':`<button class="xbtn" data-xo="${k}" title="${x?'Bring this choice back':'Cross out this choice'}" aria-label="${x?'Undo cross out of':'Cross out'} choice ${k}">${x?'↺':'✕'}</button>`}</div>`}).join('');
  else ch=show?'':`<button class="btn btn-ghost" id="q-reveal">Reveal answer</button>`;
  let ex='';
  if(show){const ok=hasC?right(a):a==='self-ok';
-  ex=`<div class="expl ${ok?'':'bad'}"><b>${hasC?(ok?'Correct.':'Not quite.')+(q.a==='*'?' The USPTO accepted every answer for this question.':q.a?` The answer is (${q.a}).`:''):'Answer'}</b><br>${esc(q.x||'No model answer was provided for this question.')}${P.timed&&P.qt[q.id]?`<div class="small" style="margin-top:8px"><b>Your time:</b> ${fmtT(P.qt[q.id]/1000)} ${P.qt[q.id]/1000>TARGET?'(over the 3:36 exam pace)':'(within the exam pace)'}</div>`:''}</div>`;
+  ex=`<div class="expl ${ok?'':'bad'}"><b>${hasC?(ok?'Correct.':'Not quite.')+(q.a==='*'?' The USPTO accepted every answer for this question.':q.a?` The answer is (${q.a}).`:''):'Answer'}</b>${explain(q)}${P.timed&&P.qt[q.id]?`<div class="small" style="margin-top:8px"><b>Your time:</b> ${fmtT(P.qt[q.id]/1000)} ${P.qt[q.id]/1000>TARGET?'(over the 3:36 exam pace)':'(within the exam pace)'}</div>`:''}</div>`;
   if(!hasC&&a==='reveal')ex+=`<div class="row" style="margin-top:10px"><button class="btn btn-green btn-sm" data-self="ok">I got it right</button><button class="btn btn-red btn-sm" data-self="bad">I got it wrong</button></div>`;}
  const flagged=!!S.d.review['q_'+q.id];
  const top=P.mode==='exam'?`<div class="row" style="justify-content:space-between;margin-top:16px"><span class="pill amber">${P.final?'Final exam '+P.final:'Timed session'} · ${Object.keys(P.ans).length} of ${P.qs.length} answered</span><span><span class="small muted">Time left </span><span class="timer" id="p-timer">${fmtT(P.limit-clockMs()/1000)}</span></span><button class="btn btn-red btn-sm" id="q-finish">Finish and score</button></div><div class="palette">${P.qs.map((x,i)=>`<button data-i="${i}" class="${P.ans[x.id]!==undefined?'done':''} ${i===P.i?'cur':''} ${P.fl[x.id]?'flag':''}" aria-label="Question ${i+1}">${i+1}</button>`).join('')}</div>`:'';
  const nAns=Object.keys(P.ans).length,pc=Math.round(nAns/P.qs.length*100);
  $('#p-area').innerHTML=top+`<div class="q-card">
   <div class="qprog" title="${nAns} of ${P.qs.length} answered"><div class="bar"><i style="width:${pc}%"></i></div><span class="small muted">${nAns} of ${P.qs.length} answered (${pc}%)</span></div>
-  <div class="q-top"><span class="q-topic">${esc(TN[q.t]||q.t||'Uploaded question')}</span><span>${P.final?'':esc(qLabel(q))}</span><span style="margin-left:auto">${P.i+1} of ${P.qs.length}</span></div>
-  ${q.f?`<div class="facts-box"><b>Facts for this question</b><br>${esc(q.f)}</div>`:''}
-  ${timerBar(q)}<div class="q-text">${esc(q.q)}</div>${ch}${ex}
+  <div class="q-top"><span class="q-topic">${esc(TN[q.t]||q.t||'Uploaded question')}</span><span>${P.final?'':esc(qLabel(q))}</span>${lawPill(q)}<span style="margin-left:auto">${P.i+1} of ${P.qs.length}</span></div>
+  ${q.f?`<div class="facts-box"><b>Facts for this question</b><br><span data-hl="f">${hlText(q.f,hl.f)}</span></div>`:''}
+  ${timerBar(q)}<div class="q-text" data-hl="q">${hlText(q.q,hl.q)}</div>${hasC&&!show?`<div class="qtools small muted">Select words in the question to highlight them. Press ✕ to cross out a choice you have ruled out.${(hl.q||[]).length||(hl.f||[]).length||Object.values(xo).some(Boolean)?' <button class="btn btn-ghost btn-sm" id="q-clr">Clear marks</button>':''}</div>`:''}${ch}${ex}
   <div class="q-actions">
    <button class="btn btn-ghost btn-sm" id="q-prev" ${P.i?'':'disabled'}>Previous</button>
    <button class="btn btn-blue btn-sm" id="q-next">${P.i<P.qs.length-1?'Next question':(P.mode==='exam'?'Finish and score':'Done')}</button>
@@ -246,8 +306,24 @@ function renderQ(){
    ${q.t&&TN[q.t]&&study?`<button class="btn btn-ghost btn-sm" id="q-vid">Watch the ${esc(TN[q.t].split(' (')[0].toLowerCase())} video</button>`:''}
   </div><div id="q-tpick"></div></div>`;
  updAskCtx();saveSess();}
+// highlighting and crossing out
+function hlText(t,rs){if(!rs||!rs.length)return esc(t);const m=[...rs].sort((a,b)=>a[0]-b[0]);let out='',p=0;for(const [a,b] of m){if(b<=p)continue;const s0=Math.max(a,p);out+=esc(t.slice(p,s0))+`<mark class="hl" data-r="${s0}">${esc(t.slice(s0,b))}</mark>`;p=b}return out+esc(t.slice(p))}
+function offIn(el,node,off){let n=0;const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let c;while((c=w.nextNode())){if(c===node)return n+off;n+=c.length}return n}
+function addHl(kind,a,b){const q=P.qs[P.i];const h=P.hl[q.id]=P.hl[q.id]||{};let rs=(h[kind]||[]).concat([[a,b]]).sort((x,y)=>x[0]-y[0]);const m=[];for(const r of rs){const l=m[m.length-1];if(l&&r[0]<=l[1])l[1]=Math.max(l[1],r[1]);else m.push([...r])}h[kind]=m}
+function hlPop(){const pop=$('#hlpop');const sel=getSelection();if(!P||!sel||sel.isCollapsed||!sel.rangeCount){pop.hidden=true;return}
+ const r=sel.getRangeAt(0);const el=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer.closest('[data-hl]'):r.commonAncestorContainer.parentElement.closest('[data-hl]');
+ if(!el||!$('#p-area').contains(el)){pop.hidden=true;return}
+ let a=offIn(el,r.startContainer,r.startOffset),b=offIn(el,r.endContainer,r.endOffset);const T=el.textContent;while(a>0&&/\w/.test(T[a-1]))a--;while(b<T.length&&/\w/.test(T[b]))b++;if(b-a<1){pop.hidden=true;return}
+ const rc=r.getBoundingClientRect();pop.style.left=Math.max(8,Math.min(innerWidth-130,rc.left+rc.width/2-55))+'px';pop.style.top=Math.max(8,rc.top-44)+'px';pop.hidden=false;pop._hl={kind:el.dataset.hl,a,b}}
+document.addEventListener('selectionchange',()=>{clearTimeout(hlPop.t);hlPop.t=setTimeout(hlPop,120)});
+$('#hlpop').addEventListener('mousedown',e=>e.preventDefault());
+$('#hlpop').onclick=()=>{const h=$('#hlpop')._hl;if(!h||!P)return;addHl(h.kind,h.a,h.b);getSelection().removeAllRanges();$('#hlpop').hidden=true;renderQ()};
+addEventListener('scroll',()=>{if(!$('#hlpop').hidden)hlPop()},{passive:true});
 $('#p-area').addEventListener('click',e=>{
  if(!P)return;const q=P.qs[P.i],t=e.target;
+ const xb=t.closest('[data-xo]');if(xb){const k=xb.dataset.xo;const o=P.xo[q.id]=P.xo[q.id]||{};o[k]=!o[k];if(o[k]&&P.ans[q.id]===k&&P.mode==='exam')delete P.ans[q.id];renderQ();return}
+ const mk=t.closest('mark.hl');if(mk&&getSelection().isCollapsed){const el=mk.closest('[data-hl]'),h=P.hl[q.id]||{},a=+mk.dataset.r;h[el.dataset.hl]=(h[el.dataset.hl]||[]).filter(r=>!(a>=r[0]&&a<r[1]));renderQ();return}
+ if(t.id==='q-clr'){delete P.hl[q.id];delete P.xo[q.id];renderQ();return}
  const c=t.closest('.choice');if(c&&!c.disabled){const k=c.dataset.k;
    if(P.mode==='study'){clockStop();P.ans[q.id]=k;if(q.a)S.stat(q.id,q.a==='*'||k===q.a,k,P.timed?P.qt[q.id]:0)}else P.ans[q.id]=k;renderQ();return}
  const pi=t.closest('.palette button');if(pi){P.i=+pi.dataset.i;renderQ();return}
@@ -271,6 +347,7 @@ function finishExam(){if(!P||P.done)return;clockStop();P.done=true;clearInterval
  const pct=scored?Math.round(ok/scored*100):0,used=Math.round(P.acc/1000);const slow=rows.filter(x=>(P.qt[x.q.id]||0)/1000>TARGET).length;
  if(P.final){const f=S.d.finals[P.final]||{h:[]};const h=[...(f.h||[]),{s:ok,n:scored,t:used,at:Date.now()}].slice(-20);S.put('finals',String(P.final),{best:Math.max(f.best||0,ok),n:scored,h});renderFinals()}
  $('#p-area').innerHTML=`<div class="card" style="margin-top:16px"><h3>Score: ${ok} of ${scored} (${pct}%)</h3><p class="${pct>=70?'':'muted'}">${pct>=70?'That is a passing score on the real exam scale.':'The passing mark is 70%. Review the misses below, then try again.'} Time used: ${fmtT(used)} of ${fmtT(P.limit)}, an average of ${fmtT(used/Math.max(1,Object.values(P.qt).filter(x=>x>0).length))} for each question you opened. ${slow?`${slow} question${slow>1?'s':''} took longer than the 3:36 exam pace.`:'Every question was within the 3:36 exam pace.'}</p></div>
+ <div class="card" style="margin-top:12px"><h3>What to focus on next</h3>${examFocus(rows)}<p class="small muted" style="margin-top:8px">Your full breakdown, with tips for every topic, is under "What to focus on" on Start here.</p></div>
  <div class="tbl" style="margin-top:12px"><table><thead><tr><th>#</th><th>Question</th><th>You</th><th>Answer</th><th>Time</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td>${x.i+1}</td><td>${esc(x.q.q.slice(0,140))}${x.q.q.length>140?'…':''}</td><td>${x.a?esc(x.a):'none'}</td><td>${x.has?`<span class="pill ${x.r?'green':'red'}">${esc(x.q.a==='*'?'any':x.q.a)}</span>`:'n/a'}</td><td style="white-space:nowrap;${(P.qt[x.q.id]||0)/1000>TARGET?'color:var(--red);font-weight:600':''}">${P.qt[x.q.id]?fmtT(P.qt[x.q.id]/1000):'–'}</td><td><button class="btn btn-ghost btn-sm" data-rev="${x.i}">Review</button></td></tr>`).join('')}</tbody></table></div>`;}
 $('#p-area').addEventListener('click',e=>{const b=e.target.closest('[data-rev]');if(b&&P&&P.done){P.mode='study';P.timed=true;P.i=+b.dataset.rev;renderQ()}});
 
@@ -597,12 +674,12 @@ function estimate(){const st=S.d.stats;let tt=0,tn=0;Object.values(st).forEach(x
 
 // where you left off
 function saveSess(){if(!P||P.done)return;const g=PG();
- g.sess={ids:P.qs.map(q=>q.id),i:P.i,mode:P.mode,final:P.final,ans:P.ans,fl:P.fl,qt:Object.fromEntries(P.qs.map(q=>[q.id,Math.round(qMs(q.id))]).filter(x=>x[1]>0)),acc:Math.round(clockMs()),timed:P.timed,limit:P.limit,gen:GEN,at:Date.now()};savePG()}
+ g.sess={ids:P.qs.map(q=>q.id),i:P.i,mode:P.mode,final:P.final,ans:P.ans,fl:P.fl,hl:P.hl||{},xo:P.xo||{},qt:Object.fromEntries(P.qs.map(q=>[q.id,Math.round(qMs(q.id))]).filter(x=>x[1]>0)),acc:Math.round(clockMs()),timed:P.timed,limit:P.limit,gen:GEN,at:Date.now()};savePG()}
 function clearSess(){const g=PG();if(g.sess){delete g.sess;savePG()}}
 function sessLabel(s){return s.final?`Final exam ${s.final}`:(s.mode==='exam'?'Timed session':'Study set')}
 function resumeSess(){const s=PG().sess;if(!s)return;const AM=qMap();const qs=s.ids.map(i=>AM[i]).filter(Boolean);if(!qs.length){clearSess();renderResume();notify('That set is no longer available.','warn');return}
  if(!!s.gen!==GEN){PG().mode=s.gen?'gen':'pb';applyMode(true)}
- clearInterval(timerI);P={qs,i:Math.min(s.i,qs.length-1),mode:s.mode,final:s.final||0,ans:s.ans||{},fl:s.fl||{},qt:s.qt||{},acc:s.acc||0,run:0,cq:null,paused:false,limit:s.limit||qs.length*TARGET,done:false,timed:s.timed,locked:{}};
+ clearInterval(timerI);P={qs,i:Math.min(s.i,qs.length-1),mode:s.mode,final:s.final||0,ans:s.ans||{},fl:s.fl||{},hl:s.hl||{},xo:s.xo||{},qt:s.qt||{},acc:s.acc||0,run:0,cq:null,paused:false,limit:s.limit||qs.length*TARGET,done:false,timed:s.timed,locked:{}};
  timerI=setInterval(tick,1000);go('practice');renderQ();setTimeout(()=>$('#p-area').scrollIntoView({behavior:'smooth'}),60)}
 function renderResume(){const g=PG(),items=[];
  if(g.sess&&!!g.sess.gen===GEN&&!(P&&!P.done)){const s=g.sess;const n=Object.keys(s.ans||{}).length;items.push(`<div class="resitem"><div><b>${esc(sessLabel(s))}</b><div class="small muted">Question ${s.i+1} of ${s.ids.length} · ${n} answered${s.mode==='exam'?` · ${fmtT(s.limit-s.acc/1000)} left on the clock`:''} · ${fmtD(s.at)}</div><div class="bar"><i style="width:${Math.round(n/s.ids.length*100)}%"></i></div></div><div class="row"><button class="btn btn-blue btn-sm" data-res="sess">Continue</button><button class="btn btn-ghost btn-sm" data-res="drop">Discard</button></div></div>`)}
@@ -646,7 +723,7 @@ $('#an-test').onclick=async()=>{const t=$('#an-topic').value.trim();if(!t){notif
 // ───────── flashcards ─────────
 const FC={deck:null,i:0,flip:false,list:null,view:'study',shuf:false,learn:false,edit:false};
 function frontQ(q){return (q.f?'Facts: '+q.f+'\n\n':'')+q.q+(q.c&&Object.keys(q.c).length>1?'\n\n'+Object.entries(q.c).map(([k,v])=>`(${k}) ${v}`).join('\n'):'')}
-function backQ(q){const a=q.a==='*'?'The USPTO accepted every answer for this question.':q.a?`Answer: (${q.a})${q.c&&q.c[q.a]?' '+q.c[q.a]:''}`:'';return [a,q.x].filter(Boolean).join('\n\n')||'No answer was given for this question.'}
+function backQ(q){const a=q.a==='*'?'The USPTO accepted every answer for this question.':q.a?`Answer: (${q.a})${q.c&&q.c[q.a]?' '+q.c[q.a]:''}`:'';return [a,q.e||q.x,q.nw?(q.law==='pre'?'Pre-AIA: ':'Today: ')+q.nw:'',q.m?'MPEP: '+q.m:''].filter(Boolean).join('\n\n')||'No answer was given for this question.'}
 function deckList(){const out=[];
  if(!GEN)PATTERNS.forEach(p=>out.push({id:'em:'+p.id,name:p.title,group:'Exam patterns (emphasis)',cards:()=>p.items.map((it,i)=>({k:`e:${p.id}:${i}`,f:it.f,b:it.b}))}));
  if(!GEN&&BANK.length)TOPICS.forEach(t=>{out.push({id:'pb:'+t.id,name:t.name,group:'Patent bar topics',cards:()=>BANK.filter(q=>q.t===t.id&&q.a).map(q=>({k:'b:'+q.id,f:frontQ(q),b:backQ(q)}))})});
@@ -768,6 +845,6 @@ function loadPatterns(){fetch('data/patterns.json').then(r=>{if(!r.ok)throw 0;re
 applyMode(true);renderPlaylist();fillSources();refreshCounts();route();
 {const lv=PG().vid;if(lv&&VIDEOS.some(v=>v.id===lv.id))playVideo(lv.id,lv.topic,false,false,lv.t);else playVideo(VIDEOS[0].id,TOPICS[0].id,false)}
 const loadScript=src=>new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
-fetch('data/bank.json').then(r=>r.json()).catch(()=>loadScript('data/bank.js').then(()=>window.PB_BANK)).then(b=>{BANK=b;BYID=Object.fromEntries(b.map(q=>[q.id,q]));$('#hbadge').textContent=b.length+' questions loaded';fetch('data/finals.json').then(r=>r.json()).catch(()=>loadScript('data/finals.js').then(()=>window.PB_FINALS)).then(f=>{FINALS=f||[];renderFinals()}).catch(()=>{});$('#s-q').textContent=b.length;updCount();rerenderData()}).catch(()=>{$('#hbadge').textContent='Questions could not load'});
+fetch('data/bank.json').then(r=>r.json()).catch(()=>loadScript('data/bank.js').then(()=>window.PB_BANK)).then(all=>{RETIRED=all.filter(q=>q.law==='old');const b=all.filter(q=>q.law!=='old');BANK=b;BYID=Object.fromEntries(all.map(q=>[q.id,q]));all.forEach(q=>(q.dups||[]).forEach(d=>{if(!BYID[d])BYID[d]=q}));QMAP=null;$('#hbadge').textContent=b.length+' questions loaded';fetch('data/finals.json').then(r=>r.json()).catch(()=>loadScript('data/finals.js').then(()=>window.PB_FINALS)).then(f=>{FINALS=f||[];renderFinals()}).catch(()=>{});$('#s-q').textContent=b.length;updCount();rerenderData()}).catch(()=>{$('#hbadge').textContent='Questions could not load'});
 loadPatterns();initSync();
 }
