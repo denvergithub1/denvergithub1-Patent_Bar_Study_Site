@@ -631,7 +631,7 @@ $('#v-all').onclick=()=>{if($('#v-shuf').checked){const r=VIDEOS[Math.floor(Math
 
 // ───────── progress, resume and study mode ─────────
 function applyMode(quiet){const was=GEN;GEN=PG().mode==='gen';document.body.classList.toggle('gen',GEN);
- $('#h-title').textContent=GEN?'My Study Center':'Patent Bar Study Center';document.title=GEN?'My Study Center':'Patent Bar Study Center';
+ $('#h-title').textContent=GEN?'My exams':'Patent Bar Prep';document.title=GEN?'Claim to Pass: My exams':'Claim to Pass: Patent Bar Prep';
  $('#m-pb').setAttribute('aria-pressed',!GEN);$('#m-gen').setAttribute('aria-pressed',GEN);
  const nu=Object.values(S.d.uploads).reduce((a,u)=>a+(u.qs||[]).length,0);
  if(GEN)$('#hbadge').textContent=nu?nu+' of your questions loaded':'Upload an exam to begin';else if(BANK.length)$('#hbadge').textContent=BANK.length+' questions loaded';
