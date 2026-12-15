@@ -30,7 +30,7 @@ const vPart=x=>x.part==='E'?'Emphasis video '+x.n:'Part '+x.part;
 let PATTERNS=[];
 const MON={'01':'January','04':'April','10':'October'};
 const EXAMS=[];['2000','2001','2002','2003'].forEach(y=>['04','10'].forEach(m=>['am','pm'].forEach(s=>EXAMS.push({id:`${y}-${m}-${s}`,label:`${MON[m]} ${y}, ${s==='am'?'morning':'afternoon'}`}))));
-const EXL=Object.fromEntries(EXAMS.map(e=>[e.id,e.label]));
+const EXL=Object.fromEntries(EXAMS.map(e=>[e.id,e.label]));EXL.pred='Predicted question';let PRED=[];
 let BANK=[],BYID={},RETIRED=[];
 
 // ───────── helpers ─────────
@@ -49,6 +49,7 @@ const S={d:{notes:{},review:{},stats:{},uploads:{},topics:{},finals:{},prog:{},d
  load(){try{const j=JSON.parse(localStorage.getItem(LK)||'null');if(j)Object.assign(this.d,j);KINDS.forEach(k=>{this.d[k]=this.d[k]||{}})}catch(e){}},
  soonT:{},pend:{},
  // for state that changes often (progress, place in a session): saved here at once, sent to the account a few seconds later
+ flush(){if(!this.synced)return;for(const k of Object.keys(this.pend)){clearTimeout(this.soonT[k]);delete this.pend[k];const [kind,id]=k.split('|');try{this.col().doc(kind[0]+'_'+id).set({kind,item:this.d[kind][id]}).catch(syncFail)}catch(e){}}},
  putSoon(kind,id,obj){this.d[kind][id]=obj;this.saveLocal();if(!this.synced)return;const k=kind+'|'+id;this.pend[k]=1;clearTimeout(this.soonT[k]);
    this.soonT[k]=setTimeout(()=>{delete this.pend[k];this.col().doc(kind[0]+'_'+id).set({kind,item:this.d[kind][id]}).catch(syncFail)},3000)},
  saveLocal(){try{localStorage.setItem(LK,JSON.stringify(this.d))}catch(e){}},
@@ -181,7 +182,7 @@ $('#v-prac').onclick=()=>{if(!curVid)return;$('#p-topic').value=curVid.topic;go(
 
 // ───────── practice ─────────
 function fillSources(){const sel=$('#p-src'),cur=sel.value;
- sel.innerHTML=(GEN?`<option value="all">All my uploaded exams</option>`:`<option value="all">All 2000 to 2003 exams</option>`+EXAMS.map(e=>`<option value="${e.id}">${e.label}</option>`).join(''))+Object.entries(S.d.uploads).map(([i,u])=>`<option value="u:${i}">My upload: ${esc(u.name)}</option>`).join('');
+ sel.innerHTML=(GEN?`<option value="all">All my uploaded exams</option>`:`<option value="all">All questions (past exams and predicted)</option><option value="past">All 2000 to 2003 exams</option><option value="pred">Predicted questions for today's exam${PRED.length?' ('+PRED.length+')':''}</option>`+EXAMS.map(e=>`<option value="${e.id}">${e.label}</option>`).join(''))+Object.entries(S.d.uploads).map(([i,u])=>`<option value="u:${i}">My upload: ${esc(u.name)}</option>`).join('');
  if([...sel.options].some(o=>o.value===cur))sel.value=cur;}
 function upTopics(){const s=new Set();Object.values(S.d.uploads).forEach(u=>(u.qs||[]).forEach(q=>{if(q.t)s.add(q.t)}));return [...s].sort()}
 function fillTopicSel(){const sel=$('#p-topic'),cur=sel.value;sel.innerHTML=`<option value="all">All topics</option>`+(GEN?(upTopics().length?`<optgroup label="Topics in my uploads">`+upTopics().map(t=>`<option value="${esc(t)}">${esc(TN[t]||t)}</option>`).join('')+'</optgroup>':''):`<optgroup label="Exam topics">`+TOPICS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')+'</optgroup>')+(Object.keys(S.d.topics).length?`<optgroup label="My topics">`+Object.entries(S.d.topics).map(([i,t])=>`<option value="my:${i}">${esc(t.name)}</option>`).join('')+'</optgroup>':'');if([...sel.options].some(o=>o.value===cur))sel.value=cur}
@@ -240,7 +241,7 @@ function qMap(){const n=BANK.length+Object.values(S.d.uploads).reduce((a,u)=>a+(
 function allQs(){const up=[];for(const [i,u] of Object.entries(S.d.uploads))(u.qs||[]).forEach(q=>up.push({...q,id:`u:${i}:${q.n}`,exam:'u:'+i}));return BANK.concat(up)}
 function getPool(){const t=$('#p-topic').value,src=$('#p-src').value,mi=$('#p-missed').checked,fl=$('#p-flag').checked;
  const my=t.startsWith('my:')?new Set((S.d.topics[t.slice(3)]||{}).qids||[]):null;
- return allQs().filter(q=>(my?true:(src==='all'?GEN===q.exam.startsWith('u:'):q.exam===src))&&(t==='all'||(my?my.has(q.id):q.t===t))&&(!mi||(S.d.stats[q.id]||{}).w>0)&&(!fl||S.d.review['q_'+q.id]))}
+ return allQs().filter(q=>(my?true:(src==='all'?GEN===q.exam.startsWith('u:'):src==='past'?!GEN&&!q.exam.startsWith('u:')&&q.exam!=='pred':q.exam===src))&&(t==='all'||(my?my.has(q.id):q.t===t))&&(!mi||(S.d.stats[q.id]||{}).w>0)&&(!fl||S.d.review['q_'+q.id]))}
 function updCount(){const n=getPool().length;$('#p-count').textContent=n+' question'+(n===1?'':'s')}
 ['#p-topic','#p-src','#p-missed','#p-flag'].forEach(s=>$(s).addEventListener('change',updCount));
 let P=null,timerI=null;
@@ -269,12 +270,12 @@ function tick(){if(!P||P.done){clearInterval(timerI);return}
 function timerBar(q){if(!P.timed)return '';const sec=qMs(q.id)/1000;
  return `<div class="qtimer ${sec>TARGET?'over':''}"><span>This question <b id="q-clock">${fmtT(sec)}</b> <span class="muted">· aim for ${fmtT(TARGET)} or less</span></span><button class="btn btn-sm ${P.paused?'btn-green':'btn-ghost'}" id="q-pause">${P.paused?'Resume timer':'Pause timer'}</button>${P.paused?'<span class="small" style="color:var(--amber);font-weight:600">Paused. Take your time to think.</span>':''}</div>`}
 const LAWN={pre:'Pre-AIA rule. Still tested for applications filed before March 16, 2013.',upd:"Today's law",old:'Retired rule. Not tested any more.'};
-function lawPill(q){return q.law==='pre'?'<span class="pill amber lawp" title="Tests the pre-AIA rule, which still applies to older applications">Pre-AIA</span>':q.law==='upd'?'<span class="pill lawp" title="The question was updated for current law">Updated for current law</span>':q.law==='old'?'<span class="pill red lawp">Retired rule</span>':''}
+function lawPill(q){return (q.pred?'<span class="pill green lawp" title="A new question written for today\'s exam, based on the exam patterns">Predicted</span>':'')+(q.law==='pre'?'<span class="pill amber lawp" title="Tests the pre-AIA rule, which still applies to older applications">Pre-AIA</span>':q.law==='upd'?'<span class="pill lawp" title="The question was updated for current law">Updated for current law</span>':q.law==='old'?'<span class="pill red lawp">Retired rule</span>':'')}
 function explain(q){let h='';
  if(q.e)h+=`<div class="ex-sec"><div class="ex-h">In plain words</div>${esc(q.e)}</div>`;
  if(q.nw)h+=`<div class="ex-sec ex-law ${q.law||''}"><div class="ex-h">${esc(LAWN[q.law]||"Today's law")}</div>${esc(q.nw)}</div>`;
  if(q.m)h+=`<div class="ex-mpep"><b>Where in the MPEP:</b> ${esc(q.m)} <a href="https://www.uspto.gov/web/offices/pac/mpep/index.html" target="_blank" rel="noopener">Open the MPEP</a></div>`;
- if(q.x)h+=q.e?`<details class="ex-off"><summary>Official USPTO model answer</summary><div>${esc(q.x)}</div></details>`:`<div class="ex-sec">${esc(q.x)}</div>`;
+ if(q.x&&!q.pred)h+=q.e?`<details class="ex-off"><summary>Official USPTO model answer</summary><div>${esc(q.x)}</div></details>`:`<div class="ex-sec">${esc(q.x)}</div>`;
  if(q.a0)h+=`<div class="small muted" style="margin-top:6px">The USPTO accepted (${esc(q.a0)}) and (${esc(q.a)}) on the original exam. Under today's rules (${esc(q.a)}) is the best answer.</div>`;
  return h||'<div class="ex-sec">No model answer was provided for this question.</div>'}
 function renderQ(){
@@ -293,7 +294,7 @@ function renderQ(){
  const nAns=Object.keys(P.ans).length,pc=Math.round(nAns/P.qs.length*100);
  $('#p-area').innerHTML=top+`<div class="q-card">
   <div class="qprog" title="${nAns} of ${P.qs.length} answered"><div class="bar"><i style="width:${pc}%"></i></div><span class="small muted">${nAns} of ${P.qs.length} answered (${pc}%)</span></div>
-  <div class="q-top"><span class="q-topic">${esc(TN[q.t]||q.t||'Uploaded question')}</span><span>${P.final?'':esc(qLabel(q))}</span>${lawPill(q)}<span style="margin-left:auto">${P.i+1} of ${P.qs.length}</span></div>
+  <div class="q-top"><span class="q-topic">${esc(TN[q.t]||q.t||'Uploaded question')}</span><span>${P.final?'':esc(qLabel(q))}</span>${lawPill(q)}<span class="small muted" id="q-saved" title="Your answers, highlights, cross-outs and time are saved as you go. If the page closes, press Continue on Start here or Practice to pick up where you left off." style="margin-left:auto;color:var(--green)"></span><span>${P.i+1} of ${P.qs.length}</span></div>
   ${q.f?`<div class="facts-box"><b>Facts for this question</b><br><span data-hl="f">${hlText(q.f,hl.f)}</span></div>`:''}
   ${timerBar(q)}<div class="q-text" data-hl="q">${hlText(q.q,hl.q)}</div>${hasC&&!show?`<div class="qtools small muted">Select words in the question to highlight them. Press ✕ to cross out a choice you have ruled out.${(hl.q||[]).length||(hl.f||[]).length||Object.values(xo).some(Boolean)?' <button class="btn btn-ghost btn-sm" id="q-clr">Clear marks</button>':''}</div>`:''}${ch}${ex}
   <div class="q-actions">
@@ -305,7 +306,7 @@ function renderQ(){
    ${P.mode==='exam'?`<button class="btn btn-ghost btn-sm" id="q-mark">${P.fl[q.id]?'Unmark':'Mark to revisit'}</button>`:''}
    ${q.t&&TN[q.t]&&study?`<button class="btn btn-ghost btn-sm" id="q-vid">Watch the ${esc(TN[q.t].split(' (')[0].toLowerCase())} video</button>`:''}
   </div><div id="q-tpick"></div></div>`;
- updAskCtx();saveSess();}
+ updAskCtx();saveSess();const sv=$('#q-saved');if(sv)sv.textContent='✓ Saved';}
 // highlighting and crossing out
 function hlText(t,rs){if(!rs||!rs.length)return esc(t);const m=[...rs].sort((a,b)=>a[0]-b[0]);let out='',p=0;for(const [a,b] of m){if(b<=p)continue;const s0=Math.max(a,p);out+=esc(t.slice(p,s0))+`<mark class="hl" data-r="${s0}">${esc(t.slice(s0,b))}</mark>`;p=b}return out+esc(t.slice(p))}
 function offIn(el,node,off){let n=0;const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let c;while((c=w.nextNode())){if(c===node)return n+off;n+=c.length}return n}
@@ -692,7 +693,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-res]');if(
  if(k==='drop'){const s=g.sess;clearSess();renderResume();notify('Discarded.','',()=>{g.sess=s;savePG();renderResume()})}
  if(k==='vid'){go('videos');playVideo(g.vid.id,g.vid.topic,true,false,g.vid.t)}
  if(k==='fc'){FC.deck=g.fc.deck;FC.i=g.fc.i||0;FC.list=null;FC.view='study';go('flash')}});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){saveSess();vidSave(true)}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){saveSess();vidSave(true);S.flush()}});
+addEventListener('pagehide',()=>{saveSess();vidSave(true);S.flush()});
+setInterval(()=>{if(P&&!P.done&&document.visibilityState==='visible'){saveSess();const el=$('#q-saved');if(el)el.textContent='✓ Saved '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}},10000);
+function offerResume(){const s=PG().sess;if(!s||!!s.gen!==GEN||curView==='start'||curView==='practice')return;const n=Object.keys(s.ans||{}).length;
+ const el=document.createElement('div');el.className='n';el.textContent=`You have an unfinished ${sessLabel(s).toLowerCase()} (${n} of ${s.ids.length} answered). `;const b=document.createElement('button');b.textContent='Continue';b.onclick=()=>{el.remove();go('practice');setTimeout(resumeSess,50)};el.appendChild(b);$('#notif').appendChild(el);setTimeout(()=>el.remove(),12000)}
 let vSaveT=0;
 function vidSave(force){const el=$('#vid');if(vAcc>1){logStudy(vAcc*1000);vAcc=0}if(!curVid||!el||!el.duration||(!force&&Date.now()-vSaveT<5000))return;if(el.currentTime<1&&!force)return;vSaveT=Date.now();
  const g=PG();g.vid={id:curVid.id,topic:curVid.topic,t:Math.floor(el.currentTime)};if(el.currentTime/el.duration>0.9){g.watched=g.watched||{};if(!g.watched[curVid.id]){g.watched[curVid.id]=1;renderOverall()}}savePG()}
@@ -829,15 +834,17 @@ function renderPatterns(){const el=$('#pt-list');if(!el)return;if(!PATTERNS.leng
  const s=($('#pt-q').value||'').trim().toLowerCase();const w=PG().watched||{};let shown=0;
  el.innerHTML=PATTERNS.map(p=>{const its=p.items.filter(it=>!s||(it.f+' '+it.b).toLowerCase().includes(s));if(!its.length)return '';shown+=its.length;const e=EMPH.find(x=>x.id===p.video)||{};
   return `<div class="card pt-card" id="pt-${p.id}"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><span class="pill amber">Emphasis video ${p.n}</span> <span class="small muted">${esc(TN[p.topic]||'')}</span><h3 style="margin-top:6px">${esc(p.title)}</h3></div>
-   <div class="row"><button class="btn btn-blue btn-sm" data-ptv="${p.video}" data-t="${p.topic}">${w[p.video]?'Watch again':'Watch the emphasis video'} (${fmtT(e.len||0)})</button><button class="btn btn-ghost btn-sm" data-ptf="${p.id}">Study as flashcards</button><button class="btn btn-ghost btn-sm" data-ptp="${p.topic}">Practise the topic</button></div></div>
+   <div class="row"><button class="btn btn-blue btn-sm" data-ptv="${p.video}" data-t="${p.topic}">${w[p.video]?'Watch again':'Watch the emphasis video'} (${fmtT(e.len||0)})</button><button class="btn btn-ghost btn-sm" data-ptf="${p.id}">Study as flashcards</button>${PRED.some(q=>q.pat===p.id)?`<button class="btn btn-ghost btn-sm" data-ptq="${p.id}">Practise ${PRED.filter(q=>q.pat===p.id).length} predicted questions</button>`:''}<button class="btn btn-ghost btn-sm" data-ptp="${p.topic}">Practise the topic</button></div></div>
    <div class="pt-items">${its.map(it=>`<div class="pt-it"><b>${esc(it.f)}</b><p>${esc(it.b)}${it.fix?' <span class="pill" title="This pattern was reworded to match the current MPEP">updated</span>':''}</p></div>`).join('')}</div>
    <div class="pt-rec"><b>Remember:</b> ${p.recap.map(esc).join(' · ')}</div></div>`}).join('')||'<p class="muted">No pattern matches that search.</p>';
  $('#pt-count').textContent=s?`${shown} matching pattern${shown===1?'':'s'}`:`${PATTERNS.reduce((a,p)=>a+p.items.length,0)} patterns in ${PATTERNS.length} emphasis videos`}
 $('#pt-q').addEventListener('input',renderPatterns);
-$('#pt-list').addEventListener('click',e=>{const v=e.target.closest('[data-ptv]'),f=e.target.closest('[data-ptf]'),p=e.target.closest('[data-ptp]');
+$('#pt-list').addEventListener('click',e=>{const v=e.target.closest('[data-ptv]'),f=e.target.closest('[data-ptf]'),p=e.target.closest('[data-ptp]'),pq=e.target.closest('[data-ptq]');
+ if(pq){const qs=PRED.filter(q=>q.pat===pq.dataset.ptq);go('practice');setTimeout(()=>startPractice(qs,'study'),50);return}
  if(v){go('videos');playVideo(v.dataset.ptv,v.dataset.t,true)}
  if(f){FC.deck='em:'+f.dataset.ptf;FC.i=0;FC.list=null;FC.view='study';FC.edit=false;go('flash')}
  if(p){fillTopicSel();$('#p-topic').value=p.dataset.ptp;go('practice');updCount()}});
+$('#pt-pred').onclick=()=>{fillSources();$('#p-src').value='pred';$('#p-topic').value='all';go('practice');updCount()};
 $('#pt-all').onclick=()=>{go('videos');playVideo(EMPH[0].id,EMPH[0].topic,true)};
 function loadPatterns(){fetch('data/patterns.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>loadScript('data/patterns.js').then(()=>window.PB_PATTERNS)).then(p=>{PATTERNS=p||[];if(curView==='patterns')renderPatterns();if(curView==='flash')renderFlash();renderOverall()}).catch(()=>{})}
 
@@ -845,6 +852,6 @@ function loadPatterns(){fetch('data/patterns.json').then(r=>{if(!r.ok)throw 0;re
 applyMode(true);renderPlaylist();fillSources();refreshCounts();route();
 {const lv=PG().vid;if(lv&&VIDEOS.some(v=>v.id===lv.id))playVideo(lv.id,lv.topic,false,false,lv.t);else playVideo(VIDEOS[0].id,TOPICS[0].id,false)}
 const loadScript=src=>new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
-fetch('data/bank.json').then(r=>r.json()).catch(()=>loadScript('data/bank.js').then(()=>window.PB_BANK)).then(all=>{RETIRED=all.filter(q=>q.law==='old');const b=all.filter(q=>q.law!=='old');BANK=b;BYID=Object.fromEntries(all.map(q=>[q.id,q]));all.forEach(q=>(q.dups||[]).forEach(d=>{if(!BYID[d])BYID[d]=q}));QMAP=null;$('#hbadge').textContent=b.length+' questions loaded';fetch('data/finals.json').then(r=>r.json()).catch(()=>loadScript('data/finals.js').then(()=>window.PB_FINALS)).then(f=>{FINALS=f||[];renderFinals()}).catch(()=>{});$('#s-q').textContent=b.length;updCount();rerenderData()}).catch(()=>{$('#hbadge').textContent='Questions could not load'});
+fetch('data/bank.json').then(r=>r.json()).catch(()=>loadScript('data/bank.js').then(()=>window.PB_BANK)).then(all=>{RETIRED=all.filter(q=>q.law==='old');const b=all.filter(q=>q.law!=='old');BANK=b;BYID=Object.fromEntries(all.map(q=>[q.id,q]));all.forEach(q=>(q.dups||[]).forEach(d=>{if(!BYID[d])BYID[d]=q}));QMAP=null;$('#hbadge').textContent=b.length+' questions loaded';fetch('data/predicted.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>loadScript('data/predicted.js').then(()=>window.PB_PRED)).then(pr=>{if(!pr||!pr.length)return;PRED=pr;BANK=BANK.concat(pr);pr.forEach(q=>BYID[q.id]=q);QMAP=null;$('#hbadge').textContent=BANK.length+' questions loaded';$('#s-q').textContent=BANK.length;fillSources();updCount();if(curView==='patterns')renderPatterns();rerenderData()}).catch(()=>{});fetch('data/finals.json').then(r=>r.json()).catch(()=>loadScript('data/finals.js').then(()=>window.PB_FINALS)).then(f=>{FINALS=f||[];renderFinals()}).catch(()=>{});$('#s-q').textContent=b.length;updCount();rerenderData();setTimeout(offerResume,800)}).catch(()=>{$('#hbadge').textContent='Questions could not load'});
 loadPatterns();initSync();
 }
