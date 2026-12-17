@@ -57,7 +57,7 @@ const S={d:{notes:{},review:{},stats:{},uploads:{},topics:{},finals:{},prog:{},d
  async put(kind,id,obj){this.d[kind][id]=obj;this.saveLocal();refreshCounts();if(this.synced){try{await this.col().doc(kind[0]+'_'+id).set({kind,item:obj})}catch(e){syncFail(e)}}},
  async del(kind,id){delete this.d[kind][id];this.saveLocal();refreshCounts();if(this.synced){try{await this.col().doc(kind[0]+'_'+id).delete()}catch(e){syncFail(e)}}},
  statT:null,
- stat(qid,ok,pick,ms){const s=this.d.stats[qid]||{w:0,c:0};ok?s.c++:s.w++;s.p=pick;s.t=Date.now();if(ms>0){s.ms=Math.round(ms);s.tt=(s.tt||0)+Math.round(ms);s.tn=(s.tn||0)+1}this.d.stats[qid]=s;this.saveLocal();if(typeof logStudy==='function')logStudy(ms>0?Math.min(ms,900000):(pick?90000:0));if(typeof renderOverall==='function')renderOverall();
+ stat(qid,ok,pick,ms){const s=this.d.stats[qid]||{w:0,c:0};ok?s.c++:s.w++;s.ok=ok?1:0;s.p=pick;s.t=Date.now();if(ms>0){s.ms=Math.round(ms);s.tt=(s.tt||0)+Math.round(ms);s.tn=(s.tn||0)+1}this.d.stats[qid]=s;this.saveLocal();if(typeof logStudy==='function')logStudy(ms>0?Math.min(ms,900000):(pick?90000:0));if(typeof renderOverall==='function')renderOverall();if(typeof renderQMap==='function'&&curView==='practice')clearTimeout(window._qmT),window._qmT=setTimeout(renderQMap,300);
    if(this.synced){clearTimeout(this.statT);this.statT=setTimeout(()=>{this.col().doc('stats').set({kind:'stats',item:this.d.stats}).catch(syncFail);pubStats()},2500)}}
 };
 function syncFail(e){if(e&&e.code==='invalid_argument'){S.synced=false;$('#sync-st').textContent='This browser (your account is view-only here)'}}
@@ -123,7 +123,7 @@ function renderProgress(){renderOverall();
  $('#prog-sum').textContent=tot?`${ok} of ${tot} answers right (${Math.round(ok/tot*100)}%). Weakest topics first.`:'Answer a few questions and your weakest topics show up here.';
  $('#prog').innerHTML=rows.slice(0,8).map(r=>{const p=Math.round(r.c/(r.c+r.w)*100);return `<div class="trow"><a href="#practice" data-topic="${esc(r.t.id)}">${esc(TN[r.t.id]||r.t.name)}</a><div class="bar"><i style="width:${p}%;background:${p>=70?'var(--green)':p>=50?'var(--amber)':'var(--red)'}"></i></div><span class="n">${p}%</span></div>`}).join('');
  const g=$('#prog-sum-g');if(g)g.innerHTML=esc($('#prog-sum').textContent)+$('#prog').innerHTML;
- renderFocus();
+ renderFocus();renderQMapStart();
 }
 $('#prog-sum-g').addEventListener('click',e=>{const a=e.target.closest('[data-topic]');if(a){fillTopicSel();$('#p-topic').value=a.dataset.topic;updCount()}});
 ['#focus','#focus-g'].forEach(sel=>{const el=$(sel);if(el)el.addEventListener('click',e=>{const a=e.target.closest('[data-topic]');if(a){fillTopicSel();$('#p-topic').value=a.dataset.topic;updCount()}})});
@@ -242,7 +242,28 @@ function allQs(){const up=[];for(const [i,u] of Object.entries(S.d.uploads))(u.q
 function getPool(){const t=$('#p-topic').value,src=$('#p-src').value,mi=$('#p-missed').checked,fl=$('#p-flag').checked;
  const my=t.startsWith('my:')?new Set((S.d.topics[t.slice(3)]||{}).qids||[]):null;
  return allQs().filter(q=>(my?true:(src==='all'?GEN===q.exam.startsWith('u:'):src==='past'?!GEN&&!q.exam.startsWith('u:')&&q.exam!=='pred':q.exam===src))&&(t==='all'||(my?my.has(q.id):q.t===t))&&(!mi||(S.d.stats[q.id]||{}).w>0)&&(!fl||S.d.review['q_'+q.id]))}
-function updCount(){const n=getPool().length;$('#p-count').textContent=n+' question'+(n===1?'':'s')}
+function updCount(){const n=getPool().length;$('#p-count').textContent=n+' question'+(n===1?'':'s');renderQMap()}
+function qStatus(q){const st=S.d.stats;let s=null;[q.id,...(q.dups||[])].forEach(id=>{const x=st[id];if(x&&(!s||(x.t||0)>(s.t||0)))s=x});
+ if(!s)return 'new';if('ok' in s)return s.ok?'ok':'bad';if(q.a==='*')return 'ok';if(q.a&&s.p&&s.p!=='self')return s.p===q.a?'ok':'bad';return s.w>s.c?'bad':'ok'}
+const QSN={ok:'right',bad:'missed',new:'not tried'};
+function mapBar(qs,attr){const c={ok:0,bad:0,new:0};qs.forEach(q=>c[qStatus(q)]++);const n=qs.length||1;
+ return `<div class="mapbar">${['ok','bad','new'].map(k=>c[k]?`<button class="mb ${k}" style="flex:${c[k]}" ${attr}="${k}" title="${c[k]} ${QSN[k]}: click to practise them">${c[k]/n>.06?`${c[k]} ${QSN[k]}`:''}</button>`:'').join('')}</div>
+ <div class="maplegend small"><span><i class="ok"></i>${c.ok} right (${Math.round(c.ok/n*100)}%)</span><span><i class="bad"></i>${c.bad} missed</span><span><i class="new"></i>${c.new} not tried</span></div>`}
+let QMV=[];
+function renderQMap(){const el=$('#qmap');if(!el)return;const pool=getPool();
+ const qs=GEN?pool:TOPICS.flatMap(t=>pool.filter(q=>q.t===t.id)).concat(pool.filter(q=>!TN[q.t]));QMV=qs;
+ if(!qs.length){el.innerHTML='<p class="small muted">No questions match the filters above.</p>';return}
+ let h=mapBar(qs,'data-mst');let last=null;
+ h+=`<details class="mapgrid-d" ${localStorage.getItem('pbsc.mapopen')==='0'?'':'open'}><summary>Every question, one square each. Click a square to open that question.</summary><div class="mapgrid">`;
+ qs.forEach((q,i)=>{if(!GEN&&q.t!==last){last=q.t;h+=`<div class="mg-h">${esc(TN[q.t]||q.t||'Other')}</div>`}const st=qStatus(q);h+=`<button class="sq ${st}" data-mq="${i}" title="${esc(qLabel(q))}: ${QSN[st]}" aria-label="${esc(qLabel(q))}, ${QSN[st]}"></button>`});
+ el.innerHTML=h+'</div></details>'}
+function openFromMap(st,i){const qs=QMV.filter(q=>qStatus(q)===st);const at=i==null?0:Math.max(0,qs.indexOf(QMV[i]));if(!qs.length)return;
+ startPractice(qs,'study');P.i=at;renderQ();notify(`${qs.length} ${QSN[st]} question${qs.length>1?'s':''}. Use the bar at the top of each question to jump between them.`);$('#p-area').scrollIntoView({behavior:'smooth'})}
+$('#qmap').addEventListener('click',e=>{const m=e.target.closest('[data-mst]'),q=e.target.closest('[data-mq]');
+ if(m)openFromMap(m.dataset.mst);if(q){const i=+q.dataset.mq;openFromMap(qStatus(QMV[i]),i)}});
+$('#qmap').addEventListener('toggle',e=>{if(e.target.matches('.mapgrid-d'))localStorage.setItem('pbsc.mapopen',e.target.open?'1':'0')},true);
+function renderQMapStart(){const el=$(GEN?'#qmap-sg':'#qmap-s');if(!el||!BANK.length)return;const qs=allQs().filter(q=>GEN===q.exam.startsWith('u:'));el.innerHTML=qs.length?mapBar(qs,'data-sst'):''}
+['#qmap-s','#qmap-sg'].forEach(sel=>{const el=$(sel);if(el)el.addEventListener('click',e=>{const m=e.target.closest('[data-sst]');if(!m)return;go('practice');setTimeout(()=>{$('#p-topic').value='all';$('#p-src').value='all';$('#p-missed').checked=false;$('#p-flag').checked=false;updCount();openFromMap(m.dataset.sst)},60)})});
 ['#p-topic','#p-src','#p-missed','#p-flag'].forEach(s=>$(s).addEventListener('change',updCount));
 let P=null,timerI=null;
 function order(pool,how){
@@ -278,6 +299,9 @@ function explain(q){let h='';
  if(q.x&&!q.pred)h+=q.e?`<details class="ex-off"><summary>Official USPTO model answer</summary><div>${esc(q.x)}</div></details>`:`<div class="ex-sec">${esc(q.x)}</div>`;
  if(q.a0)h+=`<div class="small muted" style="margin-top:6px">The USPTO accepted (${esc(q.a0)}) and (${esc(q.a)}) on the original exam. Under today's rules (${esc(q.a)}) is the best answer.</div>`;
  return h||'<div class="ex-sec">No model answer was provided for this question.</div>'}
+function setSt(x){const a=P.ans[x.id];if(a===undefined)return '';if(P.mode==='exam'&&!P.done)return 'ans';if(a==='self-ok')return 'ok';if(a==='self-bad')return 'bad';if(!x.a||a==='reveal')return 'ans';return (x.a==='*'||a===x.a)?'ok':'bad'}
+function setBar(pc,nAns){const sts=P.qs.map(setSt),nOk=sts.filter(x=>x==='ok').length,nBad=sts.filter(x=>x==='bad').length;
+ return `<div class="qprog"><div class="segbar" role="group" aria-label="Questions in this set">${P.qs.map((x,i)=>`<button class="seg ${sts[i]} ${i===P.i?'cur':''}" data-qi="${i}" title="Question ${i+1}: ${sts[i]==='ok'?'right':sts[i]==='bad'?'missed':sts[i]==='ans'?'answered':'not answered yet'}" aria-label="Go to question ${i+1}"></button>`).join('')}</div><span class="small muted" style="white-space:nowrap">${nAns} of ${P.qs.length} answered${P.mode==='exam'&&!P.done?'':` · <b style="color:var(--green)">${nOk} right</b> · <b style="color:var(--red)">${nBad} missed</b>`}</span></div>`}
 function renderQ(){
  const q=P.qs[P.i];if(P.cq!==q.id&&!(P.mode==='study'&&P.ans[q.id]!==undefined))clockGo(q.id);else if(P.cq!==q.id){clockStop();P.cq=q.id}
  const a=P.ans[q.id],study=P.mode==='study',hasC=q.c&&Object.keys(q.c).length>1,show=study&&a!==undefined;
@@ -293,7 +317,7 @@ function renderQ(){
  const top=P.mode==='exam'?`<div class="row" style="justify-content:space-between;margin-top:16px"><span class="pill amber">${P.final?'Final exam '+P.final:'Timed session'} · ${Object.keys(P.ans).length} of ${P.qs.length} answered</span><span><span class="small muted">Time left </span><span class="timer" id="p-timer">${fmtT(P.limit-clockMs()/1000)}</span></span><button class="btn btn-red btn-sm" id="q-finish">Finish and score</button></div><div class="palette">${P.qs.map((x,i)=>`<button data-i="${i}" class="${P.ans[x.id]!==undefined?'done':''} ${i===P.i?'cur':''} ${P.fl[x.id]?'flag':''}" aria-label="Question ${i+1}">${i+1}</button>`).join('')}</div>`:'';
  const nAns=Object.keys(P.ans).length,pc=Math.round(nAns/P.qs.length*100);
  $('#p-area').innerHTML=top+`<div class="q-card">
-  <div class="qprog" title="${nAns} of ${P.qs.length} answered"><div class="bar"><i style="width:${pc}%"></i></div><span class="small muted">${nAns} of ${P.qs.length} answered (${pc}%)</span></div>
+  ${setBar(pc,nAns)}
   <div class="q-top"><span class="q-topic">${esc(TN[q.t]||q.t||'Uploaded question')}</span><span>${P.final?'':esc(qLabel(q))}</span>${lawPill(q)}<span class="small muted" id="q-saved" title="Your answers, highlights, cross-outs and time are saved as you go. If the page closes, press Continue on Start here or Practice to pick up where you left off." style="margin-left:auto;color:var(--green)"></span><span>${P.i+1} of ${P.qs.length}</span></div>
   ${q.f?`<div class="facts-box"><b>Facts for this question</b><br><span data-hl="f">${hlText(q.f,hl.f)}</span></div>`:''}
   ${timerBar(q)}<div class="q-text" data-hl="q">${hlText(q.q,hl.q)}</div>${hasC&&!show?`<div class="qtools small muted">Select words in the question to highlight them. Press ✕ to cross out a choice you have ruled out.${(hl.q||[]).length||(hl.f||[]).length||Object.values(xo).some(Boolean)?' <button class="btn btn-ghost btn-sm" id="q-clr">Clear marks</button>':''}</div>`:''}${ch}${ex}
@@ -350,6 +374,7 @@ function finishExam(){if(!P||P.done)return;clockStop();P.done=true;clearInterval
  $('#p-area').innerHTML=`<div class="card" style="margin-top:16px"><h3>Score: ${ok} of ${scored} (${pct}%)</h3><p class="${pct>=70?'':'muted'}">${pct>=70?'That is a passing score on the real exam scale.':'The passing mark is 70%. Review the misses below, then try again.'} Time used: ${fmtT(used)} of ${fmtT(P.limit)}, an average of ${fmtT(used/Math.max(1,Object.values(P.qt).filter(x=>x>0).length))} for each question you opened. ${slow?`${slow} question${slow>1?'s':''} took longer than the 3:36 exam pace.`:'Every question was within the 3:36 exam pace.'}</p></div>
  <div class="card" style="margin-top:12px"><h3>What to focus on next</h3>${examFocus(rows)}<p class="small muted" style="margin-top:8px">Your full breakdown, with tips for every topic, is under "What to focus on" on Start here.</p></div>
  <div class="tbl" style="margin-top:12px"><table><thead><tr><th>#</th><th>Question</th><th>You</th><th>Answer</th><th>Time</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td>${x.i+1}</td><td>${esc(x.q.q.slice(0,140))}${x.q.q.length>140?'…':''}</td><td>${x.a?esc(x.a):'none'}</td><td>${x.has?`<span class="pill ${x.r?'green':'red'}">${esc(x.q.a==='*'?'any':x.q.a)}</span>`:'n/a'}</td><td style="white-space:nowrap;${(P.qt[x.q.id]||0)/1000>TARGET?'color:var(--red);font-weight:600':''}">${P.qt[x.q.id]?fmtT(P.qt[x.q.id]/1000):'–'}</td><td><button class="btn btn-ghost btn-sm" data-rev="${x.i}">Review</button></td></tr>`).join('')}</tbody></table></div>`;}
+$('#p-area').addEventListener('click',e=>{const g=e.target.closest('[data-qi]');if(g&&P){if(P.done&&P.mode==='exam'){P.mode='study';P.timed=true}P.i=+g.dataset.qi;renderQ();return}});
 $('#p-area').addEventListener('click',e=>{const b=e.target.closest('[data-rev]');if(b&&P&&P.done){P.mode='study';P.timed=true;P.i=+b.dataset.rev;renderQ()}});
 
 // ───────── my study topics ─────────
