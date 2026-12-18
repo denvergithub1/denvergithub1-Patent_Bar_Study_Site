@@ -8,12 +8,14 @@ const CFG=window.PB_CONFIG||{};
 if(window.claude&&window.claude.use)return;           // running inside Claude
 if(!CFG.supabaseUrl||!CFG.supabaseAnonKey)return;       // not set up yet
 
+// Accept the Project URL even with extra text pasted after it, such as /rest/v1/ or a trailing slash.
+function baseUrl(u){u=String(u).trim();if(!/^https?:\/\//.test(u))u='https://'+u;try{const x=new URL(u);const m=x.pathname.match(/\/project\/([a-z0-9]{20})/);return m&&/supabase\.com$/.test(x.hostname)?`https://${m[1]}.supabase.co`:x.origin}catch(e){return u}}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let sb=null,session=null,adminP=null;
 const ready=new Promise(res=>{
   const s=document.createElement('script');s.src='vendor/supabase.js';
   s.onload=async()=>{try{
-      sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      sb=window.supabase.createClient(baseUrl(CFG.supabaseUrl),CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
       const {data}=await sb.auth.getSession();session=data.session;
       sb.auth.onAuthStateChange((ev,ses)=>{
         if(ev==='PASSWORD_RECOVERY'){session=ses;openBox('newpw');return}
