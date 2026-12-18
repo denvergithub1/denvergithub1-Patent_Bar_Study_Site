@@ -24,8 +24,8 @@ window.PB_CONFIG={
   // your project's URL and anon public key here. Leave them empty and the site works
   // without accounts, saving progress in each student's browser.
   // The anon key is meant to be public; your data is protected by the rules in supabase-setup.sql.
-  supabaseUrl:'',
-  supabaseAnonKey:'',
+  supabaseUrl:'https://ntlgplcywlwpbfikalwt.supabase.co/rest/v1/',
+  supabaseAnonKey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im50bGdwbGN5d2x3cGJmaWthbHd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzE2ODMsImV4cCI6MjExMzIwNzY4M30.AHuSGLLaEDhKJyME3-uUBDQL8RrMCsOjh0HBnrEsY3s',
 
   // true: students must sign in before they can use the site.
   // false: signing in is optional, but recommended so progress is never lost.
