@@ -17,5 +17,17 @@ window.PB_CONFIG={
   adminEmail:'jsurvey758@gmail.com',
 
   // The reply time promised to students, in hours.
-  replyHours:24
+  replyHours:24,
+
+  // Student accounts, admin statistics and admin question edits on GitHub Pages or
+  // your own domain, through Supabase (free plan). Follow SUPABASE-SETUP.md, then paste
+  // your project's URL and anon public key here. Leave them empty and the site works
+  // without accounts, saving progress in each student's browser.
+  // The anon key is meant to be public; your data is protected by the rules in supabase-setup.sql.
+  supabaseUrl:'',
+  supabaseAnonKey:'',
+
+  // true: students must sign in before they can use the site.
+  // false: signing in is optional, but recommended so progress is never lost.
+  requireSignIn:false
 };

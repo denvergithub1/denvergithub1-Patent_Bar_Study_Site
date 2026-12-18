@@ -28,9 +28,9 @@ const EMPH=[['emphasis-01-obviousness','Obviousness patterns','t103',117],['emph
 EMPH.forEach(e=>VIDEOS.push(e));
 const vPart=x=>x.part==='E'?'Emphasis video '+x.n:'Part '+x.part;
 let PATTERNS=[];
-const MON={'01':'January','04':'April','10':'October'};
-const EXAMS=[];['2000','2001','2002','2003'].forEach(y=>['04','10'].forEach(m=>['am','pm'].forEach(s=>EXAMS.push({id:`${y}-${m}-${s}`,label:`${MON[m]} ${y}, ${s==='am'?'morning':'afternoon'}`}))));
-const EXL=Object.fromEntries(EXAMS.map(e=>[e.id,e.label]));EXL.pred='Predicted question';let PRED=[];
+const MON={'01':'January','04':'April','08':'August','10':'October','11':'November'};
+const EXAMS=['1997-08','1998-08','1999-04','1999-11'].flatMap(ym=>['am','pm'].map(s=>{const [y,m]=ym.split('-');return {id:`${ym}-${s}`,label:`${MON[m]} ${y}, ${s==='am'?'morning':'afternoon'}`,ans:y==='1997'?'1997-08-answers':undefined}}));['2000','2001','2002','2003'].forEach(y=>['04','10'].forEach(m=>['am','pm'].forEach(s=>EXAMS.push({id:`${y}-${m}-${s}`,label:`${MON[m]} ${y}, ${s==='am'?'morning':'afternoon'}`}))));
+const EXL=Object.fromEntries(EXAMS.map(e=>[e.id,e.label]));EXL.pred='Predicted question';EXL.adm='Added by the admin';let PRED=[];
 let BANK=[],BYID={},RETIRED=[];
 
 // ───────── helpers ─────────
@@ -40,12 +40,12 @@ const uid8=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).sl
 const fmtT=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
 const fmtD=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
 function notify(msg,t='',undo){const el=document.createElement('div');el.className='n '+t;el.textContent=msg;if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{undo();el.remove()};el.appendChild(b)}$('#notif').appendChild(el);setTimeout(()=>el.remove(),undo?7000:3500)}
-const qLabel=q=>q.exam.startsWith('u:')?`${(S.d.uploads[q.exam.slice(2)]||{}).name||'Uploaded exam'}, Q${q.n}`:`${EXL[q.exam]}, Q${q.n}`;
+const qLabel=q=>q.exam.startsWith('u:')?`${(S.d.uploads[q.exam.slice(2)]||{}).name||'Uploaded exam'}, Q${q.n}`:`${EXL[q.exam]}, ${q.nl||'Q'+q.n}`;
 
 // ───────── storage: this browser first, account sync when available ─────────
 const LK='pbsc.v1';
-const KINDS=['notes','review','stats','uploads','topics','finals','prog','decks'];
-const S={d:{notes:{},review:{},stats:{},uploads:{},topics:{},finals:{},prog:{},decks:{}},db:null,uid:null,synced:false,
+const KINDS=['notes','review','stats','uploads','topics','finals','prog','decks','projects'];
+const S={d:{notes:{},review:{},stats:{},uploads:{},topics:{},finals:{},prog:{},decks:{},projects:{}},db:null,uid:null,synced:false,
  load(){try{const j=JSON.parse(localStorage.getItem(LK)||'null');if(j)Object.assign(this.d,j);KINDS.forEach(k=>{this.d[k]=this.d[k]||{}})}catch(e){}},
  soonT:{},pend:{},
  // for state that changes often (progress, place in a session): saved here at once, sent to the account a few seconds later
@@ -79,39 +79,42 @@ async function initSync(){
   const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
   U.user=user;
   if(user){try{U.owner=!!(await user.isOwner());U.admin=U.owner||!!(await user.canEdit())}catch(e){}
-    if(U.admin){$('#nav-admin').hidden=false;$('#nav-stats').hidden=false;initAdmin(db);initStats(db)} }
+    if(U.admin){$('#nav-admin').hidden=false;$('#nav-stats').hidden=false;$('#nav-qedit').hidden=false;initAdmin(db);initStats(db)} }
+  if(db)initQEdits(db);
   if(!db||!user)return;
   const id=await user.id(); if(!id)return;
-  S.db=db;S.uid=id;U.id=id;initAsk();initNotifyCfg(db);loadNews(db);initProfile();
+  S.db=db;S.uid=id;U.id=id;initAsk();initNotifyCfg(db);initBilling(db);loadNews(db);initProfile();
   let first=true;const tm=setTimeout(()=>{if(first)$('#sync-st').textContent='This browser (account not reachable yet)'},10000);
   S.col().onSnapshot(async snap=>{
-   if(snap.metadata.fromCache)return;
+   if(snap.metadata.fromCache||S.firstBusy)return;
    const remote=Object.fromEntries(KINDS.map(k=>[k,{}]));
    snap.docs.forEach(d=>{const x=d.data();if(!x||!remote[x.kind])return;if(x.kind==='stats')remote.stats=x.item||{};else remote[x.kind][d.id.slice(2)]=x.item});
-   if(first){first=false;clearTimeout(tm);S.synced=true;
+   if(first){first=false;S.firstBusy=true;clearTimeout(tm);S.synced=true;
      // first contact: copy anything saved only in this browser up to the account
-     for(const k of KINDS.filter(k=>k!=='stats'))for(const [i,o] of Object.entries(S.d[k]))if(!remote[k][i]){remote[k][i]=o;try{await S.col().doc(k[0]+'_'+i).set({kind:k,item:o})}catch(e){syncFail(e);return}}
+     for(const k of KINDS.filter(k=>k!=='stats'))for(const [i,o] of Object.entries(S.d[k]))if(!remote[k][i]){remote[k][i]=o;try{await S.col().doc(k[0]+'_'+i).set({kind:k,item:o})}catch(e){syncFail(e);S.firstBusy=false;return}}
      for(const [q,s] of Object.entries(S.d.stats))if(!remote.stats[q])remote.stats[q]=s;
      if(Object.keys(remote.stats).length)S.col().doc('stats').set({kind:'stats',item:remote.stats}).catch(syncFail);
-     $('#sync-st').textContent='Your Claude account, on every device';setTimeout(pubStats,1500);}
+     $('#sync-st').textContent=window.PB_ACCOUNT?'Your account, on every device':'Your Claude account, on every device';setTimeout(pubStats,1500);S.firstBusy=false}
    for(const k of Object.keys(S.pend)){const [kind,id]=k.split('|');if(S.d[kind]&&S.d[kind][id])remote[kind][id]=S.d[kind][id]}
    S.d=remote;S.saveLocal();refreshCounts();applyMode(true);rerenderData();
   },e=>{clearTimeout(tm);$('#sync-st').textContent='This browser'});
  }catch(e){}
 }
-const U={user:null,id:null,owner:false,admin:false};
+const U={user:null,id:null,owner:false,admin:false};let BILL={on:true,price:5,cur:'usd',max:10},SUB=null,SUBS_ALL={},PJ_PEND=null,PJ_LAST='';
+const PAID_ST=['active','trialing','comp','past_due'];
+
 
 // ───────── routing ─────────
-const VIEWS=['patterns','flash','faq','stats','start','topics','videos','practice','exams','notes','review','upload','mpep','admin'];
+const VIEWS=['qedit','patterns','flash','faq','stats','start','topics','videos','practice','exams','notes','review','upload','mpep','admin'];
 let curView='start';
 function route(){let v=(location.hash||'#start').slice(1);if(!VIEWS.includes(v))v='start';curView=v;
  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='v-'+v));
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('active',a.dataset.v===v));
- if(v==='notes')renderNotes();if(v==='review')renderReview();if(v==='start')renderProgress();if(v==='upload')renderUploads();if(v==='practice')updCount();if(v==='topics')renderTopics();if(v==='stats')renderStats();if(v==='flash')renderFlash();if(v==='patterns')renderPatterns();if(v==='start')renderResume();if(v==='practice'&&!P)renderResume();if(v==='faq'&&!$('#howto').src)loadInto($('#howto'),'how-to-use-this-site',$('#howto-st'),false);
+ if(v==='qedit'){$('#qe-t').innerHTML='<option value="all">All topics</option>'+TOPICS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');renderQEdit()}if(v==='notes')renderNotes();if(v==='review')renderReview();if(v==='start')renderProgress();if(v==='upload'){renderUploads();renderProj()}if(v==='practice')updCount();if(v==='topics')renderTopics();if(v==='stats')renderStats();if(v==='flash')renderFlash();if(v==='patterns')renderPatterns();if(v==='start')renderResume();if(v==='practice'&&!P)renderResume();if(v==='faq'&&!$('#howto').src)loadInto($('#howto'),'how-to-use-this-site',$('#howto-st'),false);
  updAskCtx();window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 function go(v){if(location.hash==='#'+v)route();else location.hash=v}
-function rerenderData(){renderFinals();renderResume();renderOverall();if(curView==='flash')renderFlash();if(curView==='topics')renderTopics();if(curView==='notes')renderNotes();if(curView==='review')renderReview();if(curView==='start')renderProgress();if(curView==='upload')renderUploads();fillSources();fillTopicSel();}
+function rerenderData(){if(typeof renderProj==='function'&&curView==='upload')renderProj();renderFinals();renderResume();renderOverall();if(curView==='flash')renderFlash();if(curView==='topics')renderTopics();if(curView==='notes')renderNotes();if(curView==='review')renderReview();if(curView==='start')renderProgress();if(curView==='upload')renderUploads();fillSources();fillTopicSel();}
 function refreshCounts(){$('#c-notes').textContent=Object.keys(S.d.notes).length;$('#c-review').textContent=Object.keys(S.d.review).length}
 
 // ───────── progress ─────────
@@ -182,7 +185,7 @@ $('#v-prac').onclick=()=>{if(!curVid)return;$('#p-topic').value=curVid.topic;go(
 
 // ───────── practice ─────────
 function fillSources(){const sel=$('#p-src'),cur=sel.value;
- sel.innerHTML=(GEN?`<option value="all">All my uploaded exams</option>`:`<option value="all">All questions (past exams and predicted)</option><option value="past">All 2000 to 2003 exams</option><option value="pred">Predicted questions for today's exam${PRED.length?' ('+PRED.length+')':''}</option>`+EXAMS.map(e=>`<option value="${e.id}">${e.label}</option>`).join(''))+Object.entries(S.d.uploads).map(([i,u])=>`<option value="u:${i}">My upload: ${esc(u.name)}</option>`).join('');
+ sel.innerHTML=(GEN?`<option value="all">All my uploaded exams</option>`:`<option value="all">All questions (past exams and predicted)</option><option value="past">All past exams (1997 to 2003)</option><option value="y9799">Only the 1997 to 1999 exams (${BANK.filter(q=>q.exam<'2000').length})</option><option value="y0003">Only the 2000 to 2003 exams (${BANK.filter(q=>q.exam>='2000'&&q.exam<'2004').length})</option><option value="pred">Predicted questions for today's exam${PRED.length?' ('+PRED.length+')':''}</option>${BANK.some(q=>q.exam==='adm')?`<option value="adm">Added by the admin (${BANK.filter(q=>q.exam==='adm').length})</option>`:''}`+EXAMS.map(e=>`<option value="${e.id}">${e.label}</option>`).join(''))+Object.entries(S.d.uploads).map(([i,u])=>`<option value="u:${i}">My upload: ${esc(u.name)}</option>`).join('');
  if([...sel.options].some(o=>o.value===cur))sel.value=cur;}
 function upTopics(){const s=new Set();Object.values(S.d.uploads).forEach(u=>(u.qs||[]).forEach(q=>{if(q.t)s.add(q.t)}));return [...s].sort()}
 function fillTopicSel(){const sel=$('#p-topic'),cur=sel.value;sel.innerHTML=`<option value="all">All topics</option>`+(GEN?(upTopics().length?`<optgroup label="Topics in my uploads">`+upTopics().map(t=>`<option value="${esc(t)}">${esc(TN[t]||t)}</option>`).join('')+'</optgroup>':''):`<optgroup label="Exam topics">`+TOPICS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')+'</optgroup>')+(Object.keys(S.d.topics).length?`<optgroup label="My topics">`+Object.entries(S.d.topics).map(([i,t])=>`<option value="my:${i}">${esc(t.name)}</option>`).join('')+'</optgroup>':'');if([...sel.options].some(o=>o.value===cur))sel.value=cur}
@@ -241,7 +244,7 @@ function qMap(){const n=BANK.length+Object.values(S.d.uploads).reduce((a,u)=>a+(
 function allQs(){const up=[];for(const [i,u] of Object.entries(S.d.uploads))(u.qs||[]).forEach(q=>up.push({...q,id:`u:${i}:${q.n}`,exam:'u:'+i}));return BANK.concat(up)}
 function getPool(){const t=$('#p-topic').value,src=$('#p-src').value,mi=$('#p-missed').checked,fl=$('#p-flag').checked;
  const my=t.startsWith('my:')?new Set((S.d.topics[t.slice(3)]||{}).qids||[]):null;
- return allQs().filter(q=>(my?true:(src==='all'?GEN===q.exam.startsWith('u:'):src==='past'?!GEN&&!q.exam.startsWith('u:')&&q.exam!=='pred':q.exam===src))&&(t==='all'||(my?my.has(q.id):q.t===t))&&(!mi||(S.d.stats[q.id]||{}).w>0)&&(!fl||S.d.review['q_'+q.id]))}
+ return allQs().filter(q=>(my?true:(src==='all'?GEN===q.exam.startsWith('u:'):src==='past'?!GEN&&!q.exam.startsWith('u:')&&q.exam!=='pred':src==='y9799'?!GEN&&q.exam<'2000':src==='y0003'?!GEN&&q.exam>='2000'&&q.exam<'2004':q.exam===src))&&(t==='all'||(my?my.has(q.id):q.t===t))&&(!mi||(S.d.stats[q.id]||{}).w>0)&&(!fl||S.d.review['q_'+q.id]))}
 function updCount(){const n=getPool().length;$('#p-count').textContent=n+' question'+(n===1?'':'s');renderQMap()}
 function qStatus(q){const st=S.d.stats;let s=null;[q.id,...(q.dups||[])].forEach(id=>{const x=st[id];if(x&&(!s||(x.t||0)>(s.t||0)))s=x});
  if(!s)return 'new';if('ok' in s)return s.ok?'ok':'bad';if(q.a==='*')return 'ok';if(q.a&&s.p&&s.p!=='self')return s.p===q.a?'ok':'bad';return s.w>s.c?'bad':'ok'}
@@ -291,7 +294,7 @@ function tick(){if(!P||P.done){clearInterval(timerI);return}
 function timerBar(q){if(!P.timed)return '';const sec=qMs(q.id)/1000;
  return `<div class="qtimer ${sec>TARGET?'over':''}"><span>This question <b id="q-clock">${fmtT(sec)}</b> <span class="muted">· aim for ${fmtT(TARGET)} or less</span></span><button class="btn btn-sm ${P.paused?'btn-green':'btn-ghost'}" id="q-pause">${P.paused?'Resume timer':'Pause timer'}</button>${P.paused?'<span class="small" style="color:var(--amber);font-weight:600">Paused. Take your time to think.</span>':''}</div>`}
 const LAWN={pre:'Pre-AIA rule. Still tested for applications filed before March 16, 2013.',upd:"Today's law",old:'Retired rule. Not tested any more.'};
-function lawPill(q){return (q.pred?'<span class="pill green lawp" title="A new question written for today\'s exam, based on the exam patterns">Predicted</span>':'')+(q.law==='pre'?'<span class="pill amber lawp" title="Tests the pre-AIA rule, which still applies to older applications">Pre-AIA</span>':q.law==='upd'?'<span class="pill lawp" title="The question was updated for current law">Updated for current law</span>':q.law==='old'?'<span class="pill red lawp">Retired rule</span>':'')}
+function lawPill(q){return (q.site?'<span class="pill amber lawp" title="The 1997 answer key has no answer for this question, so Claim to Pass wrote this answer from the current MPEP">Answer written by Claim to Pass</span>':'')+(q.pred?'<span class="pill green lawp" title="A new question written for today\'s exam, based on the exam patterns">Predicted</span>':'')+(q.law==='pre'?'<span class="pill amber lawp" title="Tests the pre-AIA rule, which still applies to older applications">Pre-AIA</span>':q.law==='upd'?'<span class="pill lawp" title="The question was updated for current law">Updated for current law</span>':q.law==='old'?'<span class="pill red lawp">Retired rule</span>':'')}
 function explain(q){let h='';
  if(q.e)h+=`<div class="ex-sec"><div class="ex-h">In plain words</div>${esc(q.e)}</div>`;
  if(q.nw)h+=`<div class="ex-sec ex-law ${q.law||''}"><div class="ex-h">${esc(LAWN[q.law]||"Today's law")}</div>${esc(q.nw)}</div>`;
@@ -397,7 +400,7 @@ function renderTopicDetail(){const t=S.d.topics[openTopic];const el=$('#tp-detai
  el.dataset.open=t.id;
  el.innerHTML=`<div class="card" style="margin-top:18px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Edit topic</h3><div class="row"><button class="btn btn-ghost btn-sm" id="tpd-del">Delete topic</button><button class="btn btn-ghost btn-sm" id="tpd-close">Close</button></div></div>
   <div class="grid g2"><div><label class="f" for="tpd-name">Name</label><input type="text" id="tpd-name" value="${esc(t.name)}"><label class="f" for="tpd-desc">What this topic covers</label><input type="text" id="tpd-desc" value="${esc(t.desc)}"><label class="f" for="tpd-notes">Study notes for this topic</label><textarea id="tpd-notes" rows="8">${esc(t.notes)}</textarea><p class="small muted">Saved automatically.</p></div>
-  <div><label class="f" for="tpd-q">Add questions: search all 800 by word, rule or MPEP section</label><div class="row"><input type="search" id="tpd-q" placeholder="For example: terminal disclaimer, 1.136, reissue" style="flex:1"><select id="tpd-t" style="max-width:200px" aria-label="Limit search to an exam topic"><option value="">Any exam topic</option>${TOPICS.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div><div id="tpd-res" class="list" style="max-height:300px;overflow:auto;margin-top:8px"></div></div></div>
+  <div><label class="f" for="tpd-q">Add questions: search every question by word, rule or MPEP section</label><div class="row"><input type="search" id="tpd-q" placeholder="For example: terminal disclaimer, 1.136, reissue" style="flex:1"><select id="tpd-t" style="max-width:200px" aria-label="Limit search to an exam topic"><option value="">Any exam topic</option>${TOPICS.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div><div id="tpd-res" class="list" style="max-height:300px;overflow:auto;margin-top:8px"></div></div></div>
   <h3 style="margin-top:16px">Questions in this topic</h3><div id="tpd-qs"></div></div>`;
  renderTopicQs(t)}
 function renderTopicQs(t){$('#tpd-qs').innerHTML=t.qids.length?`<div class="tbl"><table class="stack"><thead><tr><th>Question</th><th>From</th><th></th></tr></thead><tbody>${t.qids.map(i=>{const q=BYID[i]||allQs().find(x=>x.id===i);return q?`<tr><td>${esc(q.q.slice(0,170))}…</td><td>${esc(qLabel(q))}</td><td><button class="btn btn-ghost btn-sm" data-tprm="${esc(i)}">Remove</button></td></tr>`:''}).join('')}</tbody></table></div>`:'<p class="small muted">No questions yet. Search on the right and press Add.</p>'}
@@ -432,7 +435,7 @@ $('#finals').addEventListener('click',e=>{const b=e.target.closest('[data-final]
  <li>Unless the question says otherwise, assume you are a registered patent practitioner, and that patents and applications are regular utility ones.</li>
  <li>Do not assume facts the question does not give you. Unanswered questions score zero, so answer every one.</li>
  <li>Use the number grid to jump between questions and "Mark to revisit" to come back later. The clock pauses only when you press Pause timer, which you cannot do on the real exam.</li>
- <li>The questions come from the 2000 to 2003 USPTO exams and are graded against the USPTO model answers of that time.</li></ul>
+ <li>The questions come from the 1997 to 2003 USPTO exams and are graded against the USPTO model answers of that time.</li></ul>
  <div class="row" style="margin-top:12px"><button class="btn btn-blue" id="fx-go" data-n="${n}">Begin final exam ${n}</button><button class="btn btn-ghost" id="fx-cancel">Cancel</button></div></div>`;
  $('#p-area').scrollIntoView({behavior:'smooth'})});
 $('#p-area').addEventListener('click',e=>{if(e.target.id==='fx-go'){const n=+e.target.dataset.n;startPractice(FINALS[n-1].map(i=>BYID[i]).filter(Boolean),'exam',n)}if(e.target.id==='fx-cancel')$('#p-area').innerHTML=''});
@@ -479,9 +482,9 @@ $('#n-copy').onclick=async()=>{const txt=Object.values(S.d.notes).sort((a,b)=>a.
 // ───────── exam PDFs ─────────
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 let curPdf=null;
-$('#exam-grid').innerHTML=EXAMS.map(e=>`<div class="exam"><h4>${e.label}</h4><div class="row"><button class="btn btn-blue btn-sm" data-pdf="${e.id}-questions">Questions</button><button class="btn btn-ghost btn-sm" data-pdf="${e.id}-answers">Model answers</button><button class="btn btn-ghost btn-sm" data-ex="${e.id}">Practise it</button></div></div>`).join('');
+$('#exam-grid').innerHTML=EXAMS.map(e=>`<div class="exam"><h4>${e.label}</h4><div class="row"><button class="btn btn-blue btn-sm" data-pdf="${e.id}-questions">Questions</button><button class="btn btn-ghost btn-sm" data-pdf="${e.ans||e.id+'-answers'}">Model answers</button><button class="btn btn-ghost btn-sm" data-ex="${e.id}">Practise it</button></div></div>`).join('');
 $('#exam-grid').addEventListener('click',e=>{const b=e.target.closest('[data-pdf]');if(b)openPdf(b.dataset.pdf);const x=e.target.closest('[data-ex]');if(x){$('#p-src').value=x.dataset.ex;$('#p-topic').value='all';$('#p-order').value='seq';go('practice');updCount()}});
-function pdfLabel(id){if(id.startsWith('up:'))return 'Uploaded PDF: '+((S.d.uploads[id.slice(3)]||{}).name||'');const m=id.match(/^(\d{4}-\d\d-(am|pm))-(questions|answers)$/);return m?`${EXL[m[1]]} ${m[3]==='questions'?'questions':'model answers'}`:id}
+function pdfLabel(id){if(id.startsWith('up:'))return 'Uploaded PDF: '+((S.d.uploads[id.slice(3)]||{}).name||'');if(id==='1997-08-answers')return 'August 1997 model answers (morning and afternoon)';const m=id.match(/^(\d{4}-\d\d-(am|pm))-(questions|answers)$/);return m?`${EXL[m[1]]} ${m[3]==='questions'?'questions':'model answers'}`:id}
 async function openPdf(id,page){
  if(!window.pdfjsLib){notify('The PDF viewer could not load. Use Open PDF in new tab.','err');if(!id.startsWith('up:'))window.open(`exams/${id}.pdf`,'_blank');return}
  const url=id.startsWith('up:')?await idbGet(id.slice(3)):`exams/${id}.pdf`;
@@ -623,13 +626,67 @@ async function pubStats(){if(!S.db||!U.id||pubBusy)return;pubBusy=true;
  const by={},miss={};let c=0,w=0,last=0;
  for(const [qid,x] of Object.entries(S.d.stats)){const q=BYID[qid];if(!q)continue;const t=q.t;by[t]=by[t]||{c:0,w:0};by[t].c+=x.c;by[t].w+=x.w;c+=x.c;w+=x.w;if(x.w)miss[qid]=x.w;last=Math.max(last,x.t||0)}
  try{await S.db.doc('stats/'+U.id).set({name:ME.name||'',c,w,by,miss,last,up:Date.now()})}catch(e){}pubBusy=false}
+
+// ───────── admin question editing (shared with every student) ─────────
+// Edits live in cfg/qe_<id>, added questions in cfg/qa_<id>. Admin writes; everyone reads.
+let QE={},QA={},QORIG={},QE_DB=null,QE_SEL=null;
+const QFIELDS=['q','f','c','a','e','m','nw','t'];
+function initQEdits(db){QE_DB=db;try{db.collection('cfg').onSnapshot(snap=>{const e={},a={};snap.docs.forEach(d=>{const x=d.data();if(d.id.startsWith('qe_'))e[d.id.slice(3)]=x;else if(d.id.startsWith('qa_'))a[d.id.slice(3)]=x});QE=e;QA=a;applyQEdits()},()=>{})}catch(e){}}
+function applyQEdits(){if(!BANK.length&&!RETIRED.length){setTimeout(applyQEdits,500);return}
+ // restore originals, then apply current edits
+ for(const [id,o] of Object.entries(QORIG)){const q=BYID[id];if(q){QFIELDS.forEach(k=>delete q[k]);Object.assign(q,o)}}QORIG={};
+ for(const [id,ed] of Object.entries(QE)){const q=BYID[id];if(!q)continue;QORIG[id]=Object.fromEntries(QFIELDS.filter(k=>k in q).map(k=>[k,q[k]]));QFIELDS.forEach(k=>{if(k in ed)q[k]=ed[k]});q.edited=ed.at||1}
+ BANK=BANK.filter(q=>q.exam!=='adm');Object.keys(BYID).forEach(k=>{if(BYID[k].exam==='adm')delete BYID[k]});
+ const add=Object.values(QA).filter(q=>q&&q.id&&q.q).sort((a,b)=>(a.at||0)-(b.at||0)).map((q,i)=>({...q,exam:'adm',n:i+1,law:'ok'}));
+ BANK=BANK.concat(add);add.forEach(q=>BYID[q.id]=q);QMAP=null;
+ $('#hbadge').textContent=BANK.length+' questions loaded';$('#s-q').textContent=BANK.length;fillSources();if(typeof updCount==='function')updCount();
+ if(curView==='qedit')renderQEdit();if(P&&!P.done&&curView==='practice'){P.qs=P.qs.map(x=>BYID[x.id]||x);renderQ()}}
+function qeList(){const f=($('#qe-q').value||'').trim().toLowerCase(),t=$('#qe-t').value,w=$('#qe-w').value;
+ let qs=BANK.concat(RETIRED);if(t!=='all')qs=qs.filter(q=>q.t===t);if(w==='edited')qs=qs.filter(q=>QE[q.id]);if(w==='added')qs=qs.filter(q=>q.exam==='adm');
+ if(f)qs=qs.filter(q=>q.id.toLowerCase().includes(f)||(q.q+' '+Object.values(q.c||{}).join(' ')+' '+(q.e||'')).toLowerCase().includes(f));return qs}
+function renderQEdit(){const el=$('#qe-list');if(!el)return;if(!U.admin){el.innerHTML='<p class="muted">This page is for the site admin only.</p>';return}
+ const qs=qeList();$('#qe-n').textContent=`${qs.length} question${qs.length===1?'':'s'} · ${Object.keys(QE).length} edited · ${Object.keys(QA).length} added by you`;
+ el.innerHTML=qs.slice(0,60).map(q=>`<div class="thread"><div class="small muted">${esc(q.exam==='adm'?'Added by you':qLabel(q))} · ${esc(TN[q.t]||q.t)} · answer ${esc(q.a||'–')}${QE[q.id]?' · <span class="pill amber">edited</span>':''}${q.law==='old'?' · <span class="pill red">retired</span>':''}</div>${esc(q.q.slice(0,180))}${q.q.length>180?'…':''} <button class="btn btn-ghost btn-sm" data-qe="${esc(q.id)}">Edit</button></div>`).join('')+(qs.length>60?`<p class="small muted">Showing 60 of ${qs.length}. Search to narrow it down.</p>`:'')||'<p class="muted">No questions match.</p>'}
+function qeForm(q,isNew){QE_SEL=isNew?null:q.id;const c=q.c||{};
+ $('#qe-form').innerHTML=`<h3>${isNew?'Add a new question':'Edit '+esc(q.exam==='adm'?'your question':qLabel(q))}</h3>
+ ${isNew?'':`<p class="small muted">Your changes replace what students see the next time their page loads (open pages update on their own). ${QE[q.id]?'This question has your edits. Press "Undo my edits" to go back to the original.':''}</p>`}
+ <label class="f">Topic</label><select id="qe-ft">${TOPICS.map(t=>`<option value="${t.id}" ${q.t===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
+ <label class="f">Facts shared by several questions (optional)</label><textarea id="qe-ff" rows="2">${esc(q.f||'')}</textarea>
+ <label class="f">Question</label><textarea id="qe-fq" rows="4">${esc(q.q||'')}</textarea>
+ ${['A','B','C','D','E'].map(k=>`<label class="f">Choice ${k}${k==='E'?' (leave empty if there are only four)':''}</label><input type="text" id="qe-c${k}" value="${esc(c[k]||'')}">`).join('')}
+ <label class="f">Correct answer</label><select id="qe-fa">${['A','B','C','D','E'].map(k=>`<option ${q.a===k?'selected':''}>${k}</option>`).join('')}</select>
+ <label class="f">Plain explanation shown after answering</label><textarea id="qe-fe" rows="3">${esc(q.e||'')}</textarea>
+ <label class="f">Where in the MPEP</label><input type="text" id="qe-fm" value="${esc(q.m||'')}" placeholder="MPEP § 2152.01">
+ <label class="f">Today's law note (optional)</label><textarea id="qe-fn" rows="2">${esc(q.nw||'')}</textarea>
+ <div class="row" style="margin-top:12px"><button class="btn btn-blue" id="qe-save" data-new="${isNew?1:''}" data-id="${esc(q.id||'')}">${isNew?'Add for students':'Save for students'}</button>
+ ${!isNew&&QE[q.id]?'<button class="btn btn-ghost" id="qe-undo">Undo my edits</button>':''}${!isNew&&q.exam==='adm'?'<button class="btn btn-red" id="qe-del">Delete this question</button>':''}<button class="btn btn-ghost" id="qe-cancel">Close</button></div>`;
+ $('#qe-form').hidden=false;$('#qe-form').scrollIntoView({behavior:'smooth'})}
+function qeRead(){const c={};['A','B','C','D','E'].forEach(k=>{const v=$('#qe-c'+k).value.trim();if(v)c[k]=v});
+ return {t:$('#qe-ft').value,f:$('#qe-ff').value.trim(),q:$('#qe-fq').value.trim(),c,a:$('#qe-fa').value,e:$('#qe-fe').value.trim(),m:$('#qe-fm').value.trim(),nw:$('#qe-fn').value.trim()}}
+async function qeSave(b){const x=qeRead();if(!x.q){notify('Type the question first.','warn');return}if(Object.keys(x.c).length<2){notify('Add at least two choices.','warn');return}if(!x.c[x.a]){notify(`The correct answer (${x.a}) has no text.`,'warn');return}
+ if(!x.f)delete x.f;if(!x.nw)delete x.nw;b.disabled=true;
+ try{if(b.dataset.new){const id='adm-'+uid8();await QE_DB.doc('cfg/qa_'+id).set({...x,id,at:Date.now()});notify('Question added. Students see it under "Added by the admin" and in its topic.')}
+  else{const id=b.dataset.id,orig=QORIG[id]||BYID[id];const diff={};QFIELDS.forEach(k=>{const a=JSON.stringify(x[k]??''),o=JSON.stringify(orig[k]??'');if(a!==o)diff[k]=x[k]??''});
+   if(BYID[id]&&BYID[id].exam==='adm'){await QE_DB.doc('cfg/qa_'+id).set({...QA[id],...x,id,up:Date.now()})}
+   else if(!Object.keys(diff).length&&!QE[id]){notify('Nothing changed.');b.disabled=false;return}
+   else await QE_DB.doc('cfg/qe_'+id).set({...diff,at:Date.now()});notify('Saved. Students see the new wording when their page loads.')}
+  $('#qe-form').hidden=true}catch(e){notify('Could not save. Check that you are signed in as the admin.','err')}b.disabled=false}
+$('#v-qedit')&&$('#v-qedit').addEventListener('click',async e=>{const t=e.target;
+ const ed=t.closest('[data-qe]');if(ed){qeForm(BYID[ed.dataset.qe],false);return}
+ if(t.id==='qe-new')qeForm({t:'t102',c:{}},true);
+ if(t.id==='qe-save')qeSave(t);
+ if(t.id==='qe-cancel')$('#qe-form').hidden=true;
+ if(t.id==='qe-undo'&&QE_SEL){try{await QE_DB.doc('cfg/qe_'+QE_SEL).delete();notify('Back to the original wording.');$('#qe-form').hidden=true}catch(e){notify('Could not undo.','err')}}
+ if(t.id==='qe-del'&&QE_SEL){const id=QE_SEL,keep=QA[id];try{await QE_DB.doc('cfg/qa_'+id).delete();$('#qe-form').hidden=true;notify('Question deleted.','',()=>QE_DB.doc('cfg/qa_'+id).set(keep))}catch(e){notify('Could not delete.','err')}}});
+['#qe-q','#qe-t','#qe-w'].forEach(sel=>{const el=$(sel);if(el)el.addEventListener(sel==='#qe-q'?'input':'change',renderQEdit)});
+
 // ───────── admin statistics ─────────
 let statsAll=[];
 function initStats(db){try{db.collection('stats').onSnapshot(s=>{statsAll=s.docs.map(d=>({uid:d.id,...d.data()}));if(curView==='stats')renderStats()},()=>{})}catch(e){}}
 $('#st-search')&&$('#st-search').addEventListener('input',()=>renderStats());
 function renderStats(){if(!U.admin){$('#st-kpi').innerHTML='<p class="muted">This page is for the site admin only.</p>';$('#st-topics').innerHTML=$('#st-qs').innerHTML=$('#st-users').innerHTML='';return}
  const us=statsAll.filter(u=>u.c+u.w>0);const tot=us.reduce((a,u)=>a+u.c+u.w,0),ok=us.reduce((a,u)=>a+u.c,0);const wk=Date.now()-7*864e5;
- $('#st-kpi').innerHTML=[[us.length,'students who have practised'],[us.filter(u=>u.last>wk).length,'active in the last 7 days'],[tot.toLocaleString(),'answers given'],[tot?Math.round(ok/tot*100)+'%':'–','answered correctly overall']].map(([n,l])=>`<div class="card"><b style="font:600 30px Lora,serif">${esc(n)}</b><div class="small muted">${esc(l)}</div></div>`).join('');
+ $('#st-kpi').innerHTML=[[statsAll.length,'people signed in to the site'],[us.length,'students who have practised'],[us.filter(u=>u.last>wk).length,'active in the last 7 days'],[tot.toLocaleString(),'answers given'],[tot?Math.round(ok/tot*100)+'%':'–','answered correctly overall']].map(([n,l])=>`<div class="card"><b style="font:600 30px Lora,serif">${esc(n)}</b><div class="small muted">${esc(l)}</div></div>`).join('');
  const bt={};us.forEach(u=>{for(const [t,x] of Object.entries(u.by||{})){bt[t]=bt[t]||{c:0,w:0,n:0};bt[t].c+=x.c;bt[t].w+=x.w;bt[t].n++}});
  const tr=Object.entries(bt).filter(([t,x])=>TN[t]&&x.c+x.w).map(([t,x])=>({t,...x,r:x.w/(x.c+x.w)})).sort((a,b)=>b.r-a.r);
  $('#st-topics').innerHTML=tr.length?tr.map(x=>{const p=Math.round(x.r*100);return `<div class="trow"><span>${esc(TN[x.t])}<br><span class="small muted">${x.c+x.w} answers · ${x.n} students</span></span><div class="bar"><i style="width:${p}%;background:${p>=50?'var(--red)':p>=30?'var(--amber)':'var(--green)'}"></i></div><span class="n">${p}% wrong</span></div>`}).join(''):'<p class="muted small">No answers yet.</p>';
@@ -637,8 +694,8 @@ function renderStats(){if(!U.admin){$('#st-kpi').innerHTML='<p class="muted">Thi
  const top=Object.entries(mq).filter(([q])=>BYID[q]).sort((a,b)=>b[1].s-a[1].s||b[1].n-a[1].n).slice(0,12);
  $('#st-qs').innerHTML=top.length?top.map(([q,x])=>`<div class="thread"><div class="small muted">${esc(qLabel(BYID[q]))} · missed by ${x.s} student${x.s>1?'s':''} · answer ${esc(BYID[q].a)}</div>${esc(BYID[q].q.slice(0,160))}… <button class="btn btn-ghost btn-sm" data-stq="${esc(q)}">Open</button></div>`).join(''):'<p class="muted small">No misses yet.</p>';
  const f=($('#st-search').value||'').toLowerCase();
- const rows=us.filter(u=>!f||(u.name||'').toLowerCase().includes(f)).sort((a,b)=>b.last-a.last);
- $('#st-users').innerHTML=rows.length?`<div class="tbl"><table class="stack"><thead><tr><th>Username</th><th>Answers</th><th>Correct</th><th>Weakest topic</th><th>Last active</th></tr></thead><tbody>${rows.map(u=>{const t=Object.entries(u.by||{}).filter(([k,x])=>TN[k]&&x.c+x.w>=3).sort((a,b)=>b[1].w/(b[1].c+b[1].w)-a[1].w/(a[1].c+a[1].w))[0];return `<tr><td>${esc(u.name||'No username yet')}</td><td>${u.c+u.w}</td><td>${Math.round(u.c/(u.c+u.w)*100)}%</td><td>${t?esc(TN[t[0]]):'–'}</td><td>${u.last?fmtD(u.last):'–'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted small">No students yet.</p>'}
+ const rows=statsAll.filter(u=>!f||(u.name||'').toLowerCase().includes(f)).sort((a,b)=>(b.last||b.up||0)-(a.last||a.up||0));renderBillAdmin();
+ $('#st-users').innerHTML=rows.length?`<div class="tbl"><table class="stack"><thead><tr><th>Username</th><th>Answers</th><th>Correct</th><th>Weakest topic</th><th>Last active</th><th>Saving plan</th></tr></thead><tbody>${rows.map(u=>{const t=Object.entries(u.by||{}).filter(([k,x])=>TN[k]&&x.c+x.w>=3).sort((a,b)=>b[1].w/(b[1].c+b[1].w)-a[1].w/(a[1].c+a[1].w))[0];return `<tr><td>${esc(u.name||'No username yet')}</td><td>${u.c+u.w}</td><td>${u.c+u.w?Math.round(u.c/(u.c+u.w)*100)+'%':'–'}</td><td>${t?esc(TN[t[0]]):'–'}</td><td>${u.last?fmtD(u.last):'–'}</td><td>${(()=>{const s=SUBS_ALL[u.uid];const lab=!s?'None':s.status==='comp'?'Free access':planOk(s)?'Paying':'Ended';return `${lab} <button class="btn btn-ghost btn-sm" data-comp="${esc(u.uid)}">${s&&s.status==='comp'?'Remove free access':'Give free access'}</button>`})()}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted small">No students yet.</p>'}
 $('#st-qs').addEventListener('click',e=>{const b=e.target.closest('[data-stq]');if(b){go('practice');startPractice([BYID[b.dataset.stq]],'study')}});
 
 // ───────── video autoplay ─────────
@@ -812,7 +869,7 @@ $('#fc-make').onclick=async()=>{const name=$('#fc-name').value.trim();if(!name){
  let {cards,skip}=parseCards($('#fc-paste').value);const f=$('#fc-file').files[0];
  if(f){try{cards=cards.concat(await cardsFromFile(f))}catch(e){notify('Could not read that file.','err');return}}
  if(!cards.length){notify('Add at least one card, like: Term :: Meaning','warn');return}
- const id=uid8();await S.put('decks',id,{name,cards,at:Date.now()});$('#fc-name').value=$('#fc-paste').value='';$('#fc-file').value='';
+ const id=uid8();await S.put('decks',id,{name,cards,at:Date.now(),gen:GEN});$('#fc-name').value=$('#fc-paste').value='';$('#fc-file').value='';
  FC.deck='my:'+id;FC.i=0;FC.list=null;FC.view='study';renderFlash();notify(`Deck made with ${cards.length} cards.${skip?` ${skip} line${skip>1?'s':''} had no "::" and ${skip>1?'were':'was'} skipped.`:''}`)};
 
 // ───────── short narrated videos (any deck) ─────────
@@ -879,4 +936,89 @@ applyMode(true);renderPlaylist();fillSources();refreshCounts();route();
 const loadScript=src=>new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
 fetch('data/bank.json').then(r=>r.json()).catch(()=>loadScript('data/bank.js').then(()=>window.PB_BANK)).then(all=>{RETIRED=all.filter(q=>q.law==='old');const b=all.filter(q=>q.law!=='old');BANK=b;BYID=Object.fromEntries(all.map(q=>[q.id,q]));all.forEach(q=>(q.dups||[]).forEach(d=>{if(!BYID[d])BYID[d]=q}));QMAP=null;$('#hbadge').textContent=b.length+' questions loaded';fetch('data/predicted.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>loadScript('data/predicted.js').then(()=>window.PB_PRED)).then(pr=>{if(!pr||!pr.length)return;PRED=pr;BANK=BANK.concat(pr);pr.forEach(q=>BYID[q.id]=q);QMAP=null;$('#hbadge').textContent=BANK.length+' questions loaded';$('#s-q').textContent=BANK.length;fillSources();updCount();if(curView==='patterns')renderPatterns();rerenderData()}).catch(()=>{});fetch('data/finals.json').then(r=>r.json()).catch(()=>loadScript('data/finals.js').then(()=>window.PB_FINALS)).then(f=>{FINALS=f||[];renderFinals()}).catch(()=>{});$('#s-q').textContent=b.length;updCount();rerenderData();setTimeout(offerResume,800)}).catch(()=>{$('#hbadge').textContent='Questions could not load'});
 loadPatterns();initSync();
+
+// ───────── saved projects in Other exams (a paid plan; price and limit set by the admin) ─────────
+// A project is a snapshot of the Other exams workspace: its uploaded exams, their scores, its decks and Review later items.
+// Projects live in the student's own account (kind 'projects'). The plan lives in subs/<user id>, which only the
+// payment service or the admin can write. Price and limit live in cfg/billing.
+function planOk(s){return !!(s&&PAID_ST.includes(s.status)&&(!s.until||s.until>Date.now()-3*864e5))}
+function canSave(){if(U.admin)return true;if(!U.id)return false;if(!BILL.on)return true;return planOk(SUB)}
+function money(n){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:(BILL.cur||'usd').toUpperCase()}).format(n)}catch(e){return '$'+Number(n).toFixed(2)}}
+function initBilling(db){
+ try{db.doc('cfg/billing').onSnapshot(s=>{if(s.exists){const d=s.data()||{};BILL={...BILL,...d}}renderProj();if(curView==='stats')renderStats()},()=>{})}catch(e){}
+ if(U.id)try{db.doc('subs/'+U.id).onSnapshot(s=>{const was=planOk(SUB);SUB=s.exists?s.data():null;if(!was&&planOk(SUB)&&/[?&]paid=1/.test(location.search))notify('Thank you. Your saving plan is on, so you can save your projects now.');renderProj()},()=>{})}catch(e){}
+ if(U.admin)try{db.collection('subs').onSnapshot(s=>{SUBS_ALL=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(curView==='stats')renderStats()},()=>{})}catch(e){}
+ setInterval(pjAuto,60000);addEventListener('pagehide',pjAuto)}
+function wsUps(){return Object.entries(S.d.uploads).filter(([i,u])=>u&&u.gen!==false)}
+function wsSnap(){const ids=new Set(wsUps().map(([i])=>i));const inWs=k=>{const m=/^u:([^:]+):/.exec(k);return !!(m&&ids.has(m[1]))};
+ return {uploads:Object.fromEntries(wsUps()),stats:Object.fromEntries(Object.entries(S.d.stats).filter(([k])=>inWs(k))),
+  decks:Object.fromEntries(Object.entries(S.d.decks).filter(([i,d])=>d&&d.gen)),
+  review:Object.fromEntries(Object.entries(S.d.review).filter(([i,r])=>inWs(String((r&&r.id)||'')+':')||String((r&&r.id)||'').startsWith('u:')))}}
+function wsEmpty(){const s=wsSnap();return !Object.keys(s.uploads).length&&!Object.keys(s.decks).length}
+function wsKey(){const s=wsSnap();return JSON.stringify([Object.keys(s.uploads).sort(),Object.values(s.stats).reduce((a,x)=>a+x.c+x.w,0),Object.keys(s.decks).length,Object.keys(s.review).length])}
+function curProj(){const id=PG().proj;return id&&S.d.projects[id]?id:null}
+async function pjWrite(id,name){const snap=wsSnap();const old=S.d.projects[id]||{};
+ await S.put('projects',id,{name,at:old.at||Date.now(),up:Date.now(),ne:Object.keys(snap.uploads).length,nq:Object.values(snap.uploads).reduce((a,u)=>a+(u.qs||[]).length,0),...snap});
+ PG().proj=id;PG().projName=name;savePG();PJ_LAST=wsKey()}
+function pjAuto(){const id=curProj();if(!id||!canSave())return;if(wsKey()===PJ_LAST)return;pjWrite(id,S.d.projects[id].name).catch(()=>{})}
+async function saveProj(asNew){if(!canSave()){pjPay();return}
+ const name=(($('#pj-name')||{}).value||'').trim()||((wsUps()[0]||[])[1]||{}).name||'Untitled project';let id=asNew?null:curProj();
+ if(!id&&!U.admin&&Object.keys(S.d.projects).length>=BILL.max){notify(`You can save up to ${BILL.max} projects. Delete one to save another.`,'err');return}
+ if(wsEmpty()){notify('Upload an exam or make a deck first, then save it as a project.','err');return}
+ await pjWrite(id||'pj'+uid8(),name);notify('Project saved. Open it again any time from My projects.');renderProj()}
+async function clearWs(){const c=wsSnap();
+ for(const i of Object.keys(c.uploads))await S.del('uploads',i);for(const i of Object.keys(c.decks))await S.del('decks',i);for(const i of Object.keys(c.review))await S.del('review',i);
+ for(const k of Object.keys(c.stats))delete S.d.stats[k];if(PG().sess&&PG().sess.gen)delete PG().sess;
+ S.saveLocal();if(S.synced){try{await S.col().doc('stats').set({kind:'stats',item:S.d.stats})}catch(e){syncFail(e)}}}
+async function afterWs(){S.saveLocal();if(S.synced)S.col().doc('stats').set({kind:'stats',item:S.d.stats}).catch(syncFail);savePG();PJ_LAST=wsKey();
+ fillSources();fillTopicSel();applyMode(true);renderOverall();renderUploads();rerenderData();renderProj()}
+async function pjGo(act,id){ // act: open | new
+ const cur=curProj();
+ if(cur&&canSave())await pjWrite(cur,S.d.projects[cur].name);
+ else if(!cur&&!wsEmpty()&&!(PJ_PEND&&PJ_PEND.ok)){PJ_PEND={act,id};renderProj();return}
+ PJ_PEND=null;await clearWs();
+ if(act==='open'){const p=S.d.projects[id];for(const [i,u] of Object.entries(p.uploads||{}))await S.put('uploads',i,u);for(const [i,d] of Object.entries(p.decks||{}))await S.put('decks',i,d);for(const [i,r] of Object.entries(p.review||{}))await S.put('review',i,r);
+  Object.assign(S.d.stats,p.stats||{});S.saveLocal();if(S.synced){try{await S.col().doc('stats').set({kind:'stats',item:S.d.stats})}catch(e){syncFail(e)}}PG().proj=id;PG().projName=p.name;notify('Opened '+p.name+'.')}
+ else{PG().proj=null;PG().projName='';notify('New project started. Upload an exam to begin.')}
+ await afterWs()}
+function pjPay(){const b=$('#pj-pay');if(b){b.hidden=false;b.scrollIntoView({behavior:'smooth',block:'center'})}}
+async function pjCheckout(kind){const A=window.PB_ACCOUNT;
+ if(!A||!A[kind]){notify('Payments work on the site\'s own web address. Ask the admin for access in the meantime.','err');return}
+ if(!A.signedIn()){A.open('up');return}
+ const b=$(kind==='portal'?'#pj-manage':'#pj-sub');if(b)b.disabled=true;
+ try{await A[kind]()}catch(e){notify('The payment page could not open. Try again in a minute.','err');if(b)b.disabled=false}}
+function renderProj(){const el=$('#pj-card');if(!el)return;const ok=canSave(),ps=Object.entries(S.d.projects).sort((a,b)=>(b[1].up||0)-(a[1].up||0)),cur=curProj();
+ const signed=!!U.id,stripe=SUB&&SUB.sub&&planOk(SUB);
+ const plan=U.admin?'<span class="pill green">Admin: saving is always on</span>':!BILL.on&&signed?'<span class="pill green">Saving is free right now</span>':planOk(SUB)?`<span class="pill green">${SUB.status==='comp'?'Free access from the admin':'Saving plan active'}</span>`:'<span class="pill">Not saving</span>';
+ let h=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">My projects</h3>${plan}</div>
+ <p class="small muted" style="margin:6px 0 10px">A project keeps a set of uploaded exams together with your scores, decks and Review later list for them, so you can switch between subjects and come back later.${ok?` You have saved ${ps.length} of ${U.admin?'unlimited':BILL.max}.`:''}</p>
+ <label class="f" for="pj-name">Working on</label><div class="row"><input type="text" id="pj-name" maxlength="60" style="flex:1;min-width:200px" placeholder="Name this project, for example: CPA exam" value="${esc(cur?S.d.projects[cur].name:(PG().projName||''))}">
+ <button class="btn btn-blue btn-sm" id="pj-save">${cur?'Save changes':'Save project'}</button>${cur?'<button class="btn btn-ghost btn-sm" id="pj-saveas">Save as a new project</button>':''}<button class="btn btn-ghost btn-sm" id="pj-new">Start a new project</button></div>
+ <p class="small muted" style="margin-top:6px">${cur?'Changes to this project save on their own every minute and when you switch projects.':wsEmpty()?'Nothing here yet. Upload an exam below to begin.':'This work is not saved as a project yet.'}</p>`;
+ if(PJ_PEND)h+=`<div class="notice" style="margin-top:10px"><b>Your current work is not saved as a project.</b> If you go on, its uploaded exams and scores are removed from this workspace.<div class="row" style="margin-top:8px">${ok?'<button class="btn btn-blue btn-sm" id="pj-pend-save">Save it first</button>':''}<button class="btn btn-ghost btn-sm" id="pj-pend-go">Go on without saving</button><button class="btn btn-ghost btn-sm" id="pj-pend-x">Cancel</button></div></div>`;
+ h+=`<div id="pj-pay" class="notice" style="margin-top:10px" ${ok?'hidden':''}><b>Save your projects for ${money(BILL.price)} a month.</b> Keep up to ${BILL.max} projects in your account and open them again on any device. Cancel any time.
+  <div class="row" style="margin-top:8px">${!signed&&!window.PB_ACCOUNT?'<span class="small">Sign in to the site first.</span>':!window.PB_ACCOUNT||!window.PB_ACCOUNT.checkout?'<span class="small">Payments open on the site\'s own web address. In this preview, the admin can give you access.</span>':`<button class="btn btn-blue btn-sm" id="pj-sub">${signed?'Subscribe for '+money(BILL.price)+' a month':'Sign in to subscribe'}</button><span class="small muted">Secure card payment through Stripe.</span>`}</div></div>`;
+ if(stripe)h+=`<div class="row" style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="pj-manage">Manage or cancel my plan</button>${SUB.until?`<span class="small muted">${SUB.cancel?'Ends':'Renews'} ${fmtD(SUB.until)}</span>`:''}</div>`;
+ h+=ps.length?`<div class="tbl" style="margin-top:12px"><table class="stack"><thead><tr><th>Project</th><th>Exams</th><th>Questions</th><th>Last saved</th><th></th></tr></thead><tbody>${ps.map(([i,p])=>`<tr><td>${esc(p.name)}${i===cur?' <span class="pill green">Open now</span>':''}</td><td>${p.ne||0}</td><td>${p.nq||0}</td><td>${fmtD(p.up||p.at)}</td><td><div class="row">${i===cur?'':`<button class="btn btn-blue btn-sm" data-pjo="${i}" ${ok?'':'disabled title="Your saving plan is off"'}>Open</button>`}<button class="btn btn-ghost btn-sm" data-pjd="${i}">Delete</button></div></td></tr>`).join('')}</tbody></table></div>${ok?'':'<p class="small muted">Your saved projects are kept. Turn your plan back on to open them.</p>'}`:'';
+ el.innerHTML=h}
+$('#pj-card')&&$('#pj-card').addEventListener('click',async e=>{const t=e.target;if(t.disabled)return;
+ if(t.id==='pj-save')saveProj(false);if(t.id==='pj-saveas')saveProj(true);if(t.id==='pj-new')pjGo('new');
+ if(t.id==='pj-sub')pjCheckout('checkout');if(t.id==='pj-manage')pjCheckout('portal');
+ if(t.id==='pj-pend-x'){PJ_PEND=null;renderProj()}
+ if(t.id==='pj-pend-go'){const p=PJ_PEND;PJ_PEND={...p,ok:1};await pjGo(p.act,p.id)}
+ if(t.id==='pj-pend-save'){const p=PJ_PEND;PJ_PEND=null;await saveProj(true);if(curProj()){PJ_PEND={...p,ok:1};await pjGo(p.act,p.id)}}
+ const o=t.closest('[data-pjo]'),d=t.closest('[data-pjd]');
+ if(o){if(!canSave()){pjPay();return}await pjGo('open',o.dataset.pjo)}
+ if(d){const id=d.dataset.pjd,p=S.d.projects[id];await S.del('projects',id);if(PG().proj===id){PG().proj=null;savePG()}renderProj();notify('Project deleted.','',async()=>{await S.put('projects',id,p);renderProj()})}});
+$('#pj-card')&&$('#pj-card').addEventListener('change',e=>{if(e.target.id==='pj-name'){const id=curProj(),n=e.target.value.trim();PG().projName=n;savePG();if(id&&n&&canSave()){S.put('projects',id,{...S.d.projects[id],name:n})}}});
+// admin: price, limit, free access
+function renderBillAdmin(){const el=$('#bl-card');if(!el||!U.admin)return;const subs=Object.values(SUBS_ALL);const paying=subs.filter(s=>s.sub&&planOk(s)).length,comp=subs.filter(s=>s.status==='comp').length;
+ if(!el.dataset.ready){el.dataset.ready=1;$('#bl-on').checked=BILL.on!==false;$('#bl-price').value=BILL.price;$('#bl-max').value=BILL.max;$('#bl-cur').value=BILL.cur||'usd'}
+ $('#bl-sum').textContent=`${paying} paying ${paying===1?'student':'students'} · ${comp} with free access · ${money(BILL.price)} a month · up to ${BILL.max} projects each`}
+$('#bl-save')&&($('#bl-save').onclick=async()=>{const price=Math.round(parseFloat($('#bl-price').value)*100)/100,max=parseInt($('#bl-max').value,10),cur=($('#bl-cur').value||'usd').toLowerCase().replace(/[^a-z]/g,'').slice(0,3);
+ if(!(price>=0.5&&price<=999)){notify('Set a price between 0.50 and 999.','err');return}if(!(max>=1&&max<=500)){notify('Set a project limit between 1 and 500.','err');return}
+ try{await S.db.doc('cfg/billing').set({on:$('#bl-on').checked,price,max,cur:cur||'usd',up:Date.now()});notify('Saved. New subscribers pay '+money(price)+' a month. Students who already pay keep their price until they sign up again.')}catch(e){notify('Could not save.','err')}});
+$('#st-users')&&$('#st-users').addEventListener('click',async e=>{const b=e.target.closest('[data-comp]');if(!b||!U.admin)return;const uid=b.dataset.comp,s=SUBS_ALL[uid];
+ try{if(s&&s.status==='comp')await S.db.doc('subs/'+uid).delete();else await S.db.doc('subs/'+uid).set({status:'comp',by:'admin',at:Date.now()});notify('Saved.')}catch(err){notify('Could not save.','err')}});
+
 }
