@@ -1,6 +1,6 @@
 # Patent Bar Study Center
 
-A study site for the USPTO patent bar exam: 25 topic videos plus a site tour, 800 past exam questions (2000 to 2003) with model answers, the original exam PDFs, notes, review-later, custom study topics, timers and four final exams.
+A study site for the USPTO patent bar exam: 25 topic videos plus a site tour, past exam questions from 1997 to 2003 (779 after repeats and retired rules were removed) with model answers, the original exam PDFs, notes, review-later, custom study topics, timers and four final exams.
 
 ## Put it on GitHub Pages
 
