@@ -29,5 +29,5 @@ window.PB_CONFIG={
 
   // true: students must sign in before they can use the site.
   // false: signing in is optional, but recommended so progress is never lost.
-  requireSignIn:false
+  requireSignIn:true
 };
