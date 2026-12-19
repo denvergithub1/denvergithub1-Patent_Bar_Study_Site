@@ -103,11 +103,20 @@ function friendly(e){const m=(e&&e.message)||'Something went wrong.';if(/invalid
 function side(){const st=document.getElementById('sync-st');if(!st)return;let s=document.getElementById('acct-side');if(!s){s=el('<div class="acct-side" id="acct-side"></div>');st.after(s)}
   if(session){st.textContent='Your account ('+session.user.email+'), on every device';s.innerHTML='<button class="btn btn-ghost btn-sm" id="ac-out">Sign out</button>';s.querySelector('#ac-out').onclick=()=>sb.auth.signOut()}
   else{st.textContent='This browser only. Sign in to keep your progress safe in your own account.';s.innerHTML='<button class="btn btn-blue btn-sm" id="ac-in">Sign in or create account</button>';s.querySelector('#ac-in').onclick=()=>openBox('in')}}
+// Paid files in private storage (config.js privateContent:true). Supabase only signs a link for a student
+// whose patent bar plan is on, or for the admin (the rule is in supabase-setup.sql), so nobody else can download them.
+if(CFG.privateContent){
+  const FREE=CFG.freeVideos||['01-novelty-and-prior-art-102','how-to-use-this-site'],cache={};
+  const isPrivate=p=>/^data\/(bank|predicted)\.json$/.test(p)||/^exams\//.test(p)||(/^(videos|captions)\//.test(p)&&!FREE.some(f=>p.includes('/'+f+'.')));
+  window.PB_CONTENT={isPrivate,url:async p=>{await ready;if(!sb)return null;const c=cache[p];if(c&&c.t>Date.now())return c.u;
+    try{const {data,error}=await sb.storage.from(CFG.contentBucket||'course').createSignedUrl(p,6*3600);if(error||!data)return null;cache[p]={u:data.signedUrl,t:Date.now()+5*3600e3};return data.signedUrl}catch(e){return null}}};
+}
+
 // monthly saving plan: the server functions in supabase/functions open Stripe's own payment pages
-async function payPage(name){await ready;if(!sb)throw new Error('offline');if(!session){openBox('in');return}
-  const {data,error}=await sb.functions.invoke(name,{body:{back:location.origin+location.pathname}});
+async function payPage(name,plan){await ready;if(!sb)throw new Error('offline');if(!session){openBox('in');return}
+  const {data,error}=await sb.functions.invoke(name,{body:{back:location.origin+location.pathname,plan:plan==='pb'?'pb':'proj'}});
   if(error||!data||!/^https:\/\//.test(data.url||''))throw error||new Error('no payment page');location.href=data.url}
-window.PB_ACCOUNT={open:openBox,signedIn:()=>!!session,checkout:()=>payPage('create-checkout'),portal:()=>payPage('billing-portal')};
+window.PB_ACCOUNT={open:openBox,signedIn:()=>!!session,checkout:plan=>payPage('create-checkout',plan),portal:plan=>payPage('billing-portal',plan)};
 const boot=()=>ready.then(()=>{if(!sb)return;side();if(!session&&CFG.requireSignIn)openBox('in')});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();

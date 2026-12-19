@@ -100,7 +100,7 @@ async function initSync(){
   },e=>{clearTimeout(tm);$('#sync-st').textContent='This browser'});
  }catch(e){}
 }
-const U={user:null,id:null,owner:false,admin:false};let BILL={on:true,price:5,cur:'usd',max:10},SUB=null,SUBS_ALL={},PJ_PEND=null,PJ_LAST='';
+const U={user:null,id:null,owner:false,admin:false};let BILL={on:true,price:5,cur:'usd',max:10,pbOn:true,pbPrice:30,pbFree:20,pbTrial:0},SUB=null,SUBS_ALL={},PJ_PEND=null,PJ_LAST='';
 const PAID_ST=['active','trialing','comp','past_due'];
 
 
@@ -111,7 +111,7 @@ function route(){let v=(location.hash||'#start').slice(1);if(!VIEWS.includes(v))
  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='v-'+v));
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('active',a.dataset.v===v));
  if(v==='qedit'){$('#qe-t').innerHTML='<option value="all">All topics</option>'+TOPICS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');renderQEdit()}if(v==='notes')renderNotes();if(v==='review')renderReview();if(v==='start')renderProgress();if(v==='upload'){renderUploads();renderProj()}if(v==='practice')updCount();if(v==='topics')renderTopics();if(v==='stats')renderStats();if(v==='flash')renderFlash();if(v==='patterns')renderPatterns();if(v==='start')renderResume();if(v==='practice'&&!P)renderResume();if(v==='faq'&&!$('#howto').src)loadInto($('#howto'),'how-to-use-this-site',$('#howto-st'),false);
- updAskCtx();window.scrollTo(0,0)}
+ updAskCtx();if(typeof pbGate==='function')pbGate();window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 function go(v){if(location.hash==='#'+v)route();else location.hash=v}
 function rerenderData(){if(typeof renderProj==='function'&&curView==='upload')renderProj();renderFinals();renderResume();renderOverall();if(curView==='flash')renderFlash();if(curView==='topics')renderTopics();if(curView==='notes')renderNotes();if(curView==='review')renderReview();if(curView==='start')renderProgress();if(curView==='upload')renderUploads();fillSources();fillTopicSel();}
@@ -139,8 +139,13 @@ function renderPlaylist(){
 }
 // Media is fetched and handed to the player as blob: URLs, which the viewer's frame always allows.
 const MEDIA={};
+// Paid files (questions, videos, PDFs) can live in private storage on your own site: backend.js then sets
+// window.PB_CONTENT, which hands out short-lived links only to paying students and the admin.
+async function srcUrl(path){const C=window.PB_CONTENT;if(!C||!C.isPrivate(path))return path;return await C.url(path)}
+async function getJSON(path,js,g){const u=await srcUrl(path);if(!u)return null;try{const r=await fetch(u);if(!r.ok)throw 0;return await r.json()}catch(e){if(u!==path)throw e;await loadScript(js);return window[g]}}
+let PREVIEW=null;
 async function mediaUrl(path,type,onp){if(MEDIA[path])return MEDIA[path];
- const r=await fetch(path);if(!r.ok)throw new Error('HTTP '+r.status);
+ const su=await srcUrl(path);if(!su)throw new Error('locked');const r=await fetch(su);if(!r.ok)throw new Error('HTTP '+r.status);
  const total=+r.headers.get('content-length')||0;let blob;
  if(r.body&&r.body.getReader){const rd=r.body.getReader(),parts=[];let got=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(onp)onp(got,total)}blob=new Blob(parts,{type})}
  else blob=new Blob([await r.arrayBuffer()],{type});
@@ -169,7 +174,7 @@ async function diagnose(id,stEl){const u=new URL('videos/'+id+'.mp4',location.hr
    else why=`The file is there (${len?Math.round(len/1024)+' KB':'size unknown'}, type ${ct||'unknown'}) but this browser could not play it.`}}
  catch(e){why='The browser could not request the file ('+(e.message||e)+').'}
  stEl.innerHTML=`This video could not load from <a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>. ${esc(why)}`}
-function playVideo(id,topic,auto,fromQueue,start){const x=VIDEOS.find(v=>v.id===id);if(!x)return;curVid={...x,topic:topic||x.topic};const el=$('#vid');
+function playVideo(id,topic,auto,fromQueue,start){const x=VIDEOS.find(v=>v.id===id);if(!x)return;if(!GEN&&!pbOk()&&VIDEOS[0]&&id!==VIDEOS[0].id){if(auto&&!fromQueue&&!start)pbPay('videos');else if(!auto)pbPay('videos');return}curVid={...x,topic:topic||x.topic};const el=$('#vid');
  el.onloadedmetadata=start>5?()=>{el.onloadedmetadata=null;try{el.currentTime=Math.min(start,(el.duration||start+1)-1)}catch(e){}}:null;
  loadInto(el,id,$('#v-load'),auto);
  if(fromQueue||auto){const g=PG();g.vid={id,topic:curVid.topic,t:start||0};savePG()}
@@ -352,7 +357,7 @@ $('#p-area').addEventListener('click',e=>{
  const xb=t.closest('[data-xo]');if(xb){const k=xb.dataset.xo;const o=P.xo[q.id]=P.xo[q.id]||{};o[k]=!o[k];if(o[k]&&P.ans[q.id]===k&&P.mode==='exam')delete P.ans[q.id];renderQ();return}
  const mk=t.closest('mark.hl');if(mk&&getSelection().isCollapsed){const el=mk.closest('[data-hl]'),h=P.hl[q.id]||{},a=+mk.dataset.r;h[el.dataset.hl]=(h[el.dataset.hl]||[]).filter(r=>!(a>=r[0]&&a<r[1]));renderQ();return}
  if(t.id==='q-clr'){delete P.hl[q.id];delete P.xo[q.id];renderQ();return}
- const c=t.closest('.choice');if(c&&!c.disabled){const k=c.dataset.k;
+ const c=t.closest('.choice');if(c&&!c.disabled){const k=c.dataset.k;if(!pbCanAnswer(q)){pbPay('questions');return}
    if(P.mode==='study'){clockStop();P.ans[q.id]=k;if(q.a)S.stat(q.id,q.a==='*'||k===q.a,k,P.timed?P.qt[q.id]:0)}else P.ans[q.id]=k;renderQ();return}
  const pi=t.closest('.palette button');if(pi){P.i=+pi.dataset.i;renderQ();return}
  const sb=t.closest('[data-self]');if(sb){S.stat(q.id,sb.dataset.self==='ok','self',P.timed?P.qt[q.id]:0);P.ans[q.id]='self-'+sb.dataset.self;notify('Saved to your progress.');renderQ();return}
@@ -428,7 +433,7 @@ $('#v-topics').addEventListener('click',e=>{const g=a=>e.target.closest('['+a+']
 let FINALS=[];
 function renderFinals(){const el=$('#finals');if(!el)return;
  el.innerHTML=[1,2,3,4].map(n=>{const f=S.d.finals[n];const last=f&&f.h&&f.h[f.h.length-1];return `<div class="exam"><h4>Final exam ${n}</h4><p class="small muted">50 questions · 3 hours</p><p class="small" style="margin:6px 0">${f?`Best ${f.best} of ${f.n} (${Math.round(f.best/f.n*100)}%) · last ${last.s}/${last.n} on ${fmtD(last.at)}`:'Not taken yet'}</p><button class="btn btn-blue btn-sm" data-final="${n}" ${FINALS.length?'':'disabled'}>${f?'Take it again':'Start'}</button></div>`}).join('')}
-$('#finals').addEventListener('click',e=>{const b=e.target.closest('[data-final]');if(!b)return;const n=+b.dataset.final;clearInterval(timerI);P=null;
+$('#finals').addEventListener('click',e=>{const b=e.target.closest('[data-final]');if(!b)return;if(!GEN&&!pbOk()){pbPay('finals');return}const n=+b.dataset.final;clearInterval(timerI);P=null;
  $('#p-area').innerHTML=`<div class="card" style="margin-top:16px;max-width:820px"><h3>Final exam ${n}: directions</h3><ul class="facts small">
  <li>This session has 50 multiple-choice questions, each worth one point, and you have 3 hours. On the real exam there are two sessions like this one, 100 questions in all, and 90 of them are graded.</li>
  <li>Pick the one most correct answer. If (A) through (D) are all correct and (E) is "All of the above," (E) is the answer. If two or more choices are correct, the answer is the choice that includes every correct one.</li>
@@ -486,10 +491,10 @@ $('#exam-grid').innerHTML=EXAMS.map(e=>`<div class="exam"><h4>${e.label}</h4><di
 $('#exam-grid').addEventListener('click',e=>{const b=e.target.closest('[data-pdf]');if(b)openPdf(b.dataset.pdf);const x=e.target.closest('[data-ex]');if(x){$('#p-src').value=x.dataset.ex;$('#p-topic').value='all';$('#p-order').value='seq';go('practice');updCount()}});
 function pdfLabel(id){if(id.startsWith('up:'))return 'Uploaded PDF: '+((S.d.uploads[id.slice(3)]||{}).name||'');if(id==='1997-08-answers')return 'August 1997 model answers (morning and afternoon)';const m=id.match(/^(\d{4}-\d\d-(am|pm))-(questions|answers)$/);return m?`${EXL[m[1]]} ${m[3]==='questions'?'questions':'model answers'}`:id}
 async function openPdf(id,page){
- if(!window.pdfjsLib){notify('The PDF viewer could not load. Use Open PDF in new tab.','err');if(!id.startsWith('up:'))window.open(`exams/${id}.pdf`,'_blank');return}
- const url=id.startsWith('up:')?await idbGet(id.slice(3)):`exams/${id}.pdf`;
+ const url=id.startsWith('up:')?await idbGet(id.slice(3)):await srcUrl(`exams/${id}.pdf`);if(!url){pbPay('view');return}
+ if(!window.pdfjsLib){notify('The PDF viewer could not load. Use Open PDF in new tab.','err');if(!id.startsWith('up:'))window.open(url,'_blank');return}
  curPdf={id,page:1};
- $('#viewer-area').innerHTML=`<div class="viewer"><div><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">${esc(pdfLabel(id))}</h3><div class="row">${id.startsWith('up:')?'':`<a class="btn btn-ghost btn-sm" href="exams/${id}.pdf" target="_blank" rel="noopener">Open PDF in new tab</a>`}<button class="btn btn-ghost btn-sm" id="pv-close">Close</button></div></div><div class="pdfwrap" id="pdfwrap"><p style="color:#fff;padding:20px">Loading pages…</p></div></div>
+ $('#viewer-area').innerHTML=`<div class="viewer"><div><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">${esc(pdfLabel(id))}</h3><div class="row">${id.startsWith('up:')?'':`<a class="btn btn-ghost btn-sm" href="${esc(url)}" target="_blank" rel="noopener">Open PDF in new tab</a>`}<button class="btn btn-ghost btn-sm" id="pv-close">Close</button></div></div><div class="pdfwrap" id="pdfwrap"><p style="color:#fff;padding:20px">Loading pages…</p></div></div>
  <div class="side"><div class="card"><h3>Notes on this PDF</h3><p class="small muted">Notes are tagged with the page you are on.</p><label class="f" for="pv-page">Page</label><input type="text" id="pv-page" inputmode="numeric" value="1"><textarea id="pv-note" rows="5" style="margin-top:8px" placeholder="Type a note about this page"></textarea><div class="row" style="margin-top:8px"><button class="btn btn-blue btn-sm" id="pv-save">Save note</button><button class="btn btn-ghost btn-sm" id="pv-flag">Review this page later</button></div></div><div class="list" id="pv-notes"></div></div></div>`;
  $('#viewer-area').scrollIntoView({behavior:'smooth'});
  renderPdfNotes();
@@ -695,7 +700,7 @@ function renderStats(){if(!U.admin){$('#st-kpi').innerHTML='<p class="muted">Thi
  $('#st-qs').innerHTML=top.length?top.map(([q,x])=>`<div class="thread"><div class="small muted">${esc(qLabel(BYID[q]))} · missed by ${x.s} student${x.s>1?'s':''} · answer ${esc(BYID[q].a)}</div>${esc(BYID[q].q.slice(0,160))}… <button class="btn btn-ghost btn-sm" data-stq="${esc(q)}">Open</button></div>`).join(''):'<p class="muted small">No misses yet.</p>';
  const f=($('#st-search').value||'').toLowerCase();
  const rows=statsAll.filter(u=>!f||(u.name||'').toLowerCase().includes(f)).sort((a,b)=>(b.last||b.up||0)-(a.last||a.up||0));renderBillAdmin();
- $('#st-users').innerHTML=rows.length?`<div class="tbl"><table class="stack"><thead><tr><th>Username</th><th>Answers</th><th>Correct</th><th>Weakest topic</th><th>Last active</th><th>Saving plan</th></tr></thead><tbody>${rows.map(u=>{const t=Object.entries(u.by||{}).filter(([k,x])=>TN[k]&&x.c+x.w>=3).sort((a,b)=>b[1].w/(b[1].c+b[1].w)-a[1].w/(a[1].c+a[1].w))[0];return `<tr><td>${esc(u.name||'No username yet')}</td><td>${u.c+u.w}</td><td>${u.c+u.w?Math.round(u.c/(u.c+u.w)*100)+'%':'–'}</td><td>${t?esc(TN[t[0]]):'–'}</td><td>${u.last?fmtD(u.last):'–'}</td><td>${(()=>{const s=SUBS_ALL[u.uid];const lab=!s?'None':s.status==='comp'?'Free access':planOk(s)?'Paying':'Ended';return `${lab} <button class="btn btn-ghost btn-sm" data-comp="${esc(u.uid)}">${s&&s.status==='comp'?'Remove free access':'Give free access'}</button>`})()}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted small">No students yet.</p>'}
+ $('#st-users').innerHTML=rows.length?`<div class="tbl"><table class="stack"><thead><tr><th>Username</th><th>Answers</th><th>Correct</th><th>Weakest topic</th><th>Last active</th><th>Patent bar plan</th><th>Saving plan</th></tr></thead><tbody>${rows.map(u=>{const t=Object.entries(u.by||{}).filter(([k,x])=>TN[k]&&x.c+x.w>=3).sort((a,b)=>b[1].w/(b[1].c+b[1].w)-a[1].w/(a[1].c+a[1].w))[0];return `<tr><td>${esc(u.name||'No username yet')}</td><td>${u.c+u.w}</td><td>${u.c+u.w?Math.round(u.c/(u.c+u.w)*100)+'%':'–'}</td><td>${t?esc(TN[t[0]]):'–'}</td><td>${u.last?fmtD(u.last):'–'}</td>${['pb','proj'].map(pl=>{const x=subOf(SUBS_ALL[u.uid],pl);const lab=!x?'None':x.status==='comp'?'Free access':planOk(x)?'Paying':'Ended';return `<td>${lab} <button class="btn btn-ghost btn-sm" data-comp="${esc(u.uid)}" data-plan="${pl}">${x&&x.status==='comp'?'Remove free access':'Give free access'}</button></td>`}).join('')}</tr>`}).join('')}</tbody></table></div>`:'<p class="muted small">No students yet.</p>'}
 $('#st-qs').addEventListener('click',e=>{const b=e.target.closest('[data-stq]');if(b){go('practice');startPractice([BYID[b.dataset.stq]],'study')}});
 
 // ───────── video autoplay ─────────
@@ -713,11 +718,11 @@ $('#v-shuf').addEventListener('change',()=>{if(curVid)buildQueue(curVid.id,curVi
 $('#v-all').onclick=()=>{if($('#v-shuf').checked){const r=VIDEOS[Math.floor(Math.random()*VIDEOS.length)];playVideo(r.id,r.topic,true)}else playVideo(VIDEOS[0].id,TOPICS[0].id,true)};
 
 // ───────── progress, resume and study mode ─────────
-function applyMode(quiet){const was=GEN;GEN=PG().mode==='gen';document.body.classList.toggle('gen',GEN);
+function applyMode(quiet){const was=GEN;GEN=PG().mode==='gen';document.body.classList.toggle('gen',GEN);if(typeof pbGate==='function'&&typeof BANK!=='undefined')setTimeout(pbGate,0);
  $('#h-title').textContent=GEN?'My exams':'Patent Bar Prep';document.title=GEN?'Claim to Pass: My exams':'Claim to Pass: Patent Bar Prep';
  $('#m-pb').setAttribute('aria-pressed',!GEN);$('#m-gen').setAttribute('aria-pressed',GEN);
  const nu=Object.values(S.d.uploads).reduce((a,u)=>a+(u.qs||[]).length,0);
- if(GEN)$('#hbadge').textContent=nu?nu+' of your questions loaded':'Upload an exam to begin';else if(BANK.length)$('#hbadge').textContent=BANK.length+' questions loaded';
+ if(GEN)$('#hbadge').textContent=nu?nu+' of your questions loaded':'Upload an exam to begin';else if(BANK.length)$('#hbadge').textContent=PREVIEW?PREVIEW.total+' questions (free preview)':BANK.length+' questions loaded';
  if(was!==GEN||!quiet){fillSources();fillTopicSel();if(typeof updCount==='function'&&BANK)updCount();renderOverall();renderResume();if(curView==='start')renderProgress();if(curView==='flash'){FC.deck=null;renderFlash()}}
  if(GEN&&['videos','exams','mpep','topics'].includes(curView)&&!quiet)go('start')}
 function setMode(m){const g=PG();if((g.mode||'pb')===m)return;g.mode=m;savePG();P=null;clearInterval(timerI);$('#p-area').innerHTML='';applyMode(false);
@@ -934,19 +939,21 @@ function loadPatterns(){fetch('data/patterns.json').then(r=>{if(!r.ok)throw 0;re
 applyMode(true);renderPlaylist();fillSources();refreshCounts();route();
 {const lv=PG().vid;if(lv&&VIDEOS.some(v=>v.id===lv.id))playVideo(lv.id,lv.topic,false,false,lv.t);else playVideo(VIDEOS[0].id,TOPICS[0].id,false)}
 const loadScript=src=>new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
-fetch('data/bank.json').then(r=>r.json()).catch(()=>loadScript('data/bank.js').then(()=>window.PB_BANK)).then(all=>{RETIRED=all.filter(q=>q.law==='old');const b=all.filter(q=>q.law!=='old');BANK=b;BYID=Object.fromEntries(all.map(q=>[q.id,q]));all.forEach(q=>(q.dups||[]).forEach(d=>{if(!BYID[d])BYID[d]=q}));QMAP=null;$('#hbadge').textContent=b.length+' questions loaded';fetch('data/predicted.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>loadScript('data/predicted.js').then(()=>window.PB_PRED)).then(pr=>{if(!pr||!pr.length)return;PRED=pr;BANK=BANK.concat(pr);pr.forEach(q=>BYID[q.id]=q);QMAP=null;$('#hbadge').textContent=BANK.length+' questions loaded';$('#s-q').textContent=BANK.length;fillSources();updCount();if(curView==='patterns')renderPatterns();rerenderData()}).catch(()=>{});fetch('data/finals.json').then(r=>r.json()).catch(()=>loadScript('data/finals.js').then(()=>window.PB_FINALS)).then(f=>{FINALS=f||[];renderFinals()}).catch(()=>{});$('#s-q').textContent=b.length;updCount();rerenderData();setTimeout(offerResume,800)}).catch(()=>{$('#hbadge').textContent='Questions could not load'});
+getJSON('data/bank.json','data/bank.js','PB_BANK').then(async all=>{if(!all){PREVIEW=await (await fetch('data/preview.json')).json();all=PREVIEW.qs}RETIRED=all.filter(q=>q.law==='old');const b=all.filter(q=>q.law!=='old');BANK=b;BYID=Object.fromEntries(all.map(q=>[q.id,q]));all.forEach(q=>(q.dups||[]).forEach(d=>{if(!BYID[d])BYID[d]=q}));QMAP=null;$('#hbadge').textContent=PREVIEW?PREVIEW.total+' questions (free preview)':b.length+' questions loaded';(PREVIEW?Promise.resolve(null):getJSON('data/predicted.json','data/predicted.js','PB_PRED')).then(pr=>{if(!pr||!pr.length)return;PRED=pr;BANK=BANK.concat(pr);pr.forEach(q=>BYID[q.id]=q);QMAP=null;$('#hbadge').textContent=BANK.length+' questions loaded';$('#s-q').textContent=BANK.length;fillSources();updCount();if(curView==='patterns')renderPatterns();rerenderData()}).catch(()=>{});fetch('data/finals.json').then(r=>r.json()).catch(()=>loadScript('data/finals.js').then(()=>window.PB_FINALS)).then(f=>{FINALS=f||[];renderFinals()}).catch(()=>{});$('#s-q').textContent=PREVIEW?PREVIEW.total:b.length;updCount();rerenderData();setTimeout(offerResume,800)}).catch(()=>{$('#hbadge').textContent='Questions could not load'});
 loadPatterns();initSync();
 
 // ───────── saved projects in Other exams (a paid plan; price and limit set by the admin) ─────────
 // A project is a snapshot of the Other exams workspace: its uploaded exams, their scores, its decks and Review later items.
 // Projects live in the student's own account (kind 'projects'). The plan lives in subs/<user id>, which only the
 // payment service or the admin can write. Price and limit live in cfg/billing.
+function subOf(s,plan){if(!s)return null;if(s[plan])return s[plan];return plan==='proj'&&s.status?s:null}
+function pbOk(){return U.admin||BILL.pbOn===false||planOk(subOf(SUB,'pb'))}
 function planOk(s){return !!(s&&PAID_ST.includes(s.status)&&(!s.until||s.until>Date.now()-3*864e5))}
-function canSave(){if(U.admin)return true;if(!U.id)return false;if(!BILL.on)return true;return planOk(SUB)}
+function canSave(){if(U.admin)return true;if(!U.id)return false;if(!BILL.on)return true;return planOk(subOf(SUB,'proj'))}
 function money(n){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:(BILL.cur||'usd').toUpperCase()}).format(n)}catch(e){return '$'+Number(n).toFixed(2)}}
 function initBilling(db){
  try{db.doc('cfg/billing').onSnapshot(s=>{if(s.exists){const d=s.data()||{};BILL={...BILL,...d}}renderProj();if(curView==='stats')renderStats()},()=>{})}catch(e){}
- if(U.id)try{db.doc('subs/'+U.id).onSnapshot(s=>{const was=planOk(SUB);SUB=s.exists?s.data():null;if(!was&&planOk(SUB)&&/[?&]paid=1/.test(location.search))notify('Thank you. Your saving plan is on, so you can save your projects now.');renderProj()},()=>{})}catch(e){}
+ if(U.id)try{db.doc('subs/'+U.id).onSnapshot(s=>{const was=[planOk(subOf(SUB,'proj')),planOk(subOf(SUB,'pb'))];SUB=s.exists?s.data():null;if(/[?&]paid=1/.test(location.search)){if(!was[1]&&planOk(subOf(SUB,'pb')))notify('Thank you. Your patent bar plan is on, so everything is open.');else if(!was[0]&&planOk(subOf(SUB,'proj')))notify('Thank you. Your saving plan is on, so you can save your projects now.')}renderProj();pbGate();if(PREVIEW&&pbOk())location.reload()},()=>{})}catch(e){}
  if(U.admin)try{db.collection('subs').onSnapshot(s=>{SUBS_ALL=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(curView==='stats')renderStats()},()=>{})}catch(e){}
  setInterval(pjAuto,60000);addEventListener('pagehide',pjAuto)}
 function wsUps(){return Object.entries(S.d.uploads).filter(([i,u])=>u&&u.gen!==false)}
@@ -982,14 +989,14 @@ async function pjGo(act,id){ // act: open | new
  else{PG().proj=null;PG().projName='';notify('New project started. Upload an exam to begin.')}
  await afterWs()}
 function pjPay(){const b=$('#pj-pay');if(b){b.hidden=false;b.scrollIntoView({behavior:'smooth',block:'center'})}}
-async function pjCheckout(kind){const A=window.PB_ACCOUNT;
+async function pjCheckout(kind,plan){const A=window.PB_ACCOUNT;
  if(!A||!A[kind]){notify('Payments work on the site\'s own web address. Ask the admin for access in the meantime.','err');return}
  if(!A.signedIn()){A.open('up');return}
- const b=$(kind==='portal'?'#pj-manage':'#pj-sub');if(b)b.disabled=true;
- try{await A[kind]()}catch(e){notify('The payment page could not open. Try again in a minute.','err');if(b)b.disabled=false}}
+ const b=document.activeElement&&document.activeElement.tagName==='BUTTON'?document.activeElement:null;if(b)b.disabled=true;
+ try{await A[kind](plan)}catch(e){notify('The payment page could not open. Try again in a minute.','err');if(b)b.disabled=false}}
 function renderProj(){const el=$('#pj-card');if(!el)return;const ok=canSave(),ps=Object.entries(S.d.projects).sort((a,b)=>(b[1].up||0)-(a[1].up||0)),cur=curProj();
- const signed=!!U.id,stripe=SUB&&SUB.sub&&planOk(SUB);
- const plan=U.admin?'<span class="pill green">Admin: saving is always on</span>':!BILL.on&&signed?'<span class="pill green">Saving is free right now</span>':planOk(SUB)?`<span class="pill green">${SUB.status==='comp'?'Free access from the admin':'Saving plan active'}</span>`:'<span class="pill">Not saving</span>';
+ const signed=!!U.id,PS=subOf(SUB,'proj'),stripe=PS&&PS.sub&&planOk(PS);
+ const plan=U.admin?'<span class="pill green">Admin: saving is always on</span>':!BILL.on&&signed?'<span class="pill green">Saving is free right now</span>':planOk(PS)?`<span class="pill green">${PS.status==='comp'?'Free access from the admin':'Saving plan active'}</span>`:'<span class="pill">Not saving</span>';
  let h=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">My projects</h3>${plan}</div>
  <p class="small muted" style="margin:6px 0 10px">A project keeps a set of uploaded exams together with your scores, decks and Review later list for them, so you can switch between subjects and come back later.${ok?` You have saved ${ps.length} of ${U.admin?'unlimited':BILL.max}.`:''}</p>
  <label class="f" for="pj-name">Working on</label><div class="row"><input type="text" id="pj-name" maxlength="60" style="flex:1;min-width:200px" placeholder="Name this project, for example: CPA exam" value="${esc(cur?S.d.projects[cur].name:(PG().projName||''))}">
@@ -998,12 +1005,12 @@ function renderProj(){const el=$('#pj-card');if(!el)return;const ok=canSave(),ps
  if(PJ_PEND)h+=`<div class="notice" style="margin-top:10px"><b>Your current work is not saved as a project.</b> If you go on, its uploaded exams and scores are removed from this workspace.<div class="row" style="margin-top:8px">${ok?'<button class="btn btn-blue btn-sm" id="pj-pend-save">Save it first</button>':''}<button class="btn btn-ghost btn-sm" id="pj-pend-go">Go on without saving</button><button class="btn btn-ghost btn-sm" id="pj-pend-x">Cancel</button></div></div>`;
  h+=`<div id="pj-pay" class="notice" style="margin-top:10px" ${ok?'hidden':''}><b>Save your projects for ${money(BILL.price)} a month.</b> Keep up to ${BILL.max} projects in your account and open them again on any device. Cancel any time.
   <div class="row" style="margin-top:8px">${!signed&&!window.PB_ACCOUNT?'<span class="small">Sign in to the site first.</span>':!window.PB_ACCOUNT||!window.PB_ACCOUNT.checkout?'<span class="small">Payments open on the site\'s own web address. In this preview, the admin can give you access.</span>':`<button class="btn btn-blue btn-sm" id="pj-sub">${signed?'Subscribe for '+money(BILL.price)+' a month':'Sign in to subscribe'}</button><span class="small muted">Secure card payment through Stripe.</span>`}</div></div>`;
- if(stripe)h+=`<div class="row" style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="pj-manage">Manage or cancel my plan</button>${SUB.until?`<span class="small muted">${SUB.cancel?'Ends':'Renews'} ${fmtD(SUB.until)}</span>`:''}</div>`;
+ if(stripe)h+=`<div class="row" style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="pj-manage">Manage or cancel my plan</button>${PS.until?`<span class="small muted">${PS.cancel?'Ends':'Renews'} ${fmtD(PS.until)}</span>`:''}</div>`;
  h+=ps.length?`<div class="tbl" style="margin-top:12px"><table class="stack"><thead><tr><th>Project</th><th>Exams</th><th>Questions</th><th>Last saved</th><th></th></tr></thead><tbody>${ps.map(([i,p])=>`<tr><td>${esc(p.name)}${i===cur?' <span class="pill green">Open now</span>':''}</td><td>${p.ne||0}</td><td>${p.nq||0}</td><td>${fmtD(p.up||p.at)}</td><td><div class="row">${i===cur?'':`<button class="btn btn-blue btn-sm" data-pjo="${i}" ${ok?'':'disabled title="Your saving plan is off"'}>Open</button>`}<button class="btn btn-ghost btn-sm" data-pjd="${i}">Delete</button></div></td></tr>`).join('')}</tbody></table></div>${ok?'':'<p class="small muted">Your saved projects are kept. Turn your plan back on to open them.</p>'}`:'';
  el.innerHTML=h}
 $('#pj-card')&&$('#pj-card').addEventListener('click',async e=>{const t=e.target;if(t.disabled)return;
  if(t.id==='pj-save')saveProj(false);if(t.id==='pj-saveas')saveProj(true);if(t.id==='pj-new')pjGo('new');
- if(t.id==='pj-sub')pjCheckout('checkout');if(t.id==='pj-manage')pjCheckout('portal');
+ if(t.id==='pj-sub')pjCheckout('checkout','proj');if(t.id==='pj-manage')pjCheckout('portal','proj');
  if(t.id==='pj-pend-x'){PJ_PEND=null;renderProj()}
  if(t.id==='pj-pend-go'){const p=PJ_PEND;PJ_PEND={...p,ok:1};await pjGo(p.act,p.id)}
  if(t.id==='pj-pend-save'){const p=PJ_PEND;PJ_PEND=null;await saveProj(true);if(curProj()){PJ_PEND={...p,ok:1};await pjGo(p.act,p.id)}}
@@ -1012,13 +1019,35 @@ $('#pj-card')&&$('#pj-card').addEventListener('click',async e=>{const t=e.target
  if(d){const id=d.dataset.pjd,p=S.d.projects[id];await S.del('projects',id);if(PG().proj===id){PG().proj=null;savePG()}renderProj();notify('Project deleted.','',async()=>{await S.put('projects',id,p);renderProj()})}});
 $('#pj-card')&&$('#pj-card').addEventListener('change',e=>{if(e.target.id==='pj-name'){const id=curProj(),n=e.target.value.trim();PG().projName=n;savePG();if(id&&n&&canSave()){S.put('projects',id,{...S.d.projects[id],name:n})}}});
 // admin: price, limit, free access
-function renderBillAdmin(){const el=$('#bl-card');if(!el||!U.admin)return;const subs=Object.values(SUBS_ALL);const paying=subs.filter(s=>s.sub&&planOk(s)).length,comp=subs.filter(s=>s.status==='comp').length;
- if(!el.dataset.ready){el.dataset.ready=1;$('#bl-on').checked=BILL.on!==false;$('#bl-price').value=BILL.price;$('#bl-max').value=BILL.max;$('#bl-cur').value=BILL.cur||'usd'}
- $('#bl-sum').textContent=`${paying} paying ${paying===1?'student':'students'} · ${comp} with free access · ${money(BILL.price)} a month · up to ${BILL.max} projects each`}
-$('#bl-save')&&($('#bl-save').onclick=async()=>{const price=Math.round(parseFloat($('#bl-price').value)*100)/100,max=parseInt($('#bl-max').value,10),cur=($('#bl-cur').value||'usd').toLowerCase().replace(/[^a-z]/g,'').slice(0,3);
+function renderBillAdmin(){const el=$('#bl-card');if(!el||!U.admin)return;const subs=Object.values(SUBS_ALL);const cnt=(pl,f)=>subs.filter(x=>{const y=subOf(x,pl);return y&&f(y)}).length;
+ if(!el.dataset.ready){el.dataset.ready=1;$('#bl-on').checked=BILL.on!==false;$('#bl-price').value=BILL.price;$('#bl-max').value=BILL.max;$('#bl-cur').value=BILL.cur||'usd';$('#pb-on').checked=BILL.pbOn!==false;$('#pb-price').value=BILL.pbPrice;$('#pb-free').value=BILL.pbFree;$('#pb-trial').value=BILL.pbTrial||0}
+ $('#pb-sum').textContent=`${cnt('pb',y=>y.sub&&planOk(y))} paying · ${cnt('pb',y=>y.status==='comp')} with free access · ${money(BILL.pbPrice)} a month`;
+ $('#bl-sum').textContent=`${cnt('proj',y=>y.sub&&planOk(y))} paying · ${cnt('proj',y=>y.status==='comp')} with free access · ${money(BILL.price)} a month · up to ${BILL.max} projects each`}
+$('#bl-save')&&($('#bl-save').onclick=$('#pb-save').onclick=async()=>{const price=Math.round(parseFloat($('#bl-price').value)*100)/100,max=parseInt($('#bl-max').value,10),cur=($('#bl-cur').value||'usd').toLowerCase().replace(/[^a-z]/g,'').slice(0,3);const pbPrice=Math.round(parseFloat($('#pb-price').value)*100)/100,pbFree=Math.max(0,parseInt($('#pb-free').value,10)||0),pbTrial=Math.min(90,Math.max(0,parseInt($('#pb-trial').value,10)||0));if(!(pbPrice>=0.5&&pbPrice<=999)){notify('Set a patent bar price between 0.50 and 999.','err');return}
  if(!(price>=0.5&&price<=999)){notify('Set a price between 0.50 and 999.','err');return}if(!(max>=1&&max<=500)){notify('Set a project limit between 1 and 500.','err');return}
- try{await S.db.doc('cfg/billing').set({on:$('#bl-on').checked,price,max,cur:cur||'usd',up:Date.now()});notify('Saved. New subscribers pay '+money(price)+' a month. Students who already pay keep their price until they sign up again.')}catch(e){notify('Could not save.','err')}});
-$('#st-users')&&$('#st-users').addEventListener('click',async e=>{const b=e.target.closest('[data-comp]');if(!b||!U.admin)return;const uid=b.dataset.comp,s=SUBS_ALL[uid];
- try{if(s&&s.status==='comp')await S.db.doc('subs/'+uid).delete();else await S.db.doc('subs/'+uid).set({status:'comp',by:'admin',at:Date.now()});notify('Saved.')}catch(err){notify('Could not save.','err')}});
+ try{await S.db.doc('cfg/billing').set({on:$('#bl-on').checked,price,max,cur:cur||'usd',pbOn:$('#pb-on').checked,pbPrice,pbFree,pbTrial,up:Date.now()});notify('Saved. New prices apply to new subscribers; students who already pay keep their price.')}catch(e){notify('Could not save.','err')}});
+$('#st-users')&&$('#st-users').addEventListener('click',async e=>{const b=e.target.closest('[data-comp]');if(!b||!U.admin)return;const uid=b.dataset.comp,pl=b.dataset.plan||'proj',cur=SUBS_ALL[uid]||{};
+ const v={};if(cur.pb)v.pb=cur.pb;const pj=subOf(cur,'proj');if(pj)v.proj=pj;const x=v[pl];if(x&&x.status==='comp')delete v[pl];else v[pl]={status:'comp',by:'admin',at:Date.now()};
+ try{if(Object.keys(v).length)await S.db.doc('subs/'+uid).set(v);else await S.db.doc('subs/'+uid).delete();notify('Saved.')}catch(err){notify('Could not save.','err')}});
+
+// ───────── patent bar plan: a free preview, then a monthly plan (price, free questions and trial set by the admin) ─────────
+
+function pbUsed(){let n=0;for(const k in S.d.stats)if(BYID[k])n++;return n}
+function pbCanAnswer(q){if(GEN||pbOk()||!q||String(q.exam).startsWith('u:')||S.d.stats[q.id])return true;
+ let extra=0;if(P&&P.mode!=='study')for(const k in P.ans)if(k!==q.id&&!S.d.stats[k]&&BYID[k])extra++;return pbUsed()+extra<(+BILL.pbFree||0)}
+function pbOffer(why){const A=window.PB_ACCOUNT,signed=A?A.signedIn():!!U.id,tr=+BILL.pbTrial||0,free=+BILL.pbFree||0;
+ const lead={questions:`You have used your ${free} free practice questions.`,videos:'This video is part of the full course.',finals:'The timed final exams are part of the full course.',view:'This part of the site is in the full course.'}[why]||'';
+ return `<h3 style="margin:0 0 6px">Unlock the full patent bar course</h3>${lead?`<p class="small" style="margin:0 0 6px"><b>${esc(lead)}</b></p>`:''}
+ <p class="small" style="margin:0 0 10px">${money(BILL.pbPrice)} a month${tr?`, after a ${tr}-day free trial`:''}. You get every topic and emphasis video, all ${PREVIEW?PREVIEW.total:(BANK.filter(q=>q.exam!=='pred'&&q.exam!=='adm').length||779)} past exam questions with plain-English explanations, the predicted questions, four timed final exams, flashcards and the original exam PDFs. Cancel any time.</p>
+ <div class="row">${!A||!A.checkout?'<span class="small">Payments open on the site\'s own web address. In this preview, the admin can give you access.</span>':`<button class="btn btn-blue" data-pbsub="1">${signed?(tr?`Start my ${tr}-day free trial`:`Subscribe for ${money(BILL.pbPrice)} a month`):'Sign in to subscribe'}</button><span class="small muted">Secure card payment through Stripe.</span>`}</div>
+ ${free&&why!=='questions'?`<p class="small muted" style="margin-top:8px">Not sure yet? Try ${free} practice questions and the first topic video free.</p>`:''}`}
+function pbPay(why){let m=$('#pbpay');if(!m){m=document.createElement('div');m.id='pbpay';m.className='pbpay';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-label','Unlock the full course');document.body.appendChild(m);
+  m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-pbx]'))m.hidden=true})}
+ m.innerHTML=`<div class="card pbpay-c">${pbOffer(why)}<div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn btn-ghost btn-sm" data-pbx="1">Not now</button></div></div>`;m.hidden=false}
+function pbGate(){const lock=!GEN&&!pbOk();['patterns','exams','flash'].forEach(v=>{const sec=$('#v-'+v);if(!sec)return;sec.classList.toggle('locked',lock);let c=sec.querySelector(':scope>.lockcard');
+  if(lock){if(!c){c=document.createElement('div');c.className='card lockcard';const h=sec.querySelector(':scope>h2');h?h.after(c):sec.prepend(c)}c.innerHTML=pbOffer('view')}else if(c)c.remove()});
+ const nb=$('#pb-lockpill');if(nb)nb.hidden=!lock}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pbsub]');if(b)pjCheckout('checkout','pb')});
+pbGate();
 
 }

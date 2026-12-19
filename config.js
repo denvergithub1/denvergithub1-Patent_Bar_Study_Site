@@ -24,10 +24,16 @@ window.PB_CONFIG={
   // your project's URL and anon public key here. Leave them empty and the site works
   // without accounts, saving progress in each student's browser.
   // The anon key is meant to be public; your data is protected by the rules in supabase-setup.sql.
-  supabaseUrl:'https://ntlgplcywlwpbfikalwt.supabase.co',
-  supabaseAnonKey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im50bGdwbGN5d2x3cGJmaWthbHd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzE2ODMsImV4cCI6MjExMzIwNzY4M30.AHuSGLLaEDhKJyME3-uUBDQL8RrMCsOjh0HBnrEsY3s',
+  supabaseUrl:'',
+  supabaseAnonKey:'',
 
   // true: students must sign in before they can use the site.
   // false: signing in is optional, but recommended so progress is never lost.
-  requireSignIn:true
+  requireSignIn:false,
+
+  // true: the paid files (questions, videos, exam PDFs) come from the private "course" storage area in
+  // Supabase, so only paying students and the admin can download them. See step 7 of SUPABASE-SETUP.md.
+  // Only turn this on after you have uploaded the private course files there.
+  privateContent:true,
+  contentBucket:'course'
 };

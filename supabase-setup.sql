@@ -77,3 +77,27 @@ create policy docs_delete on public.docs for delete
 do $$ begin
   alter publication supabase_realtime add table public.docs;
 exception when duplicate_object then null; when undefined_object then null; end $$;
+
+-- 6. Private course files (questions, videos, exam PDFs) for config.js privateContent:true.
+--    Only the admin and students whose patent bar plan is on can download them.
+--    If the patent bar plan is switched off in Admin statistics, everyone can.
+insert into storage.buckets (id, name, public) values ('course', 'course', false)
+  on conflict (id) do nothing;
+
+create or replace function public.has_course() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin()
+    or not coalesce((select (data ->> 'pbOn')::boolean from public.docs where path = 'cfg/billing'), true)
+    or exists (
+      select 1 from public.docs
+      where auth.uid() is not null
+        and path = 'subs/' || auth.uid()::text
+        and (data -> 'pb' ->> 'status') in ('active', 'trialing', 'past_due', 'comp')
+        and coalesce((data -> 'pb' ->> 'until')::numeric, 9e15) > extract(epoch from now()) * 1000 - 3 * 86400000
+    );
+$$;
+grant execute on function public.has_course() to anon, authenticated;
+
+drop policy if exists course_read on storage.objects;
+create policy course_read on storage.objects for select to anon, authenticated
+  using (bucket_id = 'course' and public.has_course());

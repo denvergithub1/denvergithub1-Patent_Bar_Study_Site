@@ -6,7 +6,7 @@ This gives the GitHub (or your own domain) copy of Claim to Pass:
 - **Admin statistics:** how many people use the site and how they do.
 - **Admin question editing:** your edits and new questions show up for every student.
 - **Admin inbox:** replies to the questions students send you.
-- **Paid saved projects:** students pay a monthly fee (you set it) to save their Other exams projects. Set this up in step 6.
+- **Paid plans:** students pay monthly for the patent bar course ($30 to start), and separately for saving Other exams projects ($5 to start). You set both prices. Set this up in step 6.
 
 It takes about 10 minutes. The Supabase free plan is enough.
 
@@ -52,9 +52,14 @@ It takes about 10 minutes. The Supabase free plan is enough.
 2. Confirm your email, then sign in.
 3. **Admin inbox**, **Admin statistics** and **Edit questions** now appear in the left menu.
 
-## 6. Take payments for saved projects (Stripe)
+## 6. Take payments (Stripe)
 
-Students who want to save their Other exams projects pay a monthly fee through Stripe. You set the price and the number of projects in **Admin statistics**, under **Saved projects plan**. Stripe charges about 2.9% plus 30 cents for each payment in the US; there is no monthly fee.
+There are two monthly plans, paid through Stripe:
+
+- **Patent bar plan** ($30 to start): unlocks the whole patent bar side. Before paying, students can use Start here, the site tour, Help and FAQ, the first topic video and 20 free practice questions. Set the price, the number of free questions and an optional free trial in **Admin statistics**, under **Patent bar plan**.
+- **Saved projects plan** ($5 to start): lets students save their Other exams projects. Set the price and the number of projects under **Saved projects plan**.
+
+The same three functions below handle both plans. Stripe charges about 2.9% plus 30 cents for each payment in the US; there is no monthly fee.
 
 **A. Create your Stripe account**
 
@@ -96,13 +101,31 @@ Run `supabase-setup.sql` again (SQL Editor, New query, paste, Run). The new vers
 
 **F. Try it**
 
-Switch the site to **Other exams**, open **Upload an exam**, and press **Subscribe** under My projects. Pay with the test card. You come back to the site and, within a few seconds, "Saving plan active" shows. Under **Admin statistics**, the student shows as Paying.
+Sign in as a test student (not your admin email, since the admin always has full access). Open **Exam patterns** and press **Subscribe**. Pay with the test card. You come back to the site and, within a few seconds, everything unlocks. Under **Admin statistics**, the student shows as Paying under Patent bar plan. To test the other plan, switch to **Other exams**, open **Upload an exam**, and press **Subscribe** under My projects.
 
 When it works, switch Stripe to live mode, replace `STRIPE_SECRET_KEY` with the live key, and add the webhook again in live mode with its own signing secret.
 
 **Changing the price:** set it under Admin statistics. New subscribers pay the new price. People who already pay keep their old price; to move them, they cancel and subscribe again.
 
-**Free access:** in Admin statistics, press **Give free access** next to a student. No payment is needed for them.
+**Free access:** in Admin statistics, press **Give free access** next to a student, in the column for either plan. No payment is needed for them.
+
+
+
+## 7. Keep the paid files private (Supabase Storage)
+
+This step makes the lock airtight. The questions, videos (except the first topic video and the site tour) and exam PDFs move off your web host into a private storage area in Supabase. Supabase only lets the admin and students whose patent bar plan is on download them. Everyone else gets the free preview: 42 sample questions and the first video.
+
+There are two downloads for this, `claim-to-pass-public-site.zip` and `claim-to-pass-private-course.zip`.
+
+1. **Run the database file again.** Open SQL Editor, paste all of `supabase-setup.sql`, and press Run. This creates the private storage area, called `course`, and its rule.
+2. **Upload the private files.** In Supabase, open **Storage**, then the `course` bucket. Unzip `claim-to-pass-private-course.zip`. It holds four folders: `data`, `videos`, `captions` and `exams`. Drag all four folders into the bucket together. Keep the folder names exactly as they are, so you end up with paths like `videos/02-obviousness-103.mp4`. It is about 120 MB; the free plan allows 1 GB.
+3. **Replace the files on your web host.** Unzip `claim-to-pass-public-site.zip` and upload its contents in place of the old site files. Then **delete these from your web host:** `data/bank.json`, `data/bank.js`, `data/predicted.json`, `data/predicted.js`, the `exams` folder, and every video and caption file except `01-novelty-and-prior-art-102` and `how-to-use-this-site`.
+4. **Check config.js.** The public download already has `privateContent:true`. Paste your Supabase URL and anon key in again, as in step 4.
+5. **Try it.** In a private browser window, without signing in, the site should say "779 questions (free preview)", and Exam PDFs should show the Unlock box. Sign in as the admin and everything opens.
+
+**If your site is on GitHub:** files you delete stay in the repository's history. If the repository is public, make it private, or start a new repository with only the public files.
+
+**When you change questions or videos later:** upload the new `bank.json` or video into the `course` bucket, not to the web host.
 
 ## Good to know
 
