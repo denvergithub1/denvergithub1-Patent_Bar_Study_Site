@@ -72,10 +72,19 @@ const css=`.acct{position:fixed;inset:0;background:rgba(10,20,35,.55);display:fl
 .acct-c input{width:100%;padding:10px 12px;border:1px solid var(--border,#dde3ea);border-radius:8px;font:inherit;background:var(--bg,#f4f5f7);color:inherit}
 .acct-c .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px}.acct-c .lnk{background:none;border:0;color:var(--accent,#0e7a70);cursor:pointer;font:inherit;font-size:13px;padding:0;text-decoration:underline}
 .acct-msg{font-size:13px;margin-top:10px;min-height:18px}.acct-msg.err{color:var(--red,#dc2626)}.acct-msg.ok{color:var(--green,#16a34a)}
-.acct-side{padding:4px 8px}`;
+.acct-side{padding:4px 8px}
+.hdr-acct{margin-left:0;display:flex;align-items:center;gap:8px;flex:none}
+.hdr-acct .btn{min-height:36px;padding:6px 14px;font-size:14px;border-radius:8px;cursor:pointer;font-weight:600}
+.hdr-in{background:#fff;color:var(--navy,#182a40);border:0}.hdr-up{background:var(--gold,#c9a227);color:#182a40;border:0}.hdr-out{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6)}
+.hdr-em{color:#fff;opacity:.85;font-size:13px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct-welcome{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--accent-l,#e6f4f1);border:1px solid var(--accent,#0e7a70);border-radius:12px;padding:12px 16px;margin-bottom:16px}
+.acct-welcome .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.acct-welcome .lnk{background:none;border:0;color:var(--accent,#0e7a70);cursor:pointer;text-decoration:underline;font:inherit;font-size:13px}
+@media(max-width:760px){.has-acct header .hbadge{display:none}.hdr-acct{margin-left:auto}.hdr-em{display:none}.hdr-acct .btn{padding:6px 10px;font-size:13px}header{padding:10px 12px}}
+@media(max-width:380px){.hdr-up{display:none}}`;
 function el(h){const d=document.createElement('div');d.innerHTML=h;return d.firstElementChild}
 let box=null,mode='in';
-function openBox(m){mode=m||'in';if(!box){document.head.appendChild(el(`<style>${css}</style>`));box=el(`<div class="acct" role="dialog" aria-modal="true" aria-label="Your account" hidden><div class="acct-c"></div></div>`);document.body.appendChild(box);
+let cssOn=false;function addCss(){if(!cssOn){cssOn=true;document.head.appendChild(el(`<style>${css}</style>`))}}
+function openBox(m){mode=m||'in';addCss();if(!box){box=el(`<div class="acct" role="dialog" aria-modal="true" aria-label="Your account" hidden><div class="acct-c"></div></div>`);document.body.appendChild(box);
   box.addEventListener('click',e=>{if(e.target===box&&!CFG.requireSignIn)box.hidden=true});box.addEventListener('submit',e=>{e.preventDefault();go()});box.addEventListener('click',onClick)}
   const c=box.firstElementChild,t={in:'Sign in',up:'Create your account',reset:'Reset your password',newpw:'Choose a new password'}[mode];
   c.innerHTML=`<form><h3>${t}</h3><p style="font-size:14px;opacity:.8;margin:0">${mode==='up'?'Your progress, notes and scores are saved to your own private account.':mode==='reset'?'We will email you a link to set a new password.':mode==='newpw'?'Type a new password for your account.':'Welcome back. Your progress is waiting.'}</p>
@@ -100,9 +109,19 @@ async function go(){await ready;if(!sb){msg('Could not reach the sign-in service
 function friendly(e){const m=(e&&e.message)||'Something went wrong.';if(/invalid login/i.test(m))return'That email and password do not match an account.';if(/not confirmed/i.test(m))return'Please confirm your email first. Check your inbox for the link.';if(/already registered/i.test(m))return'That email already has an account. Sign in instead.';if(/password/i.test(m)&&/at least/i.test(m))return'Use a password of at least 8 characters.';return m}
 
 // sidebar controls
-function side(){const st=document.getElementById('sync-st');if(!st)return;let s=document.getElementById('acct-side');if(!s){s=el('<div class="acct-side" id="acct-side"></div>');st.after(s)}
-  if(session){st.textContent='Your account ('+session.user.email+'), on every device';s.innerHTML='<button class="btn btn-ghost btn-sm" id="ac-out">Sign out</button>';s.querySelector('#ac-out').onclick=()=>sb.auth.signOut()}
-  else{st.textContent='This browser only. Sign in to keep your progress safe in your own account.';s.innerHTML='<button class="btn btn-blue btn-sm" id="ac-in">Sign in or create account</button>';s.querySelector('#ac-in').onclick=()=>openBox('in')}}
+function side(){addCss();const st=document.getElementById('sync-st');if(!st)return;let s=document.getElementById('acct-side');if(!s){s=el('<div class="acct-side" id="acct-side"></div>');st.after(s)}
+  // header button: always visible, on phones too (the sidebar extras are hidden on small screens)
+  const hdr=document.querySelector('header');let hb=document.getElementById('hdr-acct');
+  if(hdr&&!hb){hb=el('<div class="hdr-acct" id="hdr-acct"></div>');hdr.appendChild(hb);document.body.classList.add('has-acct')}
+  // a welcome strip for visitors who are not signed in
+  let wb=document.getElementById('acct-welcome');const main=document.querySelector('main');
+  if(!session&&main&&!wb&&sessionStorage.getItem('pb.wb')!=='x'){wb=el('<div class="acct-welcome" id="acct-welcome" role="region" aria-label="Create your account"><div><b>Create your free account</b><span> to keep your progress, notes and scores safe on every device.</span></div><div class="row"><button class="btn btn-blue btn-sm" data-ac="up">Create account</button><button class="btn btn-ghost btn-sm" data-ac="in">Sign in</button><button class="lnk" data-ac="wbx" aria-label="Hide this message">Not now</button></div></div>');main.prepend(wb)}
+  if(session&&wb)wb.remove();
+  if(session){const em=session.user.email;st.textContent='Your account ('+em+'), on every device';s.innerHTML='<button class="btn btn-ghost btn-sm" id="ac-out">Sign out</button>';s.querySelector('#ac-out').onclick=()=>sb.auth.signOut();
+    if(hb){hb.innerHTML='<span class="hdr-em"></span><button class="btn btn-sm hdr-out" id="hdr-out">Sign out</button>';hb.querySelector('.hdr-em').textContent=em;hb.querySelector('#hdr-out').onclick=()=>sb.auth.signOut()}}
+  else{st.textContent='This browser only. Sign in to keep your progress safe in your own account.';s.innerHTML='<button class="btn btn-blue btn-sm" id="ac-in">Sign in or create account</button>';s.querySelector('#ac-in').onclick=()=>openBox('in');
+    if(hb){hb.innerHTML='<button class="btn btn-sm hdr-in" data-ac="in">Sign in</button><button class="btn btn-sm hdr-up" data-ac="up">Create account</button>'}}}
+document.addEventListener('click',e=>{const a=e.target.closest('#hdr-acct [data-ac],#acct-welcome [data-ac]');if(!a)return;const k=a.dataset.ac;if(k==='wbx'){sessionStorage.setItem('pb.wb','x');const w=document.getElementById('acct-welcome');if(w)w.remove();return}openBox(k)});
 // Paid files in private storage (config.js privateContent:true). Supabase only signs a link for a student
 // whose patent bar plan is on, or for the admin (the rule is in supabase-setup.sql), so nobody else can download them.
 if(CFG.privateContent){
