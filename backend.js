@@ -124,10 +124,12 @@ function side(){addCss();const st=document.getElementById('sync-st');if(!st)retu
 document.addEventListener('click',e=>{const a=e.target.closest('#hdr-acct [data-ac],#acct-welcome [data-ac]');if(!a)return;const k=a.dataset.ac;if(k==='wbx'){sessionStorage.setItem('pb.wb','x');const w=document.getElementById('acct-welcome');if(w)w.remove();return}openBox(k)});
 // Paid files in private storage (config.js privateContent:true). Supabase only signs a link for a student
 // whose patent bar plan is on, or for the admin (the rule is in supabase-setup.sql), so nobody else can download them.
-if(CFG.privateContent){
+{
+  // privateContent off but the paid files are not on the website: use private storage anyway
+  let auto=null;const onHost=()=>auto||(auto=fetch('data/bank.json',{method:'HEAD',cache:'no-store'}).then(r=>r.ok).catch(()=>true));
   const FREE=CFG.freeVideos||['01-novelty-and-prior-art-102','how-to-use-this-site'],cache={};
   const isPrivate=p=>/^data\/(bank|predicted)\.json$/.test(p)||/^exams\//.test(p)||(/^(videos|captions)\//.test(p)&&!FREE.some(f=>p.includes('/'+f+'.')));
-  window.PB_CONTENT={isPrivate,url:async p=>{await ready;if(!sb)return null;const c=cache[p];if(c&&c.t>Date.now())return c.u;
+  window.PB_CONTENT={isPrivate:async p=>isPrivate(p)&&(CFG.privateContent||!(await onHost())),url:async p=>{await ready;if(!sb)return null;const c=cache[p];if(c&&c.t>Date.now())return c.u;
     try{const {data,error}=await sb.storage.from(CFG.contentBucket||'course').createSignedUrl(p,6*3600);if(error||!data)return null;cache[p]={u:data.signedUrl,t:Date.now()+5*3600e3};return data.signedUrl}catch(e){return null}}};
 }
 
