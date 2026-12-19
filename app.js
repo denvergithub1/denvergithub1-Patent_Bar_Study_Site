@@ -72,6 +72,16 @@ function logStudy(ms){if(!(ms>0))return;const g=PG(),d=new Date().toLocaleDateSt
  const ks=Object.keys(g.days).sort();while(ks.length>90)delete g.days[ks.shift()];savePG()}
 const VLEN={'emphasis-01-obviousness':117,'emphasis-02-claims-112-eligibility':102,'emphasis-03-aia-prior-art':138,'emphasis-04-pct-international':119,'emphasis-05-priority-continuations':117,'emphasis-06-filing-papers':129,'emphasis-07-final-rce-interviews':97,'emphasis-08-appeals-new-grounds':89,'emphasis-09-reexamination':78,'emphasis-10-trials-third-party':101,'emphasis-11-fees-ids-special':114,'01-novelty-and-prior-art-102':140,'02-obviousness-103':127,'03-claims-and-112':126,'04-filing-requirements-and-fees':132,'05-specification-and-claim-format':117,'06-priority-benefit-and-pct':138,'07-office-actions-and-rce':130,'08-restriction-and-double-patenting':125,'09-duty-of-disclosure-and-ids':142,'10-appeals-and-petitions':126,'11-issue-patent-term-and-maintenance-fees':143,'12-reexamination-and-interferences':135,'13-practitioner-ethics-and-representation':147,'reissue-and-certificates-of-correction':244,'set2-01-novelty-and-prior-art-102':125,'set2-02-obviousness-103':124,'set2-03-claims-and-112':123,'set2-04-filing-and-application-format':128,'set2-05-priority-and-pct':137,'set2-06-office-actions-and-deadlines':126,'set2-07-duty-of-disclosure-and-ids':141,'set2-08-appeals-issue-and-maintenance':120,'set2-09-reissue':123,'set2-10-reexamination':101,'set2-11-practitioner-ethics':94};
 
+// progress saved in this browser and in the account are combined, never replaced: videos watched and study days are joined,
+// and the newer unfinished set is kept. Returns null when the browser has nothing the account lacks.
+function mergeProg(r,l){if(!l||typeof l!=='object')return null;const m={...r};let ch=false;
+ for(const [k,v] of Object.entries(l)){const rv=r[k];
+  if(rv===undefined||rv===null){m[k]=v;ch=true}
+  else if(k==='watched'&&typeof v==='object'){const u={...rv,...v};if(Object.keys(u).length>Object.keys(rv).length){m[k]=u;ch=true}}
+  else if(k==='days'&&typeof v==='object'){const u={...rv};for(const [d,ms] of Object.entries(v))if(!(u[d]>=ms)){u[d]=ms;ch=true}m[k]=u}
+  else if(k==='sess'&&v&&(v.at||0)>(rv.at||0)){m[k]=v;ch=true}
+  else if(k!=='sess'&&k!=='watched'&&k!=='days'&&typeof v==='object'&&v&&typeof rv==='object'&&!Array.isArray(v)){const u={...v,...rv};if(Object.keys(u).length>Object.keys(rv).length){m[k]=u;ch=true}}}
+ return ch?m:null}
 async function initSync(){
  if(!window.claude||!claude.use)return;
  claude.use('tts').then(t=>{NAR.t=t}).catch(()=>{});
@@ -89,15 +99,15 @@ async function initSync(){
    if(snap.metadata.fromCache||S.firstBusy)return;
    const remote=Object.fromEntries(KINDS.map(k=>[k,{}]));
    snap.docs.forEach(d=>{const x=d.data();if(!x||!remote[x.kind])return;if(x.kind==='stats')remote.stats=x.item||{};else remote[x.kind][d.id.slice(2)]=x.item});
-   if(first){first=false;S.firstBusy=true;clearTimeout(tm);S.synced=true;
+   if(first){first=false;S.firstBusy=true;let moved=0;clearTimeout(tm);S.synced=true;
      // first contact: copy anything saved only in this browser up to the account
-     for(const k of KINDS.filter(k=>k!=='stats'))for(const [i,o] of Object.entries(S.d[k]))if(!remote[k][i]){remote[k][i]=o;try{await S.col().doc(k[0]+'_'+i).set({kind:k,item:o})}catch(e){syncFail(e);S.firstBusy=false;return}}
-     for(const [q,s] of Object.entries(S.d.stats))if(!remote.stats[q])remote.stats[q]=s;
+     for(const k of KINDS.filter(k=>k!=='stats'))for(const [i,o] of Object.entries(S.d[k])){const m=k==='prog'&&remote[k][i]?mergeProg(remote[k][i],o):null;if(m===null&&remote[k][i])continue;remote[k][i]=m||o;if(k!=='prog')moved++;try{await S.col().doc(k[0]+'_'+i).set({kind:k,item:remote[k][i]})}catch(e){syncFail(e);S.firstBusy=false;return}}
+     for(const [q,s] of Object.entries(S.d.stats)){const r=remote.stats[q];if(!r||(s.c||0)+(s.w||0)>(r.c||0)+(r.w||0)){remote.stats[q]=s;moved++}}
      if(Object.keys(remote.stats).length)S.col().doc('stats').set({kind:'stats',item:remote.stats}).catch(syncFail);
-     $('#sync-st').textContent=window.PB_ACCOUNT?'Your account, on every device':'Your Claude account, on every device';setTimeout(pubStats,1500);S.firstBusy=false}
+     $('#sync-st').textContent=window.PB_ACCOUNT?'Your account, on every device':'Your Claude account, on every device';setTimeout(pubStats,1500);S.firstBusy=false;if(moved)setTimeout(()=>notify('Your progress from this browser was added to your account.'),800)}
    for(const k of Object.keys(S.pend)){const [kind,id]=k.split('|');if(S.d[kind]&&S.d[kind][id])remote[kind][id]=S.d[kind][id]}
    S.d=remote;S.saveLocal();refreshCounts();applyMode(true);rerenderData();
-  },e=>{clearTimeout(tm);$('#sync-st').textContent='This browser'});
+  },e=>{clearTimeout(tm);$('#sync-st').textContent='Progress saved in this browser'});
  }catch(e){}
 }
 const U={user:null,id:null,owner:false,admin:false};let BILL={on:true,price:5,cur:'usd',max:10,pbOn:true,pbPrice:30,pbFree:20,pbTrial:0},SUB=null,SUBS_ALL={},PJ_PEND=null,PJ_LAST='';
@@ -110,7 +120,7 @@ let curView='start';
 function route(){let v=(location.hash||'#start').slice(1);if(!VIEWS.includes(v))v='start';curView=v;
  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='v-'+v));
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('active',a.dataset.v===v));
- if(v==='qedit'){$('#qe-t').innerHTML='<option value="all">All topics</option>'+TOPICS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');renderQEdit()}if(v==='notes')renderNotes();if(v==='review')renderReview();if(v==='start')renderProgress();if(v==='upload'){renderUploads();renderProj()}if(v==='practice')updCount();if(v==='topics')renderTopics();if(v==='stats')renderStats();if(v==='flash')renderFlash();if(v==='patterns')renderPatterns();if(v==='start')renderResume();if(v==='practice'&&!P)renderResume();if(v==='faq'&&!$('#howto').src)loadInto($('#howto'),'how-to-use-this-site',$('#howto-st'),false);
+ if(v==='qedit'){$('#qe-t').innerHTML='<option value="all">All topics</option>'+TOPICS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');renderQEdit()}if(v==='notes')renderNotes();if(v==='review')renderReview();if(v==='start')renderProgress();if(v==='upload'){renderUploads();renderProj()}if(v==='practice')updCount();if(v==='topics')renderTopics();if(v==='stats')renderStats();if(v==='flash')renderFlash();if(v==='patterns')renderPatterns();if(v==='start'){renderResume();renderPlans()}if(v==='practice'&&!P)renderResume();if(v==='faq'&&!$('#howto').src)loadInto($('#howto'),'how-to-use-this-site',$('#howto-st'),false);
  updAskCtx();if(typeof pbGate==='function')pbGate();window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 function go(v){if(location.hash==='#'+v)route();else location.hash=v}
@@ -952,8 +962,8 @@ function planOk(s){return !!(s&&PAID_ST.includes(s.status)&&(!s.until||s.until>D
 function canSave(){if(U.admin)return true;if(!U.id)return false;if(!BILL.on)return true;return planOk(subOf(SUB,'proj'))}
 function money(n){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:(BILL.cur||'usd').toUpperCase()}).format(n)}catch(e){return '$'+Number(n).toFixed(2)}}
 function initBilling(db){
- try{db.doc('cfg/billing').onSnapshot(s=>{if(s.exists){const d=s.data()||{};BILL={...BILL,...d}}renderProj();if(curView==='stats')renderStats()},()=>{})}catch(e){}
- if(U.id)try{db.doc('subs/'+U.id).onSnapshot(s=>{const was=[planOk(subOf(SUB,'proj')),planOk(subOf(SUB,'pb'))];SUB=s.exists?s.data():null;if(/[?&]paid=1/.test(location.search)){if(!was[1]&&planOk(subOf(SUB,'pb')))notify('Thank you. Your patent bar plan is on, so everything is open.');else if(!was[0]&&planOk(subOf(SUB,'proj')))notify('Thank you. Your saving plan is on, so you can save your projects now.')}renderProj();pbGate();if(PREVIEW&&pbOk())location.reload()},()=>{})}catch(e){}
+ try{db.doc('cfg/billing').onSnapshot(s=>{if(s.exists){const d=s.data()||{};BILL={...BILL,...d}}renderProj();renderPlans();if(curView==='stats')renderStats()},()=>{})}catch(e){}
+ if(U.id)try{db.doc('subs/'+U.id).onSnapshot(s=>{const was=[planOk(subOf(SUB,'proj')),planOk(subOf(SUB,'pb'))];SUB=s.exists?s.data():null;renderPlans();if(/[?&]paid=1/.test(location.search)){if(!was[1]&&planOk(subOf(SUB,'pb')))notify('Thank you. Your patent bar plan is on, so everything is open.');else if(!was[0]&&planOk(subOf(SUB,'proj')))notify('Thank you. Your saving plan is on, so you can save your projects now.')}renderProj();pbGate();if(PREVIEW&&pbOk())location.reload()},()=>{})}catch(e){}
  if(U.admin)try{db.collection('subs').onSnapshot(s=>{SUBS_ALL=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(curView==='stats')renderStats()},()=>{})}catch(e){}
  setInterval(pjAuto,60000);addEventListener('pagehide',pjAuto)}
 function wsUps(){return Object.entries(S.d.uploads).filter(([i,u])=>u&&u.gen!==false)}
@@ -988,6 +998,24 @@ async function pjGo(act,id){ // act: open | new
   Object.assign(S.d.stats,p.stats||{});S.saveLocal();if(S.synced){try{await S.col().doc('stats').set({kind:'stats',item:S.d.stats})}catch(e){syncFail(e)}}PG().proj=id;PG().projName=p.name;notify('Opened '+p.name+'.')}
  else{PG().proj=null;PG().projName='';notify('New project started. Upload an exam to begin.')}
  await afterWs()}
+// ───────── Your plans (Start page): each paid plan on its own, so students pick what they pay for ─────────
+function planState(plan){const s=subOf(SUB,plan);if(!s)return {ok:false,txt:'Not subscribed'};const ok=planOk(s);
+ const until=s.until?fmtD(s.until):'';
+ if(!ok)return {ok:false,txt:s.status==='canceled'||s.status==='expired'?'Ended':'Not active',sub:s};
+ if(s.status==='comp')return {ok:true,txt:'Free access from the admin',comp:true,sub:s};
+ if(s.status==='trialing')return {ok:true,txt:'Free trial'+(until?' until '+until:''),sub:s};
+ if(s.status==='past_due')return {ok:true,txt:'Payment due. Please update your card.',sub:s};
+ return {ok:true,txt:(s.cancel?'Active until ':'Active, renews ')+until,sub:s}}
+function renderPlans(){const el=$('#plans');if(!el)return;
+ const rows=[];if(BILL.pbOn!==false)rows.push(['pb','Patent bar plan',BILL.pbPrice,'All topic videos, every practice question, past exams, predicted questions, flashcards and the four final exams.'+(BILL.pbTrial>0?` Starts with a ${BILL.pbTrial}-day free trial.`:'')]);
+ if(BILL.on)rows.push(['proj','Saved projects plan',BILL.price,`Save up to ${BILL.max} Other exams projects in your account and open them again on any device.`]);
+ if(U.admin||!U.id||!rows.length){el.innerHTML='';el.hidden=true;return}el.hidden=false;
+ const A=window.PB_ACCOUNT,live=!!(A&&A.checkout),inn=!!(A&&A.signedIn&&A.signedIn());
+ el.innerHTML=`<h3>Your plans</h3><p class="small muted">Each plan is separate, so you only pay for what you use. Cancel either one any time.</p><div class="plans">`+rows.map(([k,n,p,d])=>{const st=planState(k);
+  let btn;if(st.ok&&!st.comp)btn=live?`<button class="btn btn-ghost btn-sm" data-plan-portal="${k}">Manage or cancel</button>`:'';
+  else if(st.ok)btn='';else btn=!live?'<span class="small muted">Payments open on the site\'s own web address.</span>':`<button class="btn btn-blue btn-sm" data-plan-buy="${k}">${inn?'Subscribe for '+money(p)+' a month':'Sign in to subscribe'}</button>`;
+  return `<div class="plan${st.ok?' on':''}"><div class="plan-h"><b>${n}</b><span class="plan-p">${money(p)} a month</span></div><p class="small">${d}</p><div class="plan-s"><span class="pill ${st.ok?'green':'amber'}">${esc(st.txt)}</span>${btn}</div></div>`}).join('')+`</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-plan-buy],[data-plan-portal]');if(!b)return;if(b.dataset.planBuy)pjCheckout('checkout',b.dataset.planBuy);else pjCheckout('portal',b.dataset.planPortal)});
 function pjPay(){const b=$('#pj-pay');if(b){b.hidden=false;b.scrollIntoView({behavior:'smooth',block:'center'})}}
 async function pjCheckout(kind,plan){const A=window.PB_ACCOUNT;
  if(!A||!A[kind]){notify('Payments work on the site\'s own web address. Ask the admin for access in the meantime.','err');return}
