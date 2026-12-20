@@ -294,11 +294,11 @@ function clockMs(){return P.acc+(P.run?Date.now()-P.run:0)}
 function qMs(id){return (P.qt[id]||0)+(P.run&&P.cq===id?Date.now()-P.run:0)}
 function clockStop(){if(P.run){const d=Date.now()-P.run;P.acc+=d;if(P.cq)P.qt[P.cq]=(P.qt[P.cq]||0)+d;P.run=0}}
 function clockGo(id){clockStop();P.cq=id;if(!P.paused&&!P.done)P.run=Date.now()}
-function startPractice(qs,mode,final){
- clearInterval(timerI);
+function startPractice(qs,mode,final,shuf){
+ clearInterval(timerI);if(shuf===undefined){const sb=$('#p-shuf');shuf=!!(sb&&sb.checked)}
  if(!qs.length){$('#p-area').innerHTML='<div class="empty card" style="margin-top:16px">No questions match. Loosen the filters above.</div>';return}
  if(mode==='exam'&&!final)qs=qs.slice(0,50);
- P={qs,i:0,mode,final:final||0,ans:{},fl:{},qt:{},acc:0,run:0,cq:null,paused:false,limit:qs.length*TARGET,done:false,timed:mode==='exam'||$('#p-qtimer').checked,locked:{}};
+ P={qs,i:0,mode,final:final||0,ans:{},fl:{},qt:{},acc:0,run:0,cq:null,paused:false,limit:qs.length*TARGET,done:false,timed:mode==='exam'||$('#p-qtimer').checked,locked:{},shuf:!!shuf,ord:{}};
  timerI=setInterval(tick,1000);
  renderQ();}
 $('#p-start').onclick=()=>startPractice(order(getPool(),$('#p-order').value),$('#p-mode').value);
@@ -317,15 +317,20 @@ function explain(q){let h='';
  if(q.x&&!q.pred)h+=q.e?`<details class="ex-off"><summary>Official USPTO model answer</summary><div>${esc(q.x)}</div></details>`:`<div class="ex-sec">${esc(q.x)}</div>`;
  if(q.a0)h+=`<div class="small muted" style="margin-top:6px">The USPTO accepted (${esc(q.a0)}) and (${esc(q.a)}) on the original exam. Under today's rules (${esc(q.a)}) is the best answer.</div>`;
  return h||'<div class="ex-sec">No model answer was provided for this question.</div>'}
+// answer choices in a shuffled order (letters stay the same, so explanations still match). A choice that names
+// other choices ("Both (A) and (B)", "All of the above") stays at the end.
+function chOrder(q){const ks=Object.keys(q.c);if(!P.shuf)return ks;P.ord=P.ord||{};const o=P.ord[q.id];if(o&&o.length===ks.length&&o.every(k=>q.c[k]!==undefined))return o;
+ const ref=k=>/of the above|\(([A-E])\)|\b(both|neither)\b/i.test(q.c[k]);const mv=ks.filter(k=>!ref(k)),st=ks.filter(ref);
+ for(let i=mv.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[mv[i],mv[j]]=[mv[j],mv[i]]}return P.ord[q.id]=mv.concat(st)}
 function setSt(x){const a=P.ans[x.id];if(a===undefined)return '';if(P.mode==='exam'&&!P.done)return 'ans';if(a==='self-ok')return 'ok';if(a==='self-bad')return 'bad';if(!x.a||a==='reveal')return 'ans';return (x.a==='*'||a===x.a)?'ok':'bad'}
 function setBar(pc,nAns){const sts=P.qs.map(setSt),nOk=sts.filter(x=>x==='ok').length,nBad=sts.filter(x=>x==='bad').length;
  return `<div class="qprog"><div class="segbar" role="group" aria-label="Questions in this set">${P.qs.map((x,i)=>`<button class="seg ${sts[i]} ${i===P.i?'cur':''}" data-qi="${i}" title="Question ${i+1}: ${sts[i]==='ok'?'right':sts[i]==='bad'?'missed':sts[i]==='ans'?'answered':'not answered yet'}" aria-label="Go to question ${i+1}"></button>`).join('')}</div><span class="small muted" style="white-space:nowrap">${nAns} of ${P.qs.length} answered${P.mode==='exam'&&!P.done?'':` · <b style="color:var(--green)">${nOk} right</b> · <b style="color:var(--red)">${nBad} missed</b>`}</span></div>`}
 function renderQ(){
  const q=P.qs[P.i];if(P.cq!==q.id&&!(P.mode==='study'&&P.ans[q.id]!==undefined))clockGo(q.id);else if(P.cq!==q.id){clockStop();P.cq=q.id}
- const a=P.ans[q.id],study=P.mode==='study',hasC=q.c&&Object.keys(q.c).length>1,show=study&&a!==undefined;
+ const a=P.ans[q.id],study=P.mode==='study',hasC=q.c&&Object.keys(q.c).length>1,show=study&&a!==undefined,lock=!study&&!P.done&&a!==undefined;
  const right=x=>q.a==='*'||x===q.a;P.xo=P.xo||{};P.hl=P.hl||{};const xo=P.xo[q.id]||{},hl=P.hl[q.id]||{};
  let ch='';
- if(hasC)ch=Object.entries(q.c).map(([k,v])=>{let cls='';if(show){if(right(k)&&(k===a||q.a!=='*'))cls='ok';if(k===a&&!right(k))cls='bad'}else if(k===a)cls='sel';const x=!show&&xo[k];return `<div class="chrow"><button class="choice ${cls} ${x?'xo':''}" data-k="${k}" ${show?'disabled':''}><b>${k}</b><span>${esc(v)}</span></button>${show?'':`<button class="xbtn" data-xo="${k}" title="${x?'Bring this choice back':'Cross out this choice'}" aria-label="${x?'Undo cross out of':'Cross out'} choice ${k}">${x?'↺':'✕'}</button>`}</div>`}).join('');
+ if(hasC)ch=chOrder(q).map(k=>[k,q.c[k]]).map(([k,v])=>{let cls='';if(show){if(right(k)&&(k===a||q.a!=='*'))cls='ok';if(k===a&&!right(k))cls='bad'}else if(k===a)cls='sel';const x=!show&&xo[k];return `<div class="chrow"><button class="choice ${cls} ${x?'xo':''}" data-k="${k}" ${show||lock?'disabled':''}><b>${k}</b><span>${esc(v)}</span></button>${show||lock?'':`<button class="xbtn" data-xo="${k}" title="${x?'Bring this choice back':'Cross out this choice'}" aria-label="${x?'Undo cross out of':'Cross out'} choice ${k}">${x?'↺':'✕'}</button>`}</div>`}).join('')+(lock?'<div class="small muted lockmsg">Your answer is locked until you finish this exam, so it cannot be changed.</div>':'');
  else ch=show?'':`<button class="btn btn-ghost" id="q-reveal">Reveal answer</button>`;
  let ex='';
  if(show){const ok=hasC?right(a):a==='self-ok';
@@ -336,7 +341,7 @@ function renderQ(){
  const nAns=Object.keys(P.ans).length,pc=Math.round(nAns/P.qs.length*100);
  $('#p-area').innerHTML=top+`<div class="q-card">
   ${setBar(pc,nAns)}
-  <div class="q-top"><span class="q-topic">${esc(TN[q.t]||q.t||'Uploaded question')}</span><span>${P.final?'':esc(qLabel(q))}</span>${lawPill(q)}<span class="small muted" id="q-saved" title="Your answers, highlights, cross-outs and time are saved as you go. If the page closes, press Continue on Start here or Practice to pick up where you left off." style="margin-left:auto;color:var(--green)"></span><span>${P.i+1} of ${P.qs.length}</span></div>
+  <div class="q-top"><b class="q-num">Question ${P.i+1}<span class="muted" style="font-weight:500"> of ${P.qs.length}</span></b><span class="q-topic">${esc(TN[q.t]||q.t||'Uploaded question')}</span><span>${P.final?'':esc(qLabel(q))}</span>${lawPill(q)}<span class="small muted" id="q-saved" title="Your answers, highlights, cross-outs and time are saved as you go. If the page closes, press Continue on Start here or Practice to pick up where you left off." style="margin-left:auto;color:var(--green)"></span></div>
   ${q.f?`<div class="facts-box"><b>Facts for this question</b><br><span data-hl="f">${hlText(q.f,hl.f)}</span></div>`:''}
   ${timerBar(q)}<div class="q-text" data-hl="q">${hlText(q.q,hl.q)}</div>${hasC&&!show?`<div class="qtools small muted">Select words in the question to highlight them. Press ✕ to cross out a choice you have ruled out.${(hl.q||[]).length||(hl.f||[]).length||Object.values(xo).some(Boolean)?' <button class="btn btn-ghost btn-sm" id="q-clr">Clear marks</button>':''}</div>`:''}${ch}${ex}
   <div class="q-actions">
@@ -364,11 +369,11 @@ $('#hlpop').onclick=()=>{const h=$('#hlpop')._hl;if(!h||!P)return;addHl(h.kind,h
 addEventListener('scroll',()=>{if(!$('#hlpop').hidden)hlPop()},{passive:true});
 $('#p-area').addEventListener('click',e=>{
  if(!P)return;const q=P.qs[P.i],t=e.target;
- const xb=t.closest('[data-xo]');if(xb){const k=xb.dataset.xo;const o=P.xo[q.id]=P.xo[q.id]||{};o[k]=!o[k];if(o[k]&&P.ans[q.id]===k&&P.mode==='exam')delete P.ans[q.id];renderQ();return}
+ const xb=t.closest('[data-xo]');if(xb){const k=xb.dataset.xo;const o=P.xo[q.id]=P.xo[q.id]||{};if(P.mode==='exam'&&P.ans[q.id]!==undefined)return;o[k]=!o[k];renderQ();return}
  const mk=t.closest('mark.hl');if(mk&&getSelection().isCollapsed){const el=mk.closest('[data-hl]'),h=P.hl[q.id]||{},a=+mk.dataset.r;h[el.dataset.hl]=(h[el.dataset.hl]||[]).filter(r=>!(a>=r[0]&&a<r[1]));renderQ();return}
  if(t.id==='q-clr'){delete P.hl[q.id];delete P.xo[q.id];renderQ();return}
  const c=t.closest('.choice');if(c&&!c.disabled){const k=c.dataset.k;if(!pbCanAnswer(q)){pbPay('questions');return}
-   if(P.mode==='study'){clockStop();P.ans[q.id]=k;if(q.a)S.stat(q.id,q.a==='*'||k===q.a,k,P.timed?P.qt[q.id]:0)}else P.ans[q.id]=k;renderQ();return}
+   if(P.mode==='study'){clockStop();P.ans[q.id]=k;if(q.a)S.stat(q.id,q.a==='*'||k===q.a,k,P.timed?P.qt[q.id]:0)}else if(P.ans[q.id]===undefined)P.ans[q.id]=k;renderQ();return}
  const pi=t.closest('.palette button');if(pi){P.i=+pi.dataset.i;renderQ();return}
  const sb=t.closest('[data-self]');if(sb){S.stat(q.id,sb.dataset.self==='ok','self',P.timed?P.qt[q.id]:0);P.ans[q.id]='self-'+sb.dataset.self;notify('Saved to your progress.');renderQ();return}
  switch(t.id){
@@ -451,9 +456,10 @@ $('#finals').addEventListener('click',e=>{const b=e.target.closest('[data-final]
  <li>Do not assume facts the question does not give you. Unanswered questions score zero, so answer every one.</li>
  <li>Use the number grid to jump between questions and "Mark to revisit" to come back later. The clock pauses only when you press Pause timer, which you cannot do on the real exam.</li>
  <li>The questions come from the 1997 to 2003 USPTO exams and are graded against the USPTO model answers of that time.</li></ul>
+ <label class="chk" style="margin-top:10px"><input type="checkbox" id="fx-shuf" ${S.d.finals[n]?'checked':''}> Shuffle the answer choices${S.d.finals[n]?' (recommended, since you have taken this exam before)':''}</label>
  <div class="row" style="margin-top:12px"><button class="btn btn-blue" id="fx-go" data-n="${n}">Begin final exam ${n}</button><button class="btn btn-ghost" id="fx-cancel">Cancel</button></div></div>`;
  $('#p-area').scrollIntoView({behavior:'smooth'})});
-$('#p-area').addEventListener('click',e=>{if(e.target.id==='fx-go'){const n=+e.target.dataset.n;startPractice(FINALS[n-1].map(i=>BYID[i]).filter(Boolean),'exam',n)}if(e.target.id==='fx-cancel')$('#p-area').innerHTML=''});
+$('#p-area').addEventListener('click',e=>{if(e.target.id==='fx-go'){const n=+e.target.dataset.n;startPractice(FINALS[n-1].map(i=>BYID[i]).filter(Boolean),'exam',n,!!($('#fx-shuf')||{}).checked)}if(e.target.id==='fx-cancel')$('#p-area').innerHTML=''});
 
 // ───────── review later ─────────
 function flag(it){const id=it.k+'_'+it.id;if(S.d.review[id]){notify('Already on your Review later list.');return}S.put('review',id,{...it,at:Date.now()});notify('Added to Review later.')}
@@ -772,12 +778,12 @@ function estimate(){const st=S.d.stats;let tt=0,tn=0;Object.values(st).forEach(x
 
 // where you left off
 function saveSess(){if(!P||P.done)return;const g=PG();
- g.sess={ids:P.qs.map(q=>q.id),i:P.i,mode:P.mode,final:P.final,ans:P.ans,fl:P.fl,hl:P.hl||{},xo:P.xo||{},qt:Object.fromEntries(P.qs.map(q=>[q.id,Math.round(qMs(q.id))]).filter(x=>x[1]>0)),acc:Math.round(clockMs()),timed:P.timed,limit:P.limit,gen:GEN,at:Date.now()};savePG()}
+ g.sess={ids:P.qs.map(q=>q.id),i:P.i,mode:P.mode,final:P.final,ans:P.ans,fl:P.fl,hl:P.hl||{},xo:P.xo||{},qt:Object.fromEntries(P.qs.map(q=>[q.id,Math.round(qMs(q.id))]).filter(x=>x[1]>0)),acc:Math.round(clockMs()),timed:P.timed,limit:P.limit,gen:GEN,shuf:!!P.shuf,ord:P.ord||{},at:Date.now()};savePG()}
 function clearSess(){const g=PG();if(g.sess){delete g.sess;savePG()}}
 function sessLabel(s){return s.final?`Final exam ${s.final}`:(s.mode==='exam'?'Timed session':'Study set')}
 function resumeSess(){const s=PG().sess;if(!s)return;const AM=qMap();const qs=s.ids.map(i=>AM[i]).filter(Boolean);if(!qs.length){clearSess();renderResume();notify('That set is no longer available.','warn');return}
  if(!!s.gen!==GEN){PG().mode=s.gen?'gen':'pb';applyMode(true)}
- clearInterval(timerI);P={qs,i:Math.min(s.i,qs.length-1),mode:s.mode,final:s.final||0,ans:s.ans||{},fl:s.fl||{},hl:s.hl||{},xo:s.xo||{},qt:s.qt||{},acc:s.acc||0,run:0,cq:null,paused:false,limit:s.limit||qs.length*TARGET,done:false,timed:s.timed,locked:{}};
+ clearInterval(timerI);P={qs,i:Math.min(s.i,qs.length-1),mode:s.mode,final:s.final||0,ans:s.ans||{},fl:s.fl||{},hl:s.hl||{},xo:s.xo||{},qt:s.qt||{},acc:s.acc||0,run:0,cq:null,paused:false,limit:s.limit||qs.length*TARGET,done:false,timed:s.timed,locked:{},shuf:!!s.shuf,ord:s.ord||{}};
  timerI=setInterval(tick,1000);go('practice');renderQ();setTimeout(()=>$('#p-area').scrollIntoView({behavior:'smooth'}),60)}
 function renderResume(){const g=PG(),items=[];
  if(g.sess&&!!g.sess.gen===GEN&&!(P&&!P.done)){const s=g.sess;const n=Object.keys(s.ans||{}).length;items.push(`<div class="resitem"><div><b>${esc(sessLabel(s))}</b><div class="small muted">Question ${s.i+1} of ${s.ids.length} · ${n} answered${s.mode==='exam'?` · ${fmtT(s.limit-s.acc/1000)} left on the clock`:''} · ${fmtD(s.at)}</div><div class="bar"><i style="width:${Math.round(n/s.ids.length*100)}%"></i></div></div><div class="row"><button class="btn btn-blue btn-sm" data-res="sess">Continue</button><button class="btn btn-ghost btn-sm" data-res="drop">Discard</button></div></div>`)}
