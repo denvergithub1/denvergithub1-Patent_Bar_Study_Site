@@ -6,7 +6,7 @@ This gives the GitHub (or your own domain) copy of Claim to Pass:
 - **Admin statistics:** how many people use the site and how they do.
 - **Admin question editing:** your edits and new questions show up for every student.
 - **Admin inbox:** replies to the questions students send you.
-- **Paid plans:** students pay monthly for the patent bar course ($30 to start), and separately for saving Other exams projects ($5 to start). You set both prices. Set this up in step 6.
+- **Paid plans:** students pay $200 for the first 6 months of the patent bar course, then $30 a month, and separately $30 a month for the Other exams side. You set all of these amounts. Set this up in step 6.
 
 It takes about 10 minutes. The Supabase free plan is enough.
 
@@ -56,8 +56,8 @@ It takes about 10 minutes. The Supabase free plan is enough.
 
 There are two monthly plans, paid through Stripe:
 
-- **Patent bar plan** ($30 to start): unlocks the whole patent bar side. Before paying, students can use Start here, the site tour, Help and FAQ, the first topic video and 20 free practice questions. Set the price, the number of free questions and an optional free trial in **Admin statistics**, under **Patent bar plan**.
-- **Saved projects plan** ($5 to start): lets students save their Other exams projects. Set the price and the number of projects under **Saved projects plan**.
+- **Patent bar plan** ($200 for the first 6 months, then $30 a month, to start): unlocks the whole patent bar side. Before paying, students can use Start here, the site tour, Help and FAQ, the first topic video and 20 free practice questions. Set the price, the number of free questions and an optional free trial in **Admin statistics**, under **Patent bar plan**.
+- **Other exams plan** ($30 a month to start): lets students save their Other exams projects. Set the price and the number of projects under **Other exams plan**.
 
 The same three functions below handle both plans. Stripe charges about 2.9% plus 30 cents for each payment in the US; there is no monthly fee.
 
@@ -105,7 +105,7 @@ Sign in as a test student (not your admin email, since the admin always has full
 
 When it works, switch Stripe to live mode, replace `STRIPE_SECRET_KEY` with the live key, and add the webhook again in live mode with its own signing secret.
 
-**Changing the price:** set it under Admin statistics. New subscribers pay the new price. People who already pay keep their old price; to move them, they cancel and subscribe again.
+**Changing the price:** set it under Admin settings. The starting payment is charged once and covers the months you set (up to 12); after that Stripe switches the student to the monthly price on its own. New subscribers pay the new price. People who already pay keep their old price; to move them, they cancel and subscribe again.
 
 **Free access:** in Admin statistics, press **Give free access** next to a student, in the column for either plan. No payment is needed for them.
 
