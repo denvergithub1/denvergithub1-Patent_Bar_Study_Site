@@ -322,9 +322,101 @@ function explain(q){let h='';
 function chOrder(q){const ks=Object.keys(q.c);if(!P.shuf)return ks;P.ord=P.ord||{};const o=P.ord[q.id];if(o&&o.length===ks.length&&o.every(k=>q.c[k]!==undefined))return o;
  const ref=k=>/of the above|\(([A-E])\)|\b(both|neither)\b/i.test(q.c[k]);const mv=ks.filter(k=>!ref(k)),st=ks.filter(ref);
  for(let i=mv.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[mv[i],mv[j]]=[mv[j],mv[i]]}return P.ord[q.id]=mv.concat(st)}
+// ───────── compare similar questions: close in wording and topic, but with a different answer ─────────
+const STOPW=new Set('a an and are as at be been but by can could did do does for from had has have he her his if in into is it its may might must no not of on or other our shall she should such than that the their them then there these they this those to under upon was were what when where which while who will with would you your following true false correct incorrect statement statements question best answer which'.split(' '));
+let SIMX=null;
+function simTok(s){return String(s||'').toLowerCase().replace(/[^a-z0-9§.]+/g,' ').split(' ').map(w=>w.replace(/\.+$/,'')).filter(w=>w.length>2&&!STOPW.has(w))}
+function simVec(ws,idf){const tf={};ws.forEach(w=>tf[w]=(tf[w]||0)+1);let n=0;const v={};for(const [w,c] of Object.entries(tf)){const x=(1+Math.log(c))*(idf[w]||0);if(x>0){v[w]=x;n+=x*x}}n=Math.sqrt(n)||1;for(const w in v)v[w]/=n;return v}
+function simCos(a,b){let s=0;const [x,y]=Object.keys(a).length<Object.keys(b).length?[a,b]:[b,a];for(const w in x)if(y[w])s+=x[w]*y[w];return s}
+function simCites(m){const out=new Set();String(m||'').split(/;/).forEach(c=>{c=c.trim().replace(/\s+/g,' ');if(!c)return;const k=c.replace(/^(MPEP|35 U\.S\.C\.|37 CFR|37 C\.F\.R\.)\s*§?\s*/i,(x)=>x.toUpperCase().replace(/[\s.§]/g,'')+' ');out.add(k);const base=k.replace(/\(.*$/,'').replace(/^(MPEP )(\d+)\.\d+$/,'$1$2');if(base!==k)out.add(base);const mm=/^MPEP (\d+)/.exec(k);if(mm&&mm[1].length===4)out.add('MPEP '+mm[1].slice(0,3)+'x')});return out}
+function simBuild(){const qs=BANK.filter(q=>q.c&&q.a&&q.a!=='*'&&q.c[q.a]);const df={};
+ const docOf=q=>{const t=simTok(q.q+' '+Object.values(q.c).join(' '));const bi=[];for(let i=1;i<t.length;i++)bi.push(t[i-1]+'_'+t[i]);return t.concat(bi)};
+ const toks=qs.map(q=>{const t=docOf(q);new Set(t).forEach(w=>df[w]=(df[w]||0)+1);return t});
+ const N=qs.length,idf={};for(const [w,c] of Object.entries(df))idf[w]=c>=N*0.4||c<2?0:Math.log(N/c);
+ const atk=qs.map(q=>simTok(q.c[q.a]));const adf={};atk.forEach(t=>new Set(t).forEach(w=>adf[w]=(adf[w]||0)+1));const aidf={};for(const [w,c] of Object.entries(adf))aidf[w]=Math.log(N/c);
+ SIMX={qs,idf,vec:new Map(qs.map((q,i)=>[q.id,simVec(toks[i],idf)])),avec:new Map(qs.map((q,i)=>[q.id,simVec(atk[i],aidf)])),cite:new Map(qs.map(q=>[q.id,simCites(q.m)]))}}
+function similarQs(q,k=4){if(!SIMX||SIMX.n!==BANK.length){simBuild();SIMX.n=BANK.length}const v=SIMX.vec.get(q.id),av=SIMX.avec.get(q.id),ct=SIMX.cite.get(q.id)||new Set();if(!v)return [];
+ const same=new Set([q.id,...(q.dups||[])]);
+ const sc=SIMX.qs.filter(x=>!same.has(x.id)&&!(x.dups||[]).includes(q.id)&&!(q.f&&x.f===q.f)).map(x=>{const xc=SIMX.cite.get(x.id);let inter=0;ct.forEach(c=>{if(xc.has(c))inter++});const cs=ct.size&&xc.size?inter/Math.min(ct.size,xc.size):0;
+   let s=0.6*simCos(v,SIMX.vec.get(x.id))+0.4*Math.min(1,cs);if(x.t===q.t)s+=0.05;const ad=av?simCos(av,SIMX.avec.get(x.id)):0;return {x,s,diff:ad<0.45}}).sort((a,b)=>b.s-a.s).filter((r,i)=>r.s>0.2||(i<3&&r.s>0.12)).slice(0,12);
+ const d=sc.filter(r=>r.diff),o=sc.filter(r=>!r.diff);return d.slice(0,k).concat(d.length<k?o.slice(0,k-d.length):[])}
+function simKeys(q,x){const a=SIMX.vec.get(q.id)||{},b=SIMX.vec.get(x.id)||{};const only=(p,r)=>Object.entries(p).filter(([w])=>!r[w]&&!w.includes('_')&&!/^[\d.§]+$/.test(w)).sort((m,n)=>n[1]-m[1]).slice(0,4).map(([w])=>w);return {here:only(a,b),there:only(b,a)}}
+function renderCompare(q,keep){const el=$('#q-cmp');if(!el)return;if(!keep&&el.dataset.q===q.id&&!el.hidden){el.hidden=true;el.innerHTML='';el.dataset.q='';P.cmp=null;return}P.cmp=q.id;
+ const rs=similarQs(q);el.dataset.q=q.id;el.hidden=false;
+ if(!rs.length){el.innerHTML='<div class="cmp-h"><b>Similar questions</b></div><p class="small muted">No close match for this question yet.</p>';return}
+ const study=P.mode==='study'&&P.ans[q.id]===undefined;
+ el.innerHTML=`<div class="cmp-h"><b>Similar questions to compare</b><button class="btn btn-ghost btn-sm" id="cmp-x">Close</button></div><p class="small muted">These are worded like this one, but the answer comes out differently. Look for the fact or rule that changes the result.${study?' Their answers are shown, not this one\'s.':''}</p><div class="cmp-grid">`+rs.map(({x,diff})=>{const kd=simKeys(q,x);
+  return `<div class="cmp-c"><div class="small muted">${esc(qLabel(x))} · ${esc(TN[x.t]||'')}${diff?' · <b style="color:var(--amber)">Different answer</b>':''}</div>
+  ${x.f?`<details class="small"><summary>Facts</summary>${esc(x.f)}</details>`:''}<div class="cmp-q">${esc(x.q)}</div>
+  <div class="cmp-a"><b>Answer (${esc(x.a)}):</b> ${esc(x.c[x.a])}</div>
+  ${x.e?`<div class="small"><b>Why:</b> ${esc(x.e)}</div>`:''}${x.m?`<div class="small muted">Where in the MPEP: ${esc(x.m)}</div>`:''}
+  ${kd.there.length?`<div class="small cmp-k"><b>Words in that question, not this one:</b> ${kd.there.map(esc).join(', ')}</div>`:''}
+  <details class="small"><summary>All choices</summary>${Object.entries(x.c).map(([k,v])=>`<div${k===x.a?' style="font-weight:600;color:var(--green)"':''}>(${k}) ${esc(v)}</div>`).join('')}</details></div>`}).join('')+'</div>'}
 function setSt(x){const a=P.ans[x.id];if(a===undefined)return '';if(P.mode==='exam'&&!P.done)return 'ans';if(a==='self-ok')return 'ok';if(a==='self-bad')return 'bad';if(!x.a||a==='reveal')return 'ans';return (x.a==='*'||a===x.a)?'ok':'bad'}
 function setBar(pc,nAns){const sts=P.qs.map(setSt),nOk=sts.filter(x=>x==='ok').length,nBad=sts.filter(x=>x==='bad').length;
  return `<div class="qprog"><div class="segbar" role="group" aria-label="Questions in this set">${P.qs.map((x,i)=>`<button class="seg ${sts[i]} ${i===P.i?'cur':''}" data-qi="${i}" title="Question ${i+1}: ${sts[i]==='ok'?'right':sts[i]==='bad'?'missed':sts[i]==='ans'?'answered':'not answered yet'}" aria-label="Go to question ${i+1}"></button>`).join('')}</div><span class="small muted" style="white-space:nowrap">${nAns} of ${P.qs.length} answered${P.mode==='exam'&&!P.done?'':` · <b style="color:var(--green)">${nOk} right</b> · <b style="color:var(--red)">${nBad} missed</b>`}</span></div>`}
+// "How to approach this question": built only from the wording, the dates and the topic. It never reads the answer key.
+const APT={
+ t102:['Find the date that counts for the claims: the U.S. filing date, or a priority or benefit date that was properly claimed.','For each reference or event, note who made it (the inventor or someone else), where it happened, and when.','Match each event to the part of §102 it could fall under, such as before the invention, more than a year before filing, or an earlier-filed U.S. application or patent. For questions on today\'s law, use AIA §102(a)(1), (a)(2) and the (b) exceptions.','Ask whether something in the facts could remove the reference, such as an affidavit, common ownership or an earlier priority date.'],
+ t103:['Write down what the claim has that the main reference lacks.','Ask whether another reference or common knowledge supplies it, and whether there is a reason to combine them.','Look for evidence in the facts that could rebut obviousness, such as unexpected results tied to the claim.','Before arguing obviousness, check that each reference is prior art at all.'],
+ t112:['Decide which part of §112 is in play: written description and enablement (now 112(a)), definiteness (112(b)), dependent claims (112(d)) or means-plus-function (112(f)).','Read the claim term by term and check each one against what the specification supports.','For a dependent claim, check that it refers back properly and narrows the claim it depends on.'],
+ filing:['List what was filed and when: specification, claims, drawings, fees, oath or declaration.','Separate what is needed for a filing date from what can be filed later with a surcharge.','Note how each paper was sent, because that decides the date it counts as filed.'],
+ spec:['Find which part of the application the question is about: title, abstract, summary, drawings, description or claims.','Recall the format rule for that part, then test each choice against it.','Remember that an amendment can never add new matter.'],
+ priority:['Line up every earlier application with its filing date and country.','Check each time limit, such as 12 months for a foreign or provisional priority claim (6 months for designs), and copendency for a continuation.','Ask whether the earlier application actually supports the claims in question.'],
+ oa:['Find the mailing date of the Office action and the period it set.','Count to the end of that period, then add any extension months. Nothing can go past six months from the mailing date.','Check whether the action was final, because that limits what a reply may contain.'],
+ restrict:['Decide whether this is about restriction (more than one invention in one application) or double patenting (two patents on the same or obvious inventions).','For double patenting, ask whether the claims are identical (statutory) or obvious variants (nonstatutory), because the fixes differ.','For restriction, note what was elected and whether the election was made with traverse.'],
+ ids:['Note who knew of the information and when they learned of it.','Find where the application stands: before the first action, after it, after allowance, or after the issue fee.','Each of those stages has its own requirements, such as a statement, a fee, or both.'],
+ appeals:['Put the steps in order: final rejection, notice of appeal, brief, examiner\'s answer, reply brief, decision.','Check the time limit for the step the question asks about.','Ask whether the issue goes to the Board, or is a petition to the Director instead.'],
+ issue:['Note the dates that matter: filing, allowance, issue fee, grant.','For patent term, start from the earliest U.S. nonprovisional filing date relied on, then add or subtract any adjustment.','For maintenance fees, count from the grant date: 3½, 7½ and 11½ years, with a six-month grace period after each.'],
+ reissue:['Ask whether the reissue broadens any claim, and if so, whether it was filed within two years of grant.','Identify the error being corrected and who must sign.','Check whether it tries to recapture something given up during the original prosecution.'],
+ reexam:['Identify who filed the request: the patent owner or a third party.','Check what the request may be based on: patents and printed publications.','Ask whether the step in the question is allowed at that stage of the proceeding.'],
+ ethics:['Find the duty at stake: to the client, to the USPTO, or about fees and conflicts.','Ask who the practitioner represents and whether the client agreed.','Decide whether the conduct is something a practitioner must do, may do, or must not do.']
+};
+const AP_MO=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],AP_MN=['Jan','Feb','Mar','Apr','May','June','July','Aug','Sept','Oct','Nov','Dec'];
+const AP_ABBR=/(?:\b[A-Z]|U\.S|C\.F\.R|U\.S\.C|\bNo|\bInc|\bCorp|\bCo|\bLtd|\bMr|\bMrs|\bMs|\bDr|\bSt|\bv|\be\.g|\bi\.e|\bal|\bU\.K|\bJr|\bSr)\.$/;
+function apBreaks(t){const r=[];const re=/[.?!;:]\s+(?=[A-Z(“"])/g;let m;while((m=re.exec(t)))if(!AP_ABBR.test(t.slice(Math.max(0,m.index-8),m.index+1)))r.push(m.index+m[0].length);return r}
+function apCtx(t,i,j,last){const br=apBreaks(t);let s0=0;for(const b of br){if(b<=i)s0=b;else break}s0=Math.max(s0,last);
+ let before=t.slice(s0,i).replace(/^[\s,;]+/,'').replace(/[\s,(]+$/,'').replace(/\b(on|in|of|by|dated|since|from|until|before|after|at|as of)$/i,'').trim();
+ if(i-s0>120)before='…'+before.slice(-110).replace(/^\S*\s/,'');
+ if(before.split(/\s+/).filter(Boolean).length>=3)return before;
+ let e=br.find(b=>b>j)||t.length;let after=t.slice(j,e).replace(/^[\s,]+/,'').replace(/[\s.;:,]+$/,'');
+ if(after.length>110)after=after.slice(0,108).replace(/\s\S*$/,'')+'…';
+ return (before&&!/^(?:and|but|then|or|on|in|by|as of|(?:in|by) (?:early|late|mid))$/i.test(before)?before+' … ':'')+after}
+function apDates(t){const re=/\b(?:(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day,?\s+)?(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec)\.?\s+(?:(\d{1,2})(?:st|nd|rd|th)?,?\s+)?(\d{4})\b|\b(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})\b/g;
+ const out=[],seen=new Set();let m,wd=false,last=0;
+ while((m=re.exec(t))){const mo=AP_MO.indexOf((m[2]||m[6]).slice(0,3).toLowerCase()),d=m[2]?(m[3]?+m[3]:0):+m[5],y=+(m[4]||m[7]);if(mo<0||y<1950||y>2100||d>31)continue;if(m[1])wd=true;
+  const ctx=apCtx(t,m.index,m.index+m[0].length,last);last=m.index+m[0].length;
+  const key=y*400+mo*32+d+'|'+ctx;if(seen.has(key))continue;seen.add(key);
+  out.push({k:y*400+mo*32+d,lab:(AP_MN[mo]+(d?' '+d:'')+', '+y).replace(/^(\w+), /,'$1 '),ctx})}
+ out.sort((a,b)=>a.k-b.k);return {ds:out,wd}}
+function approach(q){
+ const st=q.q||'',all=((q.f||'')+' '+st),last=(st.match(/[^.?!]*\?\s*$/)||[st.slice(-260)])[0],cs=Object.values(q.c||{}),tips=[];
+ if(/\b(NOT|not|EXCEPT|except|incorrect|false|never|least likely)\b/.test(last))tips.push('The question turns on a negative word ("not", "except", "false" or "incorrect"). You are looking for the one choice that does not fit. Read the question twice before you pick.');
+ if(/\bI\.\s[\s\S]*\bII\.\s/.test(st)||cs.some(c=>/\bI{1,3}\b(,| and| only)/.test(c)))tips.push('Mark each numbered statement (I, II, III) true or false on its own first, then find the choice that matches your list.');
+ if(cs.some(c=>/^(All|None|Both)\b|of the above|\([A-E]\) and \([A-E]\)|^[A-E] and [A-E]\b/i.test(c.trim())))tips.push('Some choices combine other choices. Decide on each single choice first, then check the combined ones.');
+ if(/\b(best|most)\b/i.test(last))tips.push('More than one choice may be partly right. Pick the one that fits every fact given, not just some of them.');
+ if(/\b(latest|last|earliest)\s+(possible\s+)?(date|day)\b|what (is|was) the (date|filing date)|\bexpire|\bdate of abandonment|when (does|should|must|will|is)\b/i.test(last))tips.push('This is a date question. Build a short timeline from the dates below and count months and days carefully.');
+ if(/_{3,}/.test(st))tips.push('Read each choice in the blank and check that the whole sentence is then correct.');
+ if(q.f)tips.push('The facts box is shared with other questions. Only some of those facts matter here, so highlight the ones this question asks about.');
+ if(cs.length&&Math.max(...cs.map(c=>c.length))>260)tips.push('The choices are long. Compare them side by side, because they often differ in only a few words.');
+ if(!tips.length)tips.push('Say in one sentence what the question asks before you read the choices.');
+ const add=[];
+ if(/Express Mail|certificate of (mailing|transmission)|facsimile|\bfax(ed)?\b|first[- ]class mail|postmark/i.test(all))add.push('Note how each paper was sent (regular mail, Express Mail, a certificate of mailing, fax). Each method has its own rule for the date the paper counts.');
+ if(/extension of time|one-month extension|two-month extension|\bextension\b/i.test(all)&&q.t!=='oa')add.push('For any extension, count the extra months from the end of the original period, and keep within six months of the mailing date.');
+ if(/small entity/i.test(all))add.push('For small entity status, look at everyone who holds or must receive rights in the invention, including licensees.');
+ if(/\b(Rule|CFR|C\.F\.R\.)\s*(§\s*)?1\.131\b|\b131 (affidavit|declaration)/i.test(all))add.push('A Rule 131 affidavit works only against some references. Check what kind of reference it is, its date, and whether it claims the same invention.');
+ if(/\bPCT\b|international application/i.test(all)&&q.t!=='priority')add.push('Track the PCT dates: the priority date, the international filing date, and 30 months from the priority date for the U.S. national stage.');
+ if(/\b(means|step) for\b/i.test(all)&&q.t!=='t112')add.push('For a "means for" or "step for" element, find the matching structure or acts in the specification and their equivalents.');
+ const steps=(APT[q.t]||[]).concat(add).slice(0,6);
+ const {ds,wd}=apDates(all);
+ const m=[...new Set(String(q.m||'').split(/;\s*/).map(s=>s.trim()).filter(Boolean))].slice(0,5),tp=TOPICS.find(x=>x.id===q.t);
+ const ex=/^(\d{4})-(\d{2})/.exec(q.exam||'');
+ let h=`<div class="apbox"><div class="plain-h"><b>How to approach this question</b><span class="small muted">Steps only. It does not give the answer.</span></div>`;
+ h+=`<div class="ap-sec"><div class="ap-h">What it asks</div><ul>${tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`;
+ if(ds.length>=2)h+=`<div class="ap-sec"><div class="ap-h">Dates in the question, in order</div><ol class="ap-tl">${ds.map(d=>`<li><b>${esc(d.lab)}</b>${d.ctx?` <span class="muted">${esc(d.ctx.length>120?d.ctx.slice(0,118)+'…':d.ctx)}</span>`:''}</li>`).join('')}</ol>${wd?'<p class="small muted">A weekday is named. If a deadline lands on a weekend or federal holiday, it moves to the next business day.</p>':''}</div>`;
+ if(steps.length)h+=`<div class="ap-sec"><div class="ap-h">Steps${tp?' for '+esc(tp.name.split(' (')[0].toLowerCase()):''}</div><ol>${steps.map(t=>`<li>${esc(t)}</li>`).join('')}</ol></div>`;
+ h+=`<div class="ap-sec"><div class="ap-h">Then</div><ul>${cs.length>1?'<li>Cross out (✕) any choice that conflicts with a date or fact in the question, then compare what is left.</li>':''}${ex&&!q.pred?`<li>This question is from the ${['January','February','March','April','May','June','July','August','September','October','November','December'][+ex[2]-1]} ${ex[1]} exam. Answer it under the rules of that time. The explanation notes anything that has changed since.</li>`:''}${m.length||tp?`<li>Where to read more: ${esc(m.length?m.join(', '):tp.mpep)}.</li>`:''}</ul></div>`;
+ return h+'</div>'}
 function renderQ(){
  const q=P.qs[P.i];if(P.cq!==q.id&&!(P.mode==='study'&&P.ans[q.id]!==undefined))clockGo(q.id);else if(P.cq!==q.id){clockStop();P.cq=q.id}
  const a=P.ans[q.id],study=P.mode==='study',hasC=q.c&&Object.keys(q.c).length>1,show=study&&a!==undefined,lock=!study&&!P.done&&a!==undefined;
@@ -343,7 +435,7 @@ function renderQ(){
   ${setBar(pc,nAns)}
   <div class="q-top"><b class="q-num">Question ${P.i+1}<span class="muted" style="font-weight:500"> of ${P.qs.length}</span></b><span class="q-topic">${esc(TN[q.t]||q.t||'Uploaded question')}</span><span>${P.final?'':esc(qLabel(q))}</span>${lawPill(q)}<span class="small muted" id="q-saved" title="Your answers, highlights, cross-outs and time are saved as you go. If the page closes, press Continue on Start here or Practice to pick up where you left off." style="margin-left:auto;color:var(--green)"></span></div>
   ${q.f?`<div class="facts-box"><b>Facts for this question</b><br><span data-hl="f">${hlText(q.f,hl.f)}</span></div>`:''}
-  ${timerBar(q)}<div class="q-text" data-hl="q">${hlText(q.q,hl.q)}</div>${hasC&&!show?`<div class="qtools small muted">Select words in the question to highlight them. Press ✕ to cross out a choice you have ruled out.${(hl.q||[]).length||(hl.f||[]).length||Object.values(xo).some(Boolean)?' <button class="btn btn-ghost btn-sm" id="q-clr">Clear marks</button>':''}</div>`:''}${ch}${ex}
+  ${timerBar(q)}${study||P.done?`<div class="helps" role="group" aria-label="Help with this question"><span class="helps-l">Stuck?</span>${q.pl?`<button class="hbtn" id="q-plain" aria-pressed="${P.plainOn?'true':'false'}">Say it simply</button>`:''}<button class="hbtn" id="q-ap" aria-pressed="${P.apOn?'true':'false'}">How to approach it</button>${hasC?`<button class="hbtn" id="q-cmp-b" aria-pressed="${P.cmp===q.id?'true':'false'}">Compare similar</button>`:''}</div>${q.pl&&P.plainOn?`<div class="plainbox"><div class="plain-h"><b>In plain words</b><span class="small muted">The real exam uses the original wording below.</span></div>${esc(q.pl)}</div>`:''}${P.apOn?approach(q):''}`:''}<div class="q-text" data-hl="q">${hlText(q.q,hl.q)}</div>${hasC&&!show?`<div class="qtools small muted">Select words in the question to highlight them. Press ✕ to cross out a choice you have ruled out.${(hl.q||[]).length||(hl.f||[]).length||Object.values(xo).some(Boolean)?' <button class="btn btn-ghost btn-sm" id="q-clr">Clear marks</button>':''}</div>`:''}${ch}${ex}
   <div class="q-actions">
    <button class="btn btn-ghost btn-sm" id="q-prev" ${P.i?'':'disabled'}>Previous</button>
    <button class="btn btn-blue btn-sm" id="q-next">${P.i<P.qs.length-1?'Next question':(P.mode==='exam'?'Finish and score':'Done')}</button>
@@ -352,8 +444,8 @@ function renderQ(){
    <button class="btn btn-ghost btn-sm" id="q-topic">Add to my topic</button>
    ${P.mode==='exam'?`<button class="btn btn-ghost btn-sm" id="q-mark">${P.fl[q.id]?'Unmark':'Mark to revisit'}</button>`:''}
    ${q.t&&TN[q.t]&&study?`<button class="btn btn-ghost btn-sm" id="q-vid">Watch the ${esc(TN[q.t].split(' (')[0].toLowerCase())} video</button>`:''}
-  </div><div id="q-tpick"></div></div>`;
- updAskCtx();saveSess();const sv=$('#q-saved');if(sv)sv.textContent='✓ Saved';}
+  </div><div id="q-tpick"></div><div id="q-cmp" class="cmp" hidden></div></div>`;
+ if(P.cmp===q.id&&(study||P.done))renderCompare(q,true);updAskCtx();saveSess();const sv=$('#q-saved');if(sv)sv.textContent='✓ Saved';}
 // highlighting and crossing out
 function hlText(t,rs){if(!rs||!rs.length)return esc(t);const m=[...rs].sort((a,b)=>a[0]-b[0]);let out='',p=0;for(const [a,b] of m){if(b<=p)continue;const s0=Math.max(a,p);out+=esc(t.slice(p,s0))+`<mark class="hl" data-r="${s0}">${esc(t.slice(s0,b))}</mark>`;p=b}return out+esc(t.slice(p))}
 function offIn(el,node,off){let n=0;const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let c;while((c=w.nextNode())){if(c===node)return n+off;n+=c.length}return n}
@@ -384,6 +476,10 @@ $('#p-area').addEventListener('click',e=>{
   case 'q-flag':toggleFlag({k:'q',id:q.id,label:'Question: '+qLabel(q)});renderQ();break;
   case 'q-note':openDrawer({k:'q',id:q.id,label:'Question: '+qLabel(q)},qLabel(q),`Q: ${q.q.slice(0,300)}${q.q.length>300?'…':''}\n${q.a&&P.mode==='study'&&P.ans[q.id]!==undefined?'Answer: ('+q.a+')\n':''}\nMy note: `);break;
   case 'q-topic':showTopicPick(q);break;
+  case 'q-plain':P.plainOn=!P.plainOn;renderQ();if(P.plainOn){const pb=$('.plainbox');pb&&pb.scrollIntoView({behavior:'smooth',block:'nearest'})}break;
+  case 'q-cmp-b':renderCompare(q);t.setAttribute('aria-pressed',P.cmp===q.id?'true':'false');$('#q-cmp').hidden||$('#q-cmp').scrollIntoView({behavior:'smooth',block:'start'});break;
+  case 'q-ap':P.apOn=!P.apOn;renderQ();if(P.apOn){const pb=$('.apbox');pb&&pb.scrollIntoView({behavior:'smooth',block:'nearest'})}break;
+  case 'cmp-x':{P.cmp=null;const c=$('#q-cmp');c.hidden=true;c.innerHTML='';c.dataset.q='';const b=$('#q-cmp-b');b&&b.setAttribute('aria-pressed','false');break}
   case 'q-tadd':{const v=$('#q-tsel').value;let id=v;if(v==='__new'){const nm=$('#q-tnew').value.trim();if(!nm){notify('Name the new topic.','warn');break}id=newTopic(nm)}addToTopic(id,q.id);$('#q-tpick').innerHTML='';break}
   case 'q-mark':P.fl[q.id]=!P.fl[q.id];renderQ();break;
   case 'q-vid':{const tp=TOPICS.find(x=>x.id===q.t);go('videos');playVideo(tp.v[0],tp.id,false);break}
