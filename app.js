@@ -451,7 +451,8 @@ function renderQ(){
  const miOpen=!!(q.mi&&P.miShow[q.id]),miCan=q.mi&&(study||P.done||P.miOpt);
  const miBtn=miCan?`<button class="hbtn hbtn-mi" id="q-mi" aria-pressed="${miOpen?'true':'false'}" title="One short sentence with the key rule and the answer">💡 Main idea</button>`:'';
  const miNudge=q.mi&&study&&!show&&miS&&!miOpen?`<div class="mi-nudge"><span aria-hidden="true">🧠</span><div><b>Do you remember the main idea?</b> You have seen this one before${miS.ok?'':' and asked to be reminded'}. Say it to yourself, then answer. <button class="hbtn" id="q-mi2">Peek at it</button></div></div>`:'';
- const miBox=miOpen?`<div class="mibox" role="note" aria-label="Main idea"><div class="mi-h"><b>💡 Main idea</b>${show||P.done?'':'<span class="small muted">This tells you the answer.</span>'}</div><div class="mi-t">${esc(q.mi)}</div>${P.mode==='study'||P.done?`<div class="mi-r"><span class="small muted">${miS?(miS.ok?'Last time you said you had it.':'Last time you asked to be reminded.')+' ':''}Will you remember it?</span><button class="hbtn${miS&&miS.ok?' on':''}" data-mi="ok">Got it</button><button class="hbtn${miS&&!miS.ok?' on':''}" data-mi="no">Not yet, remind me</button></div>`:''}</div>`:'';
+ const mtOpen=!!(P.mtShow&&P.mtShow[q.id]);
+  const miBox=miOpen?`<div class="mibox" role="note" aria-label="Main idea"><div class="mi-h"><b>💡 Main idea</b>${show||P.done?'':'<span class="small muted">This tells you the answer.</span>'}</div><div class="mi-t">${esc(q.mi)}</div>${q.mt?`<div class="mt-row"><button class="hbtn hbtn-mt" id="q-mt" aria-pressed="${mtOpen?'true':'false'}" aria-expanded="${mtOpen?'true':'false'}">🪄 How to remember</button></div>${mtOpen?`<div class="mtbox" role="note" aria-label="Memory trick"><span class="mt-l">Memory trick</span><div class="mt-t">${esc(q.mt)}</div></div>`:''}`:''}${P.mode==='study'||P.done?`<div class="mi-r"><span class="small muted">${miS?(miS.ok?'Last time you said you had it.':'Last time you asked to be reminded.')+' ':''}Will you remember it?</span><button class="hbtn${miS&&miS.ok?' on':''}" data-mi="ok">Got it</button><button class="hbtn${miS&&!miS.ok?' on':''}" data-mi="no">Not yet, remind me</button></div>`:''}</div>`:'';
  const top=P.mode==='exam'?`<div class="row" style="justify-content:space-between;margin-top:16px"><span class="pill amber">${P.final?'Final exam '+P.final:'Timed session'} · ${Object.keys(P.ans).length} of ${P.qs.length} answered</span><label class="chk mi-opt small" title="Off at the start of every timed session and final. When on, each question gets a Main idea button, which shows the answer."><input type="checkbox" id="q-mi-opt" ${P.miOpt?'checked':''}> Main idea help</label><span><span class="small muted">Time left </span><span class="timer" id="p-timer">${fmtT(P.limit-clockMs()/1000)}</span></span><button class="btn btn-red btn-sm" id="q-finish">Finish and score</button></div><div class="palette">${P.qs.map((x,i)=>`<button data-i="${i}" class="${P.ans[x.id]!==undefined?'done':''} ${i===P.i?'cur':''} ${P.fl[x.id]?'flag':''}" aria-label="Question ${i+1}">${i+1}</button>`).join('')}</div>`:'';
  const nAns=Object.keys(P.ans).length,pc=Math.round(nAns/P.qs.length*100);
  $('#p-area').innerHTML=top+`<div class="q-card">
@@ -500,6 +501,7 @@ $('#p-area').addEventListener('click',e=>{
   case 'q-flag':toggleFlag({k:'q',id:q.id,label:'Question: '+qLabel(q)});renderQ();break;
   case 'q-note':openDrawer({k:'q',id:q.id,label:'Question: '+qLabel(q)},qLabel(q),`Q: ${q.q.slice(0,300)}${q.q.length>300?'…':''}\n${q.a&&P.mode==='study'&&P.ans[q.id]!==undefined?'Answer: '+ansTxt(q)+'\n':''}\nMy note: `);break;
   case 'q-topic':showTopicPick(q);break;
+  case 'q-mt':P.mtShow=P.mtShow||{};P.mtShow[q.id]=!P.mtShow[q.id];renderQ();if(P.mtShow[q.id]){const mb=$('.mtbox');mb&&mb.scrollIntoView({behavior:'smooth',block:'nearest'})}break;
   case 'q-mi':case 'q-mi2':P.miShow=P.miShow||{};P.miShow[q.id]=!P.miShow[q.id];renderQ();if(P.miShow[q.id]){const mb=$('.mibox');mb&&mb.scrollIntoView({behavior:'smooth',block:'nearest'})}break;
   case 'q-mi-opt':P.miOpt=t.checked;if(!P.miOpt)P.miShow={};renderQ();break;
   case 'q-plain':P.plainOn=!P.plainOn;renderQ();if(P.plainOn){const pb=$('.plainbox');pb&&pb.scrollIntoView({behavior:'smooth',block:'nearest'})}break;
@@ -773,7 +775,7 @@ async function pubStats(){if(!S.db||!U.id||pubBusy)return;pubBusy=true;
 // ───────── admin question editing (shared with every student) ─────────
 // Edits live in cfg/qe_<id>, added questions in cfg/qa_<id>. Admin writes; everyone reads.
 let QE={},QA={},QORIG={},QE_DB=null,QE_SEL=null;
-const QFIELDS=['q','f','c','a','aa','e','m','nw','t','pl','mi'];
+const QFIELDS=['q','f','c','a','aa','e','m','nw','t','pl','mi','mt'];
 function initQEdits(db){QE_DB=db;try{db.collection('cfg').onSnapshot(snap=>{const e={},a={};snap.docs.forEach(d=>{const x=d.data();if(d.id==='text'){TXT=x||{};applyTxt()}else if(d.id.startsWith('qe_'))e[d.id.slice(3)]=x;else if(d.id.startsWith('qa_'))a[d.id.slice(3)]=x});QE=e;QA=a;applyQEdits()},()=>{})}catch(e){}}
 function applyQEdits(){if(!BANK.length&&!RETIRED.length){setTimeout(applyQEdits,500);return}
  // restore originals, then apply current edits
@@ -803,11 +805,12 @@ function qeForm(q,isNew){QE_SEL=isNew?null:q.id;const c=q.c||{};
  <label class="f">Today's law note (optional)</label><textarea id="qe-fn" rows="2">${esc(q.nw||'')}</textarea>
  <label class="f">Plain words, shown by "Say it simply" (optional; keep every date and fact, and don't hint at the answer)</label><textarea id="qe-fp" rows="3">${esc(q.pl||'')}</textarea>
  <label class="f">Main idea, shown by the "Main idea" button (optional; one short, simple sentence with the key rule and the answer)</label><textarea id="qe-fmi" rows="2">${esc(q.mi||'')}</textarea>
+ <label class="f">How to remember, shown by the "How to remember" button inside the main idea (optional; a short memory trick such as a picture, rhyme or number hook)</label><textarea id="qe-fmt" rows="2">${esc(q.mt||'')}</textarea>
  <div class="row" style="margin-top:12px"><button class="btn btn-blue" id="qe-save" data-new="${isNew?1:''}" data-id="${esc(q.id||'')}">${isNew?'Add for students':'Save for students'}</button>
  ${!isNew&&QE[q.id]?'<button class="btn btn-ghost" id="qe-undo">Undo my edits</button>':''}${!isNew&&q.exam==='adm'?'<button class="btn btn-red" id="qe-del">Delete this question</button>':''}<button class="btn btn-ghost" id="qe-cancel">Close</button></div>`;
  $('#qe-form').hidden=false;$('#qe-form').scrollIntoView({behavior:'smooth'})}
 function qeRead(){const c={};['A','B','C','D','E'].forEach(k=>{const v=$('#qe-c'+k).value.trim();if(v)c[k]=v});
- return {t:$('#qe-ft').value,f:$('#qe-ff').value.trim(),q:$('#qe-fq').value.trim(),c,a:$('#qe-fa').value,aa:[...new Set($('#qe-faa').value.toUpperCase().replace(/[^A-E]/g,''))].filter(k=>k!==$('#qe-fa').value).join(''),e:$('#qe-fe').value.trim(),m:$('#qe-fm').value.trim(),nw:$('#qe-fn').value.trim(),pl:$('#qe-fp').value.trim(),mi:$('#qe-fmi').value.trim()}}
+ return {t:$('#qe-ft').value,f:$('#qe-ff').value.trim(),q:$('#qe-fq').value.trim(),c,a:$('#qe-fa').value,aa:[...new Set($('#qe-faa').value.toUpperCase().replace(/[^A-E]/g,''))].filter(k=>k!==$('#qe-fa').value).join(''),e:$('#qe-fe').value.trim(),m:$('#qe-fm').value.trim(),nw:$('#qe-fn').value.trim(),pl:$('#qe-fp').value.trim(),mi:$('#qe-fmi').value.trim(),mt:$('#qe-fmt').value.trim()}}
 async function qeSave(b){const x=qeRead();if(!x.q){notify('Type the question first.','warn');return}if(Object.keys(x.c).length<2){notify('Add at least two choices.','warn');return}if(!x.c[x.a]){notify(`The correct answer (${x.a}) has no text.`,'warn');return}
  if(!x.f)delete x.f;if(!x.nw)delete x.nw;if(!x.pl)delete x.pl;b.disabled=true;
  try{if(b.dataset.new){const id='adm-'+uid8();await QE_DB.doc('cfg/qa_'+id).set({...x,id,at:Date.now()});notify('Question added. Students see it under "Added by the admin" and in its topic.')}
