@@ -118,9 +118,10 @@ function side(){addCss();const st=document.getElementById('sync-st');if(!st)retu
   if(!session&&main&&!wb&&sessionStorage.getItem('pb.wb')!=='x'){wb=el('<div class="acct-welcome" id="acct-welcome" role="region" aria-label="Create your account"><div><b>Create your free account</b><span> so your progress, notes and scores are saved to your account and come back on any device. Without an account they stay only in this browser, and a private or incognito window erases them when it closes.</span></div><div class="row"><button class="btn btn-blue btn-sm" data-ac="up">Create account</button><button class="btn btn-ghost btn-sm" data-ac="in">Sign in</button><button class="lnk" data-ac="wbx" aria-label="Hide this message">Not now</button></div></div>');main.prepend(wb)}
   if(session&&wb)wb.remove();
   if(session){const em=session.user.email;st.textContent='Your account ('+em+'), on every device';s.innerHTML='<button class="btn btn-ghost btn-sm" id="ac-out">Sign out</button>';s.querySelector('#ac-out').onclick=()=>sb.auth.signOut();
-    if(hb){hb.innerHTML='<span class="hdr-em"></span><button class="btn btn-sm hdr-out" id="hdr-out">Sign out</button>';hb.querySelector('.hdr-em').textContent=em;hb.querySelector('#hdr-out').onclick=()=>sb.auth.signOut()}}
+    if(hb){hb.innerHTML=''}}
   else{st.textContent='This browser only. Sign in to keep your progress safe in your own account.';s.innerHTML='<button class="btn btn-blue btn-sm" id="ac-in">Sign in or create account</button>';s.querySelector('#ac-in').onclick=()=>openBox('in');
-    if(hb){hb.innerHTML='<button class="btn btn-sm hdr-in" data-ac="in">Sign in</button><button class="btn btn-sm hdr-up" data-ac="up">Create account</button>'}}}
+    if(hb){hb.innerHTML='<button class="btn btn-sm hdr-in" data-ac="in">Sign in</button><button class="btn btn-sm hdr-up" data-ac="up">Create account</button>'}}
+  try{dispatchEvent(new Event('pb-auth'))}catch(e){}}
 document.addEventListener('click',e=>{const a=e.target.closest('#hdr-acct [data-ac],#acct-welcome [data-ac]');if(!a)return;const k=a.dataset.ac;if(k==='wbx'){sessionStorage.setItem('pb.wb','x');const w=document.getElementById('acct-welcome');if(w)w.remove();return}openBox(k)});
 // Paid files in private storage (config.js privateContent:true). Supabase only signs a link for a student
 // whose patent bar plan is on, or for the admin (the rule is in supabase-setup.sql), so nobody else can download them.
@@ -135,9 +136,9 @@ document.addEventListener('click',e=>{const a=e.target.closest('#hdr-acct [data-
 
 // monthly saving plan: the server functions in supabase/functions open Stripe's own payment pages
 async function payPage(name,plan){await ready;if(!sb)throw new Error('offline');if(!session){openBox('in');return}
-  const {data,error}=await sb.functions.invoke(name,{body:{back:location.origin+location.pathname,plan:plan==='pb'?'pb':'proj'}});
+  const {data,error}=await sb.functions.invoke(name,{body:{back:location.origin+location.pathname,plan:/^(pb|proj|c_[a-z0-9]{3,24})$/.test(String(plan))?plan:'proj'}});
   if(error||!data||!/^https:\/\//.test(data.url||''))throw error||new Error('no payment page');location.href=data.url}
-window.PB_ACCOUNT={open:openBox,signedIn:()=>!!session,checkout:plan=>payPage('create-checkout',plan),portal:plan=>payPage('billing-portal',plan)};
+window.PB_ACCOUNT={open:openBox,signedIn:()=>!!session,email:()=>(session&&session.user&&session.user.email)||'',signOut:()=>sb&&sb.auth.signOut(),checkout:plan=>payPage('create-checkout',plan),portal:plan=>payPage('billing-portal',plan)};
 const boot=()=>ready.then(()=>{if(!sb)return;side();if(!session&&CFG.requireSignIn)openBox('in')});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();

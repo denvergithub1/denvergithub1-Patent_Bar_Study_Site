@@ -127,6 +127,15 @@ There are two downloads for this, `claim-to-pass-public-site.zip` and `claim-to-
 
 **When you change questions or videos later:** upload the new `bank.json` or video into the `course` bucket, not to the web host.
 
+## 8. Exam pages on the home page
+
+The site now opens on a Claim to Pass home page. Patent bar prep is one exam page, and as the admin you can add more (an FE exam, a CPA exam, anything), each with its own monthly price.
+
+1. **Run the database file again.** Open SQL Editor, paste all of `supabase-setup.sql`, and press Run. Step 8 at the end adds the rule that lets a student read a page's questions only while they pay for that page (or when you set the page free).
+2. **Update the three payment functions.** Paste the new `create-checkout`, `stripe-webhook` and `billing-portal` files from `supabase/functions` over the old ones and press Deploy for each. Nothing else changes in Stripe: each page's price is sent to Stripe when a student checks out.
+3. **Make a page.** Sign in as the admin, open the home page, and fill in **Create an exam page** (name, description, price a month; 0 makes it free). It opens so you can upload its exams on **Upload an exam**. Press **Save page for students** in the left column whenever you add or change its exams. Then press **Edit** on its card on the home page and tick **Show to students**.
+4. **Students** see the page on the home page with its price, press **Get access**, pay through Stripe, and the page then opens for them and shows on their profile. Only the admin can change a page's questions. Students' own exam preps (under Other exams) stay private to them.
+
 ## Good to know
 
 - **Inactive projects pause:** Supabase pauses free projects after about a week with no visitors. If that happens, open the Supabase dashboard and press **Restore**. Once students use the site every few days, it stays awake. To avoid pauses, upgrade to the Pro plan.

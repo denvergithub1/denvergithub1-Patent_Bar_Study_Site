@@ -110,21 +110,21 @@ async function initSync(){
      if(Object.keys(remote.stats).length)S.col().doc('stats').set({kind:'stats',item:remote.stats}).catch(syncFail);
      $('#sync-st').textContent=window.PB_ACCOUNT?'Your account, on every device':'Your Claude account, on every device';setTimeout(pubStats,1500);S.firstBusy=false;if(moved)setTimeout(()=>notify('Your progress from this browser was added to your account.'),800)}
    for(const k of Object.keys(S.pend)){const [kind,id]=k.split('|');if(S.d[kind]&&S.d[kind][id])remote[kind][id]=S.d[kind][id]}
-   S.d=remote;S.saveLocal();refreshCounts();applyMode(true);rerenderData();
+   S.d=remote;S.saveLocal();refreshCounts();applyMode(true);rerenderData();prepFromUrl(true);
   },e=>{clearTimeout(tm);$('#sync-st').textContent='Progress saved in this browser'});
  }catch(e){}
 }
-const U={user:null,id:null,owner:false,admin:false};let BILL={on:true,price:30,cur:'usd',max:10,pbOn:true,pbPrice:30,pbFree:20,pbTrial:0,pbUp:200,pbUpMonths:6},SUB=null,BILL_OLD=false,SUBS_ALL={},PJ_PEND=null,PJ_LAST='';
+const U={user:null,id:null,owner:false,admin:false};let PAGES=[],PAGES_IN=false,HP_EDIT=null,HP_DEL=null;let BILL={on:true,price:30,cur:'usd',max:10,pbOn:true,pbPrice:30,pbFree:20,pbTrial:0,pbUp:200,pbUpMonths:6},SUB=null,BILL_OLD=false,SUBS_ALL={},PJ_PEND=null,PJ_LAST='';
 const PAID_ST=['active','trialing','comp','past_due'];
 
 
 // ───────── routing ─────────
-const VIEWS=['qedit','patterns','flash','faq','stats','start','topics','videos','practice','exams','notes','review','upload','mpep','admin'];
+const VIEWS=['home','preps','profile','qedit','patterns','flash','faq','stats','start','topics','videos','practice','exams','notes','review','upload','mpep','admin'];
 let curView='start';
-function route(){let v=(location.hash||'#start').slice(1);if(!VIEWS.includes(v))v='start';curView=v;
+function route(){let v=(location.hash||(PREP_AT_LOAD&&!PREP_URL_DONE?'#start':'#home')).slice(1);if(!VIEWS.includes(v))v='home';curView=v;document.body.classList.toggle('at-home',v==='home');
  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='v-'+v));
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('active',a.dataset.v===v));document.querySelectorAll('#tabbar [data-tv]').forEach(a=>a.classList.toggle('active',a.dataset.tv===v));sideMenu(false);
- if(v==='qedit'){$('#qe-t').innerHTML='<option value="all">All topics</option>'+TOPICS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');renderQEdit()}if(v==='notes')renderNotes();if(v==='review')renderReview();if(v==='start')renderProgress();if(v==='upload'){renderUploads();renderProj()}if(v==='practice')updCount();if(v==='topics')renderTopics();if(v==='stats')renderStats();if(v==='flash')renderFlash();if(v==='patterns')renderPatterns();if(v==='start'){renderResume();renderPlans()}if(v==='practice'&&!P)renderResume();if(v==='faq'&&!$('#howto').src)loadInto($('#howto'),'how-to-use-this-site',$('#howto-st'),false);
+ if(v==='qedit'){$('#qe-t').innerHTML='<option value="all">All topics</option>'+TOPICS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');renderQEdit()}if(v==='notes')renderNotes();if(v==='review')renderReview();if(v==='start')renderProgress();if(v==='upload')renderUploads();if(v==='preps')renderProj();if(v==='profile')renderProfile();if(v==='home')renderHome();if(v==='practice')updCount();if(v==='topics')renderTopics();if(v==='stats')renderStats();if(v==='flash')renderFlash();if(v==='patterns')renderPatterns();if(v==='start'){renderResume();renderPlans()}if(v==='practice'&&!P)renderResume();if(v==='faq'&&!$('#howto').src)loadInto($('#howto'),'how-to-use-this-site',$('#howto-st'),false);
  updAskCtx();if(typeof pbGate==='function')pbGate();window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 // phone: the side menu opens as a sheet from the Menu button in the bottom bar
@@ -209,7 +209,7 @@ $('#v-prac').onclick=()=>{if(!curVid)return;$('#p-topic').value=curVid.topic;go(
 
 // ───────── practice ─────────
 function fillSources(){const sel=$('#p-src'),cur=sel.value;
- sel.innerHTML=(GEN?`<option value="all">All my uploaded exams</option>`:`<option value="all">All questions (past exams and predicted)</option><option value="past">All past exams (1997 to 2003)</option><option value="y9799">Only the 1997 to 1999 exams (${BANK.filter(q=>q.exam<'2000').length})</option><option value="y0003">Only the 2000 to 2003 exams (${BANK.filter(q=>q.exam>='2000'&&q.exam<'2004').length})</option><option value="pred">Predicted questions for today's exam${PRED.length?' ('+PRED.length+')':''}</option>${BANK.some(q=>q.exam==='adm')?`<option value="adm">Added by the admin (${BANK.filter(q=>q.exam==='adm').length})</option>`:''}`+EXAMS.map(e=>`<option value="${e.id}">${e.label}</option>`).join(''))+Object.entries(S.d.uploads).map(([i,u])=>`<option value="u:${i}">My upload: ${esc(u.name)}</option>`).join('');
+ sel.innerHTML=(GEN?`<option value="all">${isPage(curProj())?"All exams on this page":"All my uploaded exams"}</option>`:`<option value="all">All questions (past exams and predicted)</option><option value="past">All past exams (1997 to 2003)</option><option value="y9799">Only the 1997 to 1999 exams (${BANK.filter(q=>q.exam<'2000').length})</option><option value="y0003">Only the 2000 to 2003 exams (${BANK.filter(q=>q.exam>='2000'&&q.exam<'2004').length})</option><option value="pred">Predicted questions for today's exam${PRED.length?' ('+PRED.length+')':''}</option>${BANK.some(q=>q.exam==='adm')?`<option value="adm">Added by the admin (${BANK.filter(q=>q.exam==='adm').length})</option>`:''}`+EXAMS.map(e=>`<option value="${e.id}">${e.label}</option>`).join(''))+Object.entries(S.d.uploads).map(([i,u])=>`<option value="u:${i}">My upload: ${esc(u.name)}</option>`).join('');
  if([...sel.options].some(o=>o.value===cur))sel.value=cur;}
 function upTopics(){const s=new Set();Object.values(S.d.uploads).forEach(u=>(u.qs||[]).forEach(q=>{if(q.t)s.add(q.t)}));return [...s].sort()}
 function fillTopicSel(){const sel=$('#p-topic'),cur=sel.value;sel.innerHTML=`<option value="all">All topics</option>`+(GEN?(upTopics().length?`<optgroup label="Topics in my uploads">`+upTopics().map(t=>`<option value="${esc(t)}">${esc(TN[t]||t)}</option>`).join('')+'</optgroup>':''):`<optgroup label="Exam topics">`+TOPICS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')+'</optgroup>')+(Object.keys(S.d.topics).length?`<optgroup label="My topics">`+Object.entries(S.d.topics).map(([i,t])=>`<option value="my:${i}">${esc(t.name)}</option>`).join('')+'</optgroup>':'');if([...sel.options].some(o=>o.value===cur))sel.value=cur}
@@ -759,12 +759,12 @@ async function initProfile(){$('#me-edit').hidden=false;
  try{const d=await S.db.doc('data/users/'+U.id+'/profile').get();if(d.exists)ME={...d.data()}}catch(e){}
  if(!ME.name){try{const m=await U.user.me();ME.suggest=(m&&m.name)||''}catch(e){}}
  showMe();if(!ME.name&&!ME.skipped)openNameBox();else pubStats()}
-function showMe(){$('#me-name').textContent=ME.name||'Signed in, no username yet'}
+function showMe(){$('#me-name').textContent=ME.name||'Signed in, no username yet';umRender();if(curView==='profile')renderProfile()}
 function openNameBox(){$('#nb-name').value=ME.name||ME.suggest||'';$('#namebox').classList.add('open');setTimeout(()=>$('#nb-name').focus(),50)}
 $('#me-edit').onclick=openNameBox;
 $('#nb-skip').onclick=async()=>{$('#namebox').classList.remove('open');ME.skipped=true;try{await S.db.doc('data/users/'+U.id+'/profile').set({...ME})}catch(e){}};
 $('#nb-save').onclick=async()=>{const n=$('#nb-name').value.trim().replace(/\s+/g,' ').slice(0,40);if(n.length<2){notify('Use at least 2 characters.','warn');return}
- ME={name:n};try{await S.db.doc('data/users/'+U.id+'/profile').set(ME)}catch(e){}$('#namebox').classList.remove('open');showMe();pubStats();notify('Username saved.')};
+ ME={...ME,name:n};delete ME.skipped;try{await S.db.doc('data/users/'+U.id+'/profile').set(ME)}catch(e){}$('#namebox').classList.remove('open');showMe();pubStats();notify('Username saved.')};
 // Summary the admin can read: username, totals by topic, missed questions. Never notes.
 let pubBusy=false;
 async function pubStats(){if(!S.db||!U.id||pubBusy)return;pubBusy=true;
@@ -897,15 +897,104 @@ $('#v-all').onclick=()=>{if($('#v-shuf').checked){const r=VIDEOS[Math.floor(Math
 
 // ───────── progress, resume and study mode ─────────
 function applyMode(quiet){const was=GEN;GEN=PG().mode==='gen';document.body.classList.toggle('gen',GEN);if(typeof pbGate==='function'&&typeof BANK!=='undefined')setTimeout(pbGate,0);
- $('#h-title').textContent=GEN?'My exams':'Patent Bar Prep';document.title=GEN?'Claim to Pass: My exams':'Claim to Pass: Patent Bar Prep';
- $('#m-pb').setAttribute('aria-pressed',!GEN);$('#m-gen').setAttribute('aria-pressed',GEN);
+ const pn=prepName();$('#h-title').textContent=GEN?pn:'Patent Bar Prep';document.title=GEN?'Claim to Pass: '+pn:'Claim to Pass: Patent Bar Prep';const onPg=GEN&&isPage(curProj());document.body.classList.toggle('on-page',onPg);if($('#prep-nm')){$('#prep-nm').textContent=GEN?pn:'Patent bar prep';$('#prep-l').textContent=GEN&&!onPg?'My exam prep':'Exam page';$('#prep-all').hidden=!GEN||onPg;$('#prep-adm').innerHTML=onPg&&U.admin?'<div class="notice small" style="margin-top:8px">You are editing this exam page. Upload exams to it, then press Save page for students.<div class="row" style="margin-top:6px"><button class="btn btn-blue btn-sm" id="pg-save">Save page for students</button></div></div>':''}prepUrl();umRender();
  const nu=Object.values(S.d.uploads).reduce((a,u)=>a+(u.qs||[]).length,0);
  if(GEN)$('#hbadge').textContent=nu?nu+' of your questions loaded':'Upload an exam to begin';else if(BANK.length)$('#hbadge').textContent=PREVIEW?PREVIEW.total+' questions (free preview)':BANK.length+' questions loaded';
  if(was!==GEN||!quiet){fillSources();fillTopicSel();if(typeof updCount==='function'&&BANK)updCount();renderOverall();renderResume();if(curView==='start')renderProgress();if(curView==='flash'){FC.deck=null;renderFlash()}}
  if(GEN&&['videos','exams','mpep','topics'].includes(curView)&&!quiet)go('start')}
 function setMode(m){const g=PG();if((g.mode||'pb')===m)return;g.mode=m;savePG();P=null;clearInterval(timerI);$('#p-area').innerHTML='';applyMode(false);
- notify(m==='gen'?'Switched to your own exams. Upload any exam to study it.':'Switched to the patent bar.')}
-$('#m-pb').onclick=()=>setMode('pb');$('#m-gen').onclick=()=>setMode('gen');
+ notify(m==='gen'?'Opened '+prepName()+'.':'Back to your patent bar prep.')}
+// ───────── exam preps: each one the user creates opens on its own page, under the name the user gave it ─────────
+function prepName(){const c=typeof curProj==='function'?curProj():null;return (c&&S.d.projects[c]&&S.d.projects[c].name)||PG().projName||'My exam prep'}
+function isPage(id){return /^c_/.test(String(id||''))}
+function prepUrl(){if(!PREP_URL_DONE&&PREP_AT_LOAD)return;try{const u=new URL(location.href),c=GEN?(curProj()||'local'):null;if((u.searchParams.get('prep')||null)===c)return;if(c)u.searchParams.set('prep',c);else u.searchParams.delete('prep');history.replaceState(history.state,'',u)}catch(e){}}
+// a link with ?prep=<id> opens that exam prep's page
+// (the site's own address opens the patent bar prep; ?prep=local is an exam prep not saved to the account)
+var PREP_AT_LOAD=(()=>{try{return new URL(location.href).searchParams.get('prep')}catch(e){return null}})(),PREP_URL_DONE=false;
+function prepFromUrl(remote){if(PREP_URL_DONE)return;const id=PREP_AT_LOAD;
+ if(!id){PREP_URL_DONE=true;if(GEN){PG().mode='pb';savePG();applyMode(false)}return}
+ if(id==='local'){PREP_URL_DONE=true;if(!curProj()&&!GEN){PG().mode='gen';savePG();applyMode(false)}else prepUrl();return}
+ if(id===PG().proj){PREP_URL_DONE=true;if(!GEN){PG().mode='gen';savePG();applyMode(false)}else prepUrl();return}
+ if(isPage(id)){if(!PAGES_IN)return;PREP_URL_DONE=true;if(pageOk(id.slice(2))&&S.db)pjGo('page',id.slice(2));else{prepUrl();go('home');notify('Get access to that exam page to open it.','warn')}return}
+ if(S.d.projects[id]&&canSave()){PREP_URL_DONE=true;pjGo('open',id);return}
+ if(remote){PREP_URL_DONE=true;prepUrl()}}
+function enterPrep(){P=null;clearInterval(timerI);$('#p-area').innerHTML='';PG().mode='gen';savePG();applyMode(false);go('start')}
+function leavePrep(){setMode('pb');go('start')}
+$('#prep-back')&&($('#prep-back').onclick=leavePrep);
+// ───────── Claim to Pass home: the exam pages the admin makes (each with its own price) and the student's own exam preps ─────────
+function pageOk(id){const p=PAGES.find(x=>x.id===id);return U.admin||!!(p&&!(+p.price>=0.5))||planOk(subOf(SUB,'c_'+id))}
+function pagePrice(p){return +p.price>=0.5?money(+p.price)+' a month':'Free'}
+function openPb(){if(GEN)setMode('pb');go('start')}
+async function openPage(id){if(!pageOk(id)){notify('Get access to open this exam page.','warn');return}if(!S.db){notify('Sign in to open this exam page.','warn');return}if(curProj()==='c_'+id){enterPrep();return}await pjGo('page',id)}
+function renderHome(){const el=$('#home-pages');if(!el)return;const A=window.PB_ACCOUNT,live=!!(A&&A.checkout),inn=!!(A&&A.signedIn&&A.signedIn());
+ const cards=[];const pbIn=pbOk();
+ cards.push(`<div class="hp"><h4>Patent bar prep</h4><div class="hp-p">${BILL.pbOn===false?'Free':esc(pbPriceTxt())}</div><div class="hp-d">The USPTO registration exam: topic videos, ${BANK.length||845} practice questions from past exams, predicted questions, flashcards and four timed final exams.</div><div class="row"><button class="btn btn-blue btn-sm" data-home-open="pb">Open</button><span class="pill ${pbIn?'green':'amber'}">${pbIn?(U.admin?'Admin':'You have access'):(+BILL.pbFree>0?BILL.pbFree+' free questions to try':'Not subscribed')}</span></div></div>`);
+ PAGES.filter(p=>p.on||U.admin).forEach(p=>{const ok=pageOk(p.id),ed=U.admin&&HP_EDIT===p.id;
+  let btns=ok?`<button class="btn btn-blue btn-sm" data-home-open="c_${p.id}">Open</button>`:(!live?'<span class="small muted">Payments open on the site\'s own web address.</span>':`<button class="btn btn-blue btn-sm" data-plan-buy="c_${p.id}">${inn?'Get access for '+money(+p.price)+' a month':'Sign in to get access'}</button>`);
+  const st=U.admin?`<span class="pill ${p.on?'green':'amber'}">${p.on?'Shown to students':'Hidden from students'}</span>`:ok?'<span class="pill green">You have access</span>':'';
+  cards.push(`<div class="hp"><h4>${esc(p.name)}</h4><div class="hp-p">${esc(pagePrice(p))}</div><div class="hp-d">${esc(p.desc||'')}${p.nq?` <span class="small muted">${p.nq} questions.</span>`:''}</div><div class="row">${btns}${st}${U.admin?`<button class="btn btn-ghost btn-sm" data-home-edit="${p.id}">${ed?'Close':'Edit'}</button>`:''}</div>${ed?`<div class="hp-ed"><label class="f" for="hp-n">Name</label><input type="text" id="hp-n" maxlength="60" value="${esc(p.name)}"><label class="f" for="hp-d">Description</label><textarea id="hp-d" rows="2" maxlength="300">${esc(p.desc||'')}</textarea><label class="f" for="hp-pr">Price a month (0 for free)</label><input type="number" id="hp-pr" min="0" max="999" step="0.01" value="${+p.price||0}"><label class="chk"><input type="checkbox" id="hp-on" ${p.on?'checked':''}> Show to students on the home page</label><div class="row"><button class="btn btn-blue btn-sm" data-home-save="${p.id}">Save</button><button class="btn btn-ghost btn-sm" data-home-del="${p.id}">${HP_DEL===p.id?'Press again to delete':'Delete page'}</button></div></div>`:''}</div>`)});
+ el.innerHTML=cards.join('');
+ const ad=$('#home-adm');if(ad)ad.innerHTML=U.admin?`<div class="card" style="margin-top:14px"><h3 style="margin:0">Create an exam page</h3><p class="small muted" style="margin:4px 0 8px">Only you can make and edit exam pages. Each one gets its own price. After you create it, it opens so you can upload its exams; press Save page for students when it is ready, then tick Show to students.</p><div class="hp-ed" style="max-width:560px"><label class="f" for="hpn-n">Name</label><input type="text" id="hpn-n" maxlength="60" placeholder="For example: FE Civil exam"><label class="f" for="hpn-d">Description</label><textarea id="hpn-d" rows="2" maxlength="300" placeholder="What the page covers"></textarea><label class="f" for="hpn-pr">Price a month (0 for free)</label><input type="number" id="hpn-pr" min="0" max="999" step="0.01" value="30"><div class="row"><button class="btn btn-blue btn-sm" id="hpn-go">Create and open</button></div></div></div>`:'';
+ const mi=$('#home-mine');if(mi){const ps=Object.entries(S.d.projects).filter(([k])=>!isPage(k)).sort((a,b)=>(b[1].up||0)-(a[1].up||0)),cur=curProj(),loose=!cur&&(!wsEmpty()||!!PG().projName);
+  const rows=[];if(loose)rows.push(`<div class="hm-row"><div><b>${esc(prepName())}</b> <span class="small muted">Not saved to your account</span></div><button class="btn btn-blue btn-sm" data-home-prep="loose">Open</button></div>`);
+  ps.forEach(([i,p])=>rows.push(`<div class="hm-row"><div><b>${esc(p.name)}</b> <span class="small muted">${p.nq||0} questions</span></div><button class="btn btn-blue btn-sm" data-home-prep="${i}">Open</button></div>`));
+  mi.innerHTML=rows.join('')+`<a class="btn btn-ghost btn-sm" href="#preps">${rows.length?'Manage or create exam preps':'Create an exam prep'}</a>`}}
+async function savePageList(L){await S.db.doc('cfg/pages').set({list:L,up:Date.now()})}
+$('#v-home')&&$('#v-home').addEventListener('click',async e=>{const t=e.target;if(t.disabled)return;
+ const o=t.closest('[data-home-open]');if(o){const k=o.dataset.homeOpen;if(k==='pb')openPb();else await openPage(k.slice(2));return}
+ const pr=t.closest('[data-home-prep]');if(pr){const k=pr.dataset.homePrep;if(k==='loose'||k===curProj())enterPrep();else if(!canSave())go('preps');else await pjGo('open',k);return}
+ const ed=t.closest('[data-home-edit]');if(ed){HP_EDIT=HP_EDIT===ed.dataset.homeEdit?null:ed.dataset.homeEdit;HP_DEL=null;renderHome();return}
+ const sv=t.closest('[data-home-save]');if(sv&&U.admin){const id=sv.dataset.homeSave,n=$('#hp-n').value.trim().replace(/\s+/g,' ').slice(0,60),pr=Math.round((parseFloat($('#hp-pr').value)||0)*100)/100;
+  if(n.length<2){notify('Give the page a name.','warn');return}if(pr&&!(pr>=0.5&&pr<=999)){notify('Set a price between 0.50 and 999, or 0 for free.','warn');return}
+  try{await savePageList(PAGES.map(p=>p.id===id?{...p,name:n,desc:$('#hp-d').value.trim().slice(0,300),price:pr,on:$('#hp-on').checked}:p));HP_EDIT=null;notify('Saved. A new price applies to new subscribers.')}catch(err){notify('Could not save.','err')}return}
+ const dl=t.closest('[data-home-del]');if(dl&&U.admin){const id=dl.dataset.homeDel;if(HP_DEL!==id){HP_DEL=id;renderHome();return}
+  try{await savePageList(PAGES.filter(p=>p.id!==id));try{await S.db.doc('pages/'+id).delete()}catch(e){}HP_DEL=HP_EDIT=null;notify('Exam page deleted.')}catch(err){notify('Could not delete.','err')}return}
+ if(t.id==='hpn-go'&&U.admin){const n=$('#hpn-n').value.trim().replace(/\s+/g,' ').slice(0,60),pr=Math.round((parseFloat($('#hpn-pr').value)||0)*100)/100;
+  if(n.length<2){notify('Give the page a name.','warn');return}if(pr&&!(pr>=0.5&&pr<=999)){notify('Set a price between 0.50 and 999, or 0 for free.','warn');return}
+  const id=Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);
+  try{await savePageList([...PAGES,{id,name:n,desc:$('#hpn-d').value.trim().slice(0,300),price:pr,on:false,at:Date.now()}]);PAGES=[...PAGES.filter(p=>p.id!==id),{id,name:n,price:pr,on:false}];await pjGo('page',id);go('upload')}catch(err){notify('Could not create the page.','err')}}});
+// admin: save the exams in this page's workspace for students
+async function savePage(){const id=String(curProj()||'').slice(2);if(!U.admin||!isPage(curProj()))return;
+ const up=Object.fromEntries(wsUps().map(([i,u])=>{const {page,...r}=u;return [i,r]}));
+ try{await S.db.doc('pages/'+id).set({uploads:up,at:Date.now()});await savePageList(PAGES.map(p=>p.id===id?{...p,ne:Object.keys(up).length,nq:Object.values(up).reduce((a,u)=>a+(u.qs||[]).length,0),up:Date.now()}:p));notify('Saved. Students with access see these exams now.')}catch(e){notify('Could not save the page. If it is very large, split it into smaller exams.','err')}}
+document.addEventListener('click',e=>{if(e.target.id==='pg-save')savePage()});
+// ───────── account menu in the header: Profile, Patent bar prep, Other exams, Sign in or Sign out ─────────
+function acctEmail(){const A=window.PB_ACCOUNT;try{return (A&&A.email&&A.email())||''}catch(e){return ''}}
+function umRender(){const b=$('#um-btn');if(!b)return;const A=window.PB_ACCOUNT,inn=!!(A&&A.signedIn&&A.signedIn()),em=acctEmail(),nm=(ME&&ME.name)||(em?em.split('@')[0]:'')||'';
+ $('#um-av').textContent=(nm||'?').trim().charAt(0).toUpperCase()||'?';$('#um-nm').textContent=nm||'Account';
+ $('#um-who').innerHTML=`<b>${esc(nm||(U.id?'No username yet':'Guest'))}</b>${esc(em||(U.id?'Signed in':'Progress saved in this browser'))}`;
+ $('#um-pb').hidden=!GEN;$('#um-in').hidden=!A||inn;$('#um-out').hidden=!(A&&inn&&A.signOut);$('#um-list .um-sep').hidden=$('#um-in').hidden&&$('#um-out').hidden}
+function umOpen(o){const l=$('#um-list'),b=$('#um-btn');if(!l)return;if(o)umRender();l.hidden=!o;b.setAttribute('aria-expanded',o?'true':'false');if(o){const f=l.querySelector('.um-i:not([hidden])');f&&f.focus()}}
+$('#um-btn')&&$('#um-btn').addEventListener('click',e=>{e.stopPropagation();umOpen($('#um-list').hidden)});
+document.addEventListener('click',e=>{if(!e.target.closest('#umenu'))umOpen(false)});
+$('#um-list')&&$('#um-list').addEventListener('click',e=>{const t=e.target.closest('.um-i');if(!t)return;umOpen(false);
+ if(t.id==='um-pb')leavePrep();if(t.id==='um-in'&&window.PB_ACCOUNT)window.PB_ACCOUNT.open('in');if(t.id==='um-out'&&window.PB_ACCOUNT&&window.PB_ACCOUNT.signOut)window.PB_ACCOUNT.signOut()});
+$('#umenu')&&$('#umenu').addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#um-list').hidden){umOpen(false);$('#um-btn').focus()}
+ if((e.key==='ArrowDown'||e.key==='ArrowUp')&&!$('#um-list').hidden){const it=[...document.querySelectorAll('#um-list .um-i:not([hidden])')];let i=it.indexOf(document.activeElement);i=(i+(e.key==='ArrowDown'?1:-1)+it.length)%it.length;it[i].focus();e.preventDefault()}});
+addEventListener('pb-auth',()=>{umRender();if(curView==='profile')renderProfile()});
+// ───────── profile page ─────────
+function renderProfile(){const el=$('#pf-body');if(!el)return;const A=window.PB_ACCOUNT,inn=!!(A&&A.signedIn&&A.signedIn()),em=acctEmail(),nm=(ME&&ME.name)||'';
+ const st=S.d.stats,pbq=BANK.filter(q=>st[q.id]),c=pbq.reduce((a,q)=>a+(st[q.id].c||0),0),w=pbq.reduce((a,q)=>a+(st[q.id].w||0),0);
+ const vw=VIDEOS.filter(v=>(PG().watched||{})[v.id]).length,fs=[1,2,3,4].map(n=>S.d.finals[n]).filter(Boolean),best=fs.length?Math.max(...fs.map(f=>Math.round(f.best/f.n*100))):null;
+ const days=PG().days||{},dn=Object.keys(days).length,ms=Object.values(days).reduce((a,x)=>a+(+x||0),0);
+ let streak=0;for(let i=0;i<400;i++){const d=new Date(Date.now()-i*864e5).toLocaleDateString('en-CA');if(days[d])streak++;else if(i>0)break}
+ const ed=PG().examDate||'',left=ed?Math.ceil((new Date(ed+'T09:00')-Date.now())/864e5):null;
+ const np=Object.keys(S.d.projects).filter(k=>!isPage(k)).length,loose=!curProj()&&(!wsEmpty()||!!PG().projName),nn=Object.keys(S.d.notes).length,nr=Object.keys(S.d.review).length;
+ const stat=(v,l)=>`<div class="pf-stat"><b>${v}</b><span>${l}</span></div>`;
+ el.innerHTML=`<div class="card"><div class="pf-top"><div class="pf-av" aria-hidden="true">${esc((nm||em||'?').charAt(0).toUpperCase())}</div><div style="flex:1;min-width:200px"><h3 style="margin:0">${esc(nm||(U.id?'No username yet':'Guest'))}</h3><p class="small muted" style="margin:2px 0 0">${esc(em||(U.id?'Signed in':'Not signed in. Your progress is saved in this browser only.'))}</p></div>
+  <div class="row">${U.id?`<button class="btn btn-ghost btn-sm" id="pf-name">${nm?'Change username':'Choose a username'}</button>`:''}${A&&!inn?'<button class="btn btn-blue btn-sm" id="pf-in">Sign in or create account</button>':''}${A&&inn&&A.signOut?'<button class="btn btn-ghost btn-sm" id="pf-out">Sign out</button>':''}</div></div>
+  ${U.id?'<p class="small muted" style="margin-top:10px">Your username is what the admin sees next to your scores. Nobody else sees your notes or progress.</p>':''}</div>
+ <div class="card" style="margin-top:16px"><h3>My exam date</h3><p class="small muted">Set the day you sit the patent bar and the countdown shows here.</p>
+  <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap;align-items:center"><input type="date" id="pf-date" value="${esc(ed)}" aria-label="Exam date"><button class="btn btn-blue btn-sm" id="pf-date-s">Save date</button>${ed?'<button class="btn btn-ghost btn-sm" id="pf-date-x">Clear</button>':''}</div>
+  ${ed?`<p style="margin-top:10px"><b>${left>1?left+' days to go':left===1?'1 day to go':left===0?'Your exam is today. Good luck!':'Your exam date has passed.'}</b> <span class="small muted">${esc(fmtD(new Date(ed+'T09:00')))}</span></p>`:''}</div>
+ <div class="card" style="margin-top:16px"><h3>My patent bar progress</h3><div class="pf-grid">${stat(pbq.length+' of '+(BANK.length||'…'),'questions tried')}${stat(c+w?Math.round(c/(c+w)*100)+'%':'–','answers right')}${stat(vw+' of '+VIDEOS.length,'videos watched')}${stat(best===null?'–':best+'%','best final exam')}${stat(dn,'days studied')}${stat(streak,'day streak')}${stat(ms?fmtH(ms):'–','time studied')}${stat(nn,'notes')}${stat(nr,'in Review later')}</div></div>
+ <div class="card" style="margin-top:16px"><h3>My exam pages</h3><p class="small muted">The Claim to Pass exam pages you have.</p>${[['pb','Patent bar prep',pbOk()&&(U.admin||BILL.pbOn===false||planOk(subOf(SUB,'pb')))||BANK.some(q=>st[q.id])],...PAGES.filter(p=>p.on||U.admin).map(p=>['c_'+p.id,p.name,pageOk(p.id)&&(U.admin||planOk(subOf(SUB,'c_'+p.id))||!!S.d.projects['c_'+p.id]||curProj()==='c_'+p.id)])].filter(x=>x[2]).map(([k,n])=>`<div class="hm-row"><b>${esc(n)}</b><button class="btn btn-blue btn-sm" data-pf-open="${k}">Open</button></div>`).join('')||'<p class="small">None yet. <a href="#home">See the exam pages</a>.</p>'}</div>
+ <div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div><h3 style="margin:0">Other exams</h3><p class="small muted" style="margin:4px 0 0">${np?np+' saved exam prep'+(np>1?'s':'')+(loose?', plus '+esc(prepName())+', not saved to your account':''):loose?esc(prepName())+', not saved to your account':'No exam preps yet.'}</p></div><a class="btn btn-ghost btn-sm" href="#preps">Open Other exams</a></div></div>`;
+ renderPlans()}
+$('#pf-body')&&$('#pf-body').addEventListener('click',e=>{const t=e.target;const po=t.closest('[data-pf-open]');if(po){const k=po.dataset.pfOpen;if(k==='pb')openPb();else openPage(k.slice(2));return}
+ if(t.id==='pf-name')openNameBox();if(t.id==='pf-in')window.PB_ACCOUNT.open('in');if(t.id==='pf-out')window.PB_ACCOUNT.signOut();
+ if(t.id==='pf-date-s'){const v=$('#pf-date').value;if(!/^\d{4}-\d\d-\d\d$/.test(v)){notify('Pick a date first.','warn');return}PG().examDate=v;savePG();renderProfile();notify('Exam date saved.')}
+ if(t.id==='pf-date-x'){delete PG().examDate;savePG();renderProfile()}});
 
 function bar(p,lbl,sub){p=Math.max(0,Math.min(100,Math.round(p)));return `<div class="ovrow"><div class="row" style="justify-content:space-between"><b class="small">${esc(lbl)}</b><span class="small muted">${esc(sub)}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}
 function renderOverall(){const el=$('#overall');if(!el)return;const st=S.d.stats;let parts=[];
@@ -1114,7 +1203,7 @@ $('#pt-all').onclick=()=>{go('videos');playVideo(EMPH[0].id,EMPH[0].topic,true)}
 function loadPatterns(){fetch('data/patterns.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>loadScript('data/patterns.js').then(()=>window.PB_PATTERNS)).then(p=>{PATTERNS=p||[];if(curView==='patterns')renderPatterns();if(curView==='flash')renderFlash();renderOverall()}).catch(()=>{})}
 
 // ───────── boot ─────────
-applyMode(true);renderPlaylist();fillSources();refreshCounts();route();
+applyMode(true);renderPlaylist();fillSources();refreshCounts();route();prepFromUrl();
 {const lv=PG().vid;if(lv&&VIDEOS.some(v=>v.id===lv.id))playVideo(lv.id,lv.topic,false,false,lv.t);else playVideo(VIDEOS[0].id,TOPICS[0].id,false)}
 const loadScript=src=>new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
 function courseMissing(){if($('#cm-note'))return;const d=document.createElement('div');d.id='cm-note';d.className='card';d.style.cssText='border:2px solid var(--red,#b42318);margin-bottom:16px';d.innerHTML='<b>The full question bank could not be loaded.</b><p class="small" style="margin-top:6px">You are the admin, so you should see all 845 questions. The site is set to keep paid files in private storage, but it could not find them there. The quickest fix is to set <code>privateContent:false</code> in config.js and upload the full site files, or finish step 7 in SUPABASE-SETUP.md (create the private bucket called course, run the step 7 SQL and upload the private course files).</p>';const m=document.querySelector('main');m&&m.prepend(d)}
@@ -1131,6 +1220,7 @@ function planOk(s){return !!(s&&PAID_ST.includes(s.status)&&(!s.until||s.until>D
 function canSave(){if(U.admin)return true;if(!U.id)return false;if(!BILL.on)return true;return planOk(subOf(SUB,'proj'))}
 function money(n){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:(BILL.cur||'usd').toUpperCase()}).format(n)}catch(e){return '$'+Number(n).toFixed(2)}}
 function initBilling(db){
+ try{db.doc('cfg/pages').onSnapshot(s=>{const d=s.exists?(s.data()||{}):{};PAGES=Array.isArray(d.list)?d.list.filter(p=>p&&/^[a-z0-9]{3,24}$/.test(p.id||'')):[];PAGES_IN=true;if(curView==='home')renderHome();if(curView==='profile')renderProfile();renderPlans();prepFromUrl(true);if(GEN&&isPage(curProj()))applyMode(true)},()=>{PAGES_IN=true})}catch(e){}
  try{db.doc('cfg/billing').onSnapshot(s=>{if(s.exists){const d=s.data()||{};BILL_OLD=!('pbUp' in d);BILL={...BILL,...d,...(BILL_OLD?{pbUp:200,pbUpMonths:6,price:30}:{})}}renderProj();renderPlans();if(curView==='stats')renderStats()},()=>{})}catch(e){}
  if(U.id)try{db.doc('subs/'+U.id).onSnapshot(s=>{const was=[planOk(subOf(SUB,'proj')),planOk(subOf(SUB,'pb'))];SUB=s.exists?s.data():null;renderPlans();if(/[?&]paid=1/.test(location.search)){if(!was[1]&&planOk(subOf(SUB,'pb')))notify('Thank you. Your patent bar plan is on, so everything is open.');else if(!was[0]&&planOk(subOf(SUB,'proj')))notify('Thank you. Your saving plan is on, so you can save your projects now.')}renderProj();pbGate();if(PREVIEW&&pbOk()){if(sessionStorage.getItem('pb.rl')){if(U.admin)courseMissing()}else{sessionStorage.setItem('pb.rl','1');location.reload()}}},()=>{})}catch(e){}
  if(U.admin)try{db.collection('subs').onSnapshot(s=>{SUBS_ALL=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(curView==='stats')renderStats()},()=>{})}catch(e){}
@@ -1142,31 +1232,42 @@ function wsSnap(){const ids=new Set(wsUps().map(([i])=>i));const inWs=k=>{const 
   review:Object.fromEntries(Object.entries(S.d.review).filter(([i,r])=>inWs(String((r&&r.id)||'')+':')||String((r&&r.id)||'').startsWith('u:')))}}
 function wsEmpty(){const s=wsSnap();return !Object.keys(s.uploads).length&&!Object.keys(s.decks).length}
 function wsKey(){const s=wsSnap();return JSON.stringify([Object.keys(s.uploads).sort(),Object.values(s.stats).reduce((a,x)=>a+x.c+x.w,0),Object.keys(s.decks).length,Object.keys(s.review).length])}
-function curProj(){const id=PG().proj;return id&&S.d.projects[id]?id:null}
-async function pjWrite(id,name){const snap=wsSnap();const old=S.d.projects[id]||{};
- await S.put('projects',id,{name,at:old.at||Date.now(),up:Date.now(),ne:Object.keys(snap.uploads).length,nq:Object.values(snap.uploads).reduce((a,u)=>a+(u.qs||[]).length,0),...snap});
+function curProj(){const id=PG().proj;return id&&(S.d.projects[id]||isPage(id))?id:null}
+function canSaveId(id){return isPage(id)?!!U.id&&pageOk(id.slice(2)):canSave()}
+async function pjWrite(id,name){const snap=wsSnap();const old=S.d.projects[id]||{};const ne=Object.keys(snap.uploads).length,nq=Object.values(snap.uploads).reduce((a,u)=>a+(u.qs||[]).length,0);
+ if(isPage(id))snap.uploads={}; // an exam page's questions belong to the admin; only the student's own progress is kept
+ await S.put('projects',id,{name,at:old.at||Date.now(),up:Date.now(),ne,nq,...(isPage(id)?{page:id.slice(2)}:{}),...snap});
  PG().proj=id;PG().projName=name;savePG();PJ_LAST=wsKey()}
-function pjAuto(){const id=curProj();if(!id||!canSave())return;if(wsKey()===PJ_LAST)return;pjWrite(id,S.d.projects[id].name).catch(()=>{})}
+function pjAuto(){const id=curProj();if(!id||!canSaveId(id))return;if(wsKey()===PJ_LAST)return;pjWrite(id,prepName()).catch(()=>{})}
 async function saveProj(asNew){if(!canSave()){pjPay();return}
- const name=(($('#pj-name')||{}).value||'').trim()||((wsUps()[0]||[])[1]||{}).name||'Untitled project';let id=asNew?null:curProj();
+ const name=(($('#pj-name')||{}).value||'').trim()||PG().projName||((wsUps()[0]||[])[1]||{}).name||'My exam prep';let id=asNew?null:curProj();
  if(!id&&!U.admin&&Object.keys(S.d.projects).length>=BILL.max){notify(`You can save up to ${BILL.max} projects. Delete one to save another.`,'err');return}
- if(wsEmpty()){notify('Upload an exam or make a deck first, then save it as a project.','err');return}
- await pjWrite(id||'pj'+uid8(),name);notify('Project saved. Open it again any time from My projects.');renderProj()}
+ if(wsEmpty()){notify('Upload an exam or make a deck first, then save it.','err');return}
+ await pjWrite(id||'pj'+uid8(),name);notify('Saved to your account. Open it again any time from Other exams.');renderProj();applyMode(true)}
 async function clearWs(){const c=wsSnap();
  for(const i of Object.keys(c.uploads))await S.del('uploads',i);for(const i of Object.keys(c.decks))await S.del('decks',i);for(const i of Object.keys(c.review))await S.del('review',i);
  for(const k of Object.keys(c.stats))delete S.d.stats[k];if(PG().sess&&PG().sess.gen)delete PG().sess;
  S.saveLocal();if(S.synced){try{await S.col().doc('stats').set({kind:'stats',item:S.d.stats})}catch(e){syncFail(e)}}}
 async function afterWs(){S.saveLocal();if(S.synced)S.col().doc('stats').set({kind:'stats',item:S.d.stats}).catch(syncFail);savePG();PJ_LAST=wsKey();
  fillSources();fillTopicSel();applyMode(true);renderOverall();renderUploads();rerenderData();renderProj()}
-async function pjGo(act,id){ // act: open | new
+async function pjGo(act,id,name){ // act: open | new (name = the label the user typed for a new exam prep)
  const cur=curProj();
- if(cur&&canSave())await pjWrite(cur,S.d.projects[cur].name);
- else if(!cur&&!wsEmpty()&&!(PJ_PEND&&PJ_PEND.ok)){PJ_PEND={act,id};renderProj();return}
+ if(cur&&canSaveId(cur))await pjWrite(cur,prepName());
+ else if(!cur&&!wsEmpty()&&!(PJ_PEND&&PJ_PEND.ok)){PJ_PEND={act,id,name};go('preps');renderProj();return}
  PJ_PEND=null;await clearWs();
  if(act==='open'){const p=S.d.projects[id];for(const [i,u] of Object.entries(p.uploads||{}))await S.put('uploads',i,u);for(const [i,d] of Object.entries(p.decks||{}))await S.put('decks',i,d);for(const [i,r] of Object.entries(p.review||{}))await S.put('review',i,r);
-  Object.assign(S.d.stats,p.stats||{});S.saveLocal();if(S.synced){try{await S.col().doc('stats').set({kind:'stats',item:S.d.stats})}catch(e){syncFail(e)}}PG().proj=id;PG().projName=p.name;notify('Opened '+p.name+'.')}
- else{PG().proj=null;PG().projName='';notify('New project started. Upload an exam to begin.')}
- await afterWs()}
+  Object.assign(S.d.stats,p.stats||{});S.saveLocal();if(S.synced){try{await S.col().doc('stats').set({kind:'stats',item:S.d.stats})}catch(e){syncFail(e)}}PG().proj=id;PG().projName=p.name;savePG();notify('Opened '+p.name+'.')}
+ else if(act==='page'){const pg=PAGES.find(x=>x.id===id)||{name:'Exam page'};let c=null;try{const d=await S.db.doc('pages/'+id).get();if(d.exists)c=d.data()}catch(e){}
+  for(const [i,u] of Object.entries((c&&c.uploads)||{}))await S.put('uploads',i,{...u,gen:true,page:id});
+  const p=S.d.projects['c_'+id]||{};for(const [i,d] of Object.entries(p.decks||{}))await S.put('decks',i,d);for(const [i,r] of Object.entries(p.review||{}))await S.put('review',i,r);
+  Object.assign(S.d.stats,p.stats||{});S.saveLocal();if(S.synced){try{await S.col().doc('stats').set({kind:'stats',item:S.d.stats})}catch(e){syncFail(e)}}
+  PG().proj='c_'+id;PG().projName=pg.name;savePG();if(!c&&!U.admin)notify(pg.name+' has no questions yet. Check back soon.','warn');else notify('Opened '+pg.name+'.')}
+ else{PG().proj=null;PG().projName=name||'';savePG();if(name&&canSave())await pjWrite('pj'+uid8(),name);notify((name?name:'Your new exam prep')+' is ready. Upload an exam to begin.')}
+ await afterWs();enterPrep()}
+async function createPrep(){const inp=$('#pp-name');const n=((inp&&inp.value)||'').trim().replace(/\s+/g,' ').slice(0,60);
+ if(n.length<2){notify('Give your exam prep a name of at least 2 characters.','warn');inp&&inp.focus();return}
+ if(canSave()&&!U.admin&&Object.keys(S.d.projects).filter(k=>!isPage(k)).length>=BILL.max){notify(`You can save up to ${BILL.max} exam preps. Delete one to make another.`,'err');return}
+ await pjGo('new',null,n)}
 // ───────── Your plans (Start page): each paid plan on its own, so students pick what they pay for ─────────
 function planState(plan){const s=subOf(SUB,plan);if(!s)return {ok:false,txt:'Not subscribed'};const ok=planOk(s);
  const until=s.until?fmtD(s.until):'';
@@ -1178,9 +1279,11 @@ function planState(plan){const s=subOf(SUB,plan);if(!s)return {ok:false,txt:'Not
 function pbUpOn(){return (+BILL.pbUp||0)>=0.5}function pbUpM(){return Math.min(12,Math.max(1,parseInt(BILL.pbUpMonths,10)||6))}
 function pbPriceTxt(){return pbUpOn()?`${money(BILL.pbUp)} for the first ${pbUpM()} months, then ${money(BILL.pbPrice)} a month`:`${money(BILL.pbPrice)} a month`}
 function pbBuyTxt(){return pbUpOn()?`Start for ${money(BILL.pbUp)}`:`Subscribe for ${money(BILL.pbPrice)} a month`}
-function renderPlans(){const el=$('#plans');if(!el)return;
+function renderPlans(){['#plans','#pf-plans'].forEach(x=>{const el=$(x);if(el)renderPlansIn(el)})}
+function renderPlansIn(el){
  const rows=[];if(BILL.pbOn!==false)rows.push(['pb','Patent bar plan',null,'All topic videos, every practice question, past exams, predicted questions, flashcards and the four final exams.'+(BILL.pbTrial>0?` Starts with a ${BILL.pbTrial}-day free trial.`:'')]);
- if(BILL.on)rows.push(['proj','Other exams plan',BILL.price,`Save up to ${BILL.max} Other exams projects in your account and open them again on any device.`]);
+ if(BILL.on)rows.push(['proj','Other exams plan',BILL.price,`Save up to ${BILL.max} exam preps for other exams in your account and open them again on any device.`]);
+ PAGES.forEach(p=>{if(subOf(SUB,'c_'+p.id))rows.push(['c_'+p.id,p.name,+p.price||0,p.desc||'Claim to Pass exam page.'])});
  if(U.admin||!U.id||!rows.length){el.innerHTML='';el.hidden=true;return}el.hidden=false;
  const A=window.PB_ACCOUNT,live=!!(A&&A.checkout),inn=!!(A&&A.signedIn&&A.signedIn());
  el.innerHTML=`<h3>Your plans</h3><p class="small muted">Each plan is separate, so you only pay for what you use. Cancel either one any time.</p><div class="plans">`+rows.map(([k,n,p,d])=>{const st=planState(k);
@@ -1194,30 +1297,35 @@ async function pjCheckout(kind,plan){const A=window.PB_ACCOUNT;
  if(!A.signedIn()){A.open('up');return}
  const b=document.activeElement&&document.activeElement.tagName==='BUTTON'?document.activeElement:null;if(b)b.disabled=true;
  try{await A[kind](plan)}catch(e){notify('The payment page could not open. Try again in a minute.','err');if(b)b.disabled=false}}
-function renderProj(){const el=$('#pj-card');if(!el)return;const ok=canSave(),ps=Object.entries(S.d.projects).sort((a,b)=>(b[1].up||0)-(a[1].up||0)),cur=curProj();
+function renderProj(){const el=$('#pj-card');if(!el)return;const ok=canSave(),ps=Object.entries(S.d.projects).filter(([k])=>!isPage(k)).sort((a,b)=>(b[1].up||0)-(a[1].up||0)),cur=curProj();
  const signed=!!U.id,PS=subOf(SUB,'proj'),stripe=PS&&PS.sub&&planOk(PS);
  const plan=U.admin?'<span class="pill green">Admin: saving is always on</span>':!BILL.on&&signed?'<span class="pill green">Saving is free right now</span>':planOk(PS)?`<span class="pill green">${PS.status==='comp'?'Free access from the admin':'Saving plan active'}</span>`:'<span class="pill">Not saving</span>';
- let h=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">My projects</h3>${plan}</div>
- <p class="small muted" style="margin:6px 0 10px">A project keeps a set of uploaded exams together with your scores, decks and Review later list for them, so you can switch between subjects and come back later.${ok?` You have saved ${ps.length} of ${U.admin?'unlimited':BILL.max}.`:''}</p>
- <label class="f" for="pj-name">Working on</label><div class="row"><input type="text" id="pj-name" maxlength="60" style="flex:1;min-width:200px" placeholder="Name this project, for example: CPA exam" value="${esc(cur?S.d.projects[cur].name:(PG().projName||''))}">
- <button class="btn btn-blue btn-sm" id="pj-save">${cur?'Save changes':'Save project'}</button>${cur?'<button class="btn btn-ghost btn-sm" id="pj-saveas">Save as a new project</button>':''}<button class="btn btn-ghost btn-sm" id="pj-new">Start a new project</button></div>
- <p class="small muted" style="margin-top:6px">${cur?'Changes to this project save on their own every minute and when you switch projects.':wsEmpty()?'Nothing here yet. Upload an exam below to begin.':'This work is not saved as a project yet.'}</p>`;
- if(PJ_PEND)h+=`<div class="notice" style="margin-top:10px"><b>Your current work is not saved as a project.</b> If you go on, its uploaded exams and scores are removed from this workspace.<div class="row" style="margin-top:8px">${ok?'<button class="btn btn-blue btn-sm" id="pj-pend-save">Save it first</button>':''}<button class="btn btn-ghost btn-sm" id="pj-pend-go">Go on without saving</button><button class="btn btn-ghost btn-sm" id="pj-pend-x">Cancel</button></div></div>`;
- h+=`<div id="pj-pay" class="notice" style="margin-top:10px" ${ok?'hidden':''}><b>Save your projects for ${money(BILL.price)} a month.</b> Keep up to ${BILL.max} projects in your account and open them again on any device. Cancel any time.
+ const loose=!cur&&(!wsEmpty()||!!PG().projName);const cur2=isPage(cur)?null:cur;
+ let h=`<h3 style="margin:0">Create an exam prep</h3><p class="small muted" style="margin:4px 0 0">Name it after the test you are studying for. It opens on its own page under that name.</p>
+ <div class="prep-new"><input type="text" id="pp-name" maxlength="60" placeholder="For example: CPA exam, Bar exam, Biology final" aria-label="Name of your exam prep"><button class="btn btn-blue" id="pp-new">Create and open</button></div>`;
+ if(PJ_PEND)h+=`<div class="notice" style="margin-top:12px"><b>${esc(prepName())} is not saved to your account.</b> If you go on, its uploaded exams and scores are removed.<div class="row" style="margin-top:8px">${ok?'<button class="btn btn-blue btn-sm" id="pj-pend-save">Save it first</button>':''}<button class="btn btn-ghost btn-sm" id="pj-pend-go">Go on without saving</button><button class="btn btn-ghost btn-sm" id="pj-pend-x">Cancel</button></div></div>`;
+ h+=`<div class="row" style="justify-content:space-between;margin-top:20px"><h3 style="margin:0">My exam preps</h3>${plan}</div>`;
+ const rows=[];
+ if(loose)rows.push(`<tr><td><b>${esc(prepName())}</b> <span class="pill amber">Not saved to your account</span></td><td>${wsUps().length}</td><td>${wsUps().reduce((a,[i,u])=>a+(u.qs||[]).length,0)}</td><td>–</td><td><div class="row"><button class="btn btn-blue btn-sm" data-pje="1">Open</button>${ok?'<button class="btn btn-ghost btn-sm" id="pj-save">Save to my account</button>':''}</div></td></tr>`);
+ ps.forEach(([i,p])=>rows.push(`<tr><td>${i===cur?`<input type="text" id="pj-name" maxlength="60" value="${esc(p.name)}" aria-label="Rename this exam prep" style="min-width:160px"> <span class="pill green">Last opened</span>`:`<b>${esc(p.name)}</b>`}</td><td>${p.ne||0}</td><td>${p.nq||0}</td><td>${fmtD(p.up||p.at)}</td><td><div class="row">${i===cur?'<button class="btn btn-blue btn-sm" data-pje="1">Open</button>':`<button class="btn btn-blue btn-sm" data-pjo="${i}" ${ok?'':'disabled title="Your saving plan is off"'}>Open</button>`}<button class="btn btn-ghost btn-sm" data-pjd="${i}">Delete</button></div></td></tr>`));
+ h+=rows.length?`<div class="tbl" style="margin-top:10px"><table class="stack"><thead><tr><th>Exam prep</th><th>Exams</th><th>Questions</th><th>Last saved</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`:'<p class="small muted" style="margin-top:8px">No exam preps yet. Create one above.</p>';
+ if(ok&&ps.length)h+=`<p class="small muted" style="margin-top:6px">You have saved ${ps.length} of ${U.admin?'unlimited':BILL.max}. Changes save on their own every minute and when you switch exam preps.</p>`;
+ if(!ok&&ps.length)h+='<p class="small muted">Your saved exam preps are kept. Turn your plan back on to open them.</p>';
+ h+=`<div id="pj-pay" class="notice" style="margin-top:12px" ${ok?'hidden':''}><b>Save your exam preps for ${money(BILL.price)} a month.</b> Without the plan you can work on one exam prep at a time in this browser. With it, keep up to ${BILL.max} in your account and open them again on any device. Cancel any time.
   <div class="row" style="margin-top:8px">${!signed&&!window.PB_ACCOUNT?'<span class="small">Sign in to the site first.</span>':!window.PB_ACCOUNT||!window.PB_ACCOUNT.checkout?'<span class="small">Payments open on the site\'s own web address. In this preview, the admin can give you access.</span>':`<button class="btn btn-blue btn-sm" id="pj-sub">${signed?'Subscribe for '+money(BILL.price)+' a month':'Sign in to subscribe'}</button><span class="small muted">Secure card payment through Stripe.</span>`}</div></div>`;
  if(stripe)h+=`<div class="row" style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="pj-manage">Manage or cancel my plan</button>${PS.until?`<span class="small muted">${PS.cancel?'Ends':'Renews'} ${fmtD(PS.until)}</span>`:''}</div>`;
- h+=ps.length?`<div class="tbl" style="margin-top:12px"><table class="stack"><thead><tr><th>Project</th><th>Exams</th><th>Questions</th><th>Last saved</th><th></th></tr></thead><tbody>${ps.map(([i,p])=>`<tr><td>${esc(p.name)}${i===cur?' <span class="pill green">Open now</span>':''}</td><td>${p.ne||0}</td><td>${p.nq||0}</td><td>${fmtD(p.up||p.at)}</td><td><div class="row">${i===cur?'':`<button class="btn btn-blue btn-sm" data-pjo="${i}" ${ok?'':'disabled title="Your saving plan is off"'}>Open</button>`}<button class="btn btn-ghost btn-sm" data-pjd="${i}">Delete</button></div></td></tr>`).join('')}</tbody></table></div>${ok?'':'<p class="small muted">Your saved projects are kept. Turn your plan back on to open them.</p>'}`:'';
- el.innerHTML=h}
+ const keep=$('#pp-name')?$('#pp-name').value:'';el.innerHTML=h;if(keep)$('#pp-name').value=keep}
 $('#pj-card')&&$('#pj-card').addEventListener('click',async e=>{const t=e.target;if(t.disabled)return;
- if(t.id==='pj-save')saveProj(false);if(t.id==='pj-saveas')saveProj(true);if(t.id==='pj-new')pjGo('new');
+ if(t.id==='pj-save')saveProj(false);if(t.id==='pp-new')createPrep();if(t.closest('[data-pje]'))enterPrep();
  if(t.id==='pj-sub')pjCheckout('checkout','proj');if(t.id==='pj-manage')pjCheckout('portal','proj');
  if(t.id==='pj-pend-x'){PJ_PEND=null;renderProj()}
- if(t.id==='pj-pend-go'){const p=PJ_PEND;PJ_PEND={...p,ok:1};await pjGo(p.act,p.id)}
- if(t.id==='pj-pend-save'){const p=PJ_PEND;PJ_PEND=null;await saveProj(true);if(curProj()){PJ_PEND={...p,ok:1};await pjGo(p.act,p.id)}}
+ if(t.id==='pj-pend-go'){const p=PJ_PEND;PJ_PEND={...p,ok:1};await pjGo(p.act,p.id,p.name)}
+ if(t.id==='pj-pend-save'){const p=PJ_PEND;PJ_PEND=null;await saveProj(true);if(curProj()){PJ_PEND={...p,ok:1};await pjGo(p.act,p.id,p.name)}}
  const o=t.closest('[data-pjo]'),d=t.closest('[data-pjd]');
- if(o){if(!canSave()){pjPay();return}await pjGo('open',o.dataset.pjo)}
- if(d){const id=d.dataset.pjd,p=S.d.projects[id];await S.del('projects',id);if(PG().proj===id){PG().proj=null;savePG()}renderProj();notify('Project deleted.','',async()=>{await S.put('projects',id,p);renderProj()})}});
-$('#pj-card')&&$('#pj-card').addEventListener('change',e=>{if(e.target.id==='pj-name'){const id=curProj(),n=e.target.value.trim();PG().projName=n;savePG();if(id&&n&&canSave()){S.put('projects',id,{...S.d.projects[id],name:n})}}});
+ if(o){if(!canSave()){pjPay();return}if(o.dataset.pjo===curProj())enterPrep();else await pjGo('open',o.dataset.pjo)}
+ if(d){const id=d.dataset.pjd,p=S.d.projects[id];await S.del('projects',id);if(PG().proj===id){PG().proj=null;savePG()}renderProj();notify('Exam prep deleted.','',async()=>{await S.put('projects',id,p);renderProj()})}});
+$('#pj-card')&&$('#pj-card').addEventListener('change',e=>{if(e.target.id==='pj-name'){const id=curProj(),n=e.target.value.trim();PG().projName=n;savePG();if(id&&n&&canSave()){S.put('projects',id,{...S.d.projects[id],name:n})}applyMode(true)}});
+$('#pj-card')&&$('#pj-card').addEventListener('keydown',e=>{if(e.target.id==='pp-name'&&e.key==='Enter'){e.preventDefault();createPrep()}});
 // admin: price, limit, free access
 function renderBillAdmin(){const el=$('#bl-card');if(!el||!U.admin)return;const subs=Object.values(SUBS_ALL);const cnt=(pl,f)=>subs.filter(x=>{const y=subOf(x,pl);return y&&f(y)}).length;
  if(!el.dataset.ready){el.dataset.ready=1;$('#bl-on').checked=BILL.on!==false;$('#bl-price').value=BILL.price;$('#bl-max').value=BILL.max;$('#bl-cur').value=BILL.cur||'usd';$('#pb-on').checked=BILL.pbOn!==false;$('#pb-price').value=BILL.pbPrice;$('#pb-free').value=BILL.pbFree;$('#pb-trial').value=BILL.pbTrial||0;$('#pb-up').value=BILL.pbUp||0;$('#pb-upm').value=pbUpM();if(BILL_OLD){const n=$('#bl-new');n&&(n.hidden=false)}}
@@ -1227,7 +1335,7 @@ $('#bl-save')&&($('#bl-save').onclick=$('#pb-save').onclick=async()=>{const pric
  if(!(price>=0.5&&price<=999)){notify('Set a price between 0.50 and 999.','err');return}if(!(max>=1&&max<=500)){notify('Set a project limit between 1 and 500.','err');return}
  try{await S.db.doc('cfg/billing').set({on:$('#bl-on').checked,price,max,cur:cur||'usd',pbOn:$('#pb-on').checked,pbPrice,pbFree,pbTrial,pbUp,pbUpMonths,up:Date.now()});notify('Saved. New prices apply to new subscribers; students who already pay keep their price.')}catch(e){notify('Could not save.','err')}});
 $('#st-users')&&$('#st-users').addEventListener('click',async e=>{const b=e.target.closest('[data-comp]');if(!b||!U.admin)return;const uid=b.dataset.comp,pl=b.dataset.plan||'proj',cur=SUBS_ALL[uid]||{};
- const v={};if(cur.pb)v.pb=cur.pb;const pj=subOf(cur,'proj');if(pj)v.proj=pj;const x=v[pl];if(x&&x.status==='comp')delete v[pl];else v[pl]={status:'comp',by:'admin',at:Date.now()};
+ const v={};for(const k in cur)if(/^c_/.test(k))v[k]=cur[k];if(cur.pb)v.pb=cur.pb;const pj=subOf(cur,'proj');if(pj)v.proj=pj;const x=v[pl];if(x&&x.status==='comp')delete v[pl];else v[pl]={status:'comp',by:'admin',at:Date.now()};
  try{if(Object.keys(v).length)await S.db.doc('subs/'+uid).set(v);else await S.db.doc('subs/'+uid).delete();notify('Saved.')}catch(err){notify('Could not save.','err')}});
 
 // ───────── patent bar plan: a free preview, then a monthly plan (price, free questions and trial set by the admin) ─────────
