@@ -57,7 +57,7 @@ main{padding:24px clamp(14px,3vw,32px) 120px;max-width:1200px;width:100%}
 .btn-sm{padding:5px 10px;font-size:13px;min-height:34px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 label.f{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
-input[type=text],input[type=search],input[type=email],input[type=number],select,textarea{width:100%;background:var(--white);border:1px solid var(--border);border-radius:6px;color:var(--text);font:16px Inter,sans-serif;padding:8px 10px;min-height:40px}
+input[type=text],input[type=search],input[type=email],input[type=url],input[type=number],select,textarea{width:100%;background:var(--white);border:1px solid var(--border);border-radius:6px;color:var(--text);font:16px Inter,sans-serif;padding:8px 10px;min-height:40px}
 textarea{resize:vertical;line-height:1.5}
 .chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text2);cursor:pointer;min-height:36px}
 .chk input{width:17px;height:17px;accent-color:var(--accent)}
@@ -221,13 +221,14 @@ mark.hl{background:#fde047;color:#111;border-radius:2px;padding:0 1px;cursor:poi
 .pf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}.pf-stat{background:var(--panel);border-radius:10px;padding:10px 12px}.pf-stat b{display:block;font-size:22px}.pf-stat span{font-size:12.5px;color:var(--muted)}
 .prep-new{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.prep-new input{flex:1;min-width:200px}
 @media(max-width:760px){.um-nm{display:none}.um-btn{padding:3px 8px 3px 3px}.hdr-acct .hdr-up{display:none}.gen header .hbadge{display:none}.gen .h-sub{display:inline;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.um-list{position:fixed;right:8px;left:auto;top:56px;max-width:calc(100vw - 16px)}}
-.brand{text-decoration:none}.at-home aside,.at-home .tabbar,.at-home .h-sub{display:none!important}.at-home .layout{grid-template-columns:minmax(0,1fr)}.at-home main{max-width:1100px;margin:0 auto;width:100%}
+.brand{text-decoration:none}.at-home aside,.at-home .tabbar,.at-home .h-sub,.at-home header .hbadge{display:none!important}.at-home .umenu{margin-left:auto}.at-home .layout{grid-template-columns:minmax(0,1fr)}.at-home main{max-width:1100px;margin:0 auto;width:100%}
 .home-hero{background:linear-gradient(160deg,#1f3553,var(--navy));color:#fff;border-radius:16px;padding:28px;margin-bottom:22px;box-shadow:inset 0 -6px 0 var(--gold),inset 0 -10px 0 var(--copper),inset 0 -14px 0 var(--teal)}.home-hero h2{color:#fff;margin:0 0 6px}.home-hero p{max-width:640px;color:#dbe4ee;margin:0}
 .home-h{margin:18px 0 10px}.home-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;align-items:start}.hp-ed .chk{display:flex;gap:8px;align-items:center}
 .hp{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px}.hp h4{margin:0;font:600 19px Lora,Georgia,serif}.hp .hp-p{font-weight:600;font-size:14px}.hp .hp-d{font-size:14px;color:var(--text2);flex:1}.hp .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .hp-ed{display:grid;gap:6px;margin-top:6px}.hp-ed input,.hp-ed textarea{width:100%}
 .hm-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--white);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:8px}
 .on-page:not(.is-admin) [data-v=upload],.on-page:not(.is-admin) [data-tv=upload]{display:none!important}
+.mv-f{position:relative;padding-top:56.25%;border-radius:10px;overflow:hidden;background:#000;margin-top:10px}.mv-f iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.mv-p video{width:100%;max-height:70vh;border-radius:10px;background:#000;margin-top:10px}
 .plain-h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:4px}
 .ni{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
 .ngrp{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:14px 10px 4px}.ngrp:first-child{padding-top:6px}.ngrp.adm-only{display:none}body.is-admin .ngrp.adm-only{display:block}
@@ -272,6 +273,7 @@ mark.hl{background:#fde047;color:#111;border-radius:2px;padding:0 1px;cursor:poi
     <div class="ngrp">Your work</div>
     <a href="#notes" data-v="notes"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12l-4 4H4z"/><path d="M16 20v-4h4"/></svg>My notes <span class="cnt" id="c-notes">0</span></a>
     <a href="#review" data-v="review"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h12l-2 4 2 4H5"/></svg>Review later <span class="cnt" id="c-review">0</span></a>
+    <a href="#myvids" data-v="myvids" class="gen-only"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>Videos</a>
     <a href="#upload" data-v="upload"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 20h16"/></svg>Upload an exam</a>
     <div class="ngrp">Help</div>
     <a href="#mpep" data-v="mpep" class="pb-only"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M7 7l-3 7h6zM17 7l-3 7h6z"/></svg>MPEP and updates</a>
@@ -308,12 +310,13 @@ mark.hl{background:#fde047;color:#111;border-radius:2px;padding:0 1px;cursor:poi
   <div class="hero gen-only">
     <div class="card">
       <h2>Study for any exam</h2>
-      <p>Upload a practice exam on any subject and this site turns it into timed practice questions, flashcards and short narrated videos. Your notes, Review later list and progress work the same way as on the patent bar side.</p>
+      <p>Upload a practice exam on any subject and this site turns it into timed practice questions, flashcards and short narrated videos. Your notes, Review later list and progress are kept with this exam prep.</p>
       <ol class="steps" style="margin-top:12px">
         <li><a href="#upload">Upload an exam</a> as a PDF, CSV, Excel or text file, with its answer key if you have one.</li>
         <li>Practise it on <a href="#practice">Practice questions</a>, in Study mode or Timed mode.</li>
         <li>Open <a href="#flash">Flashcards and short videos</a> to drill the same questions as cards, or make your own deck by typing "term :: meaning" lines.</li>
         <li>Press "Play as a short video" on any deck for a narrated run-through of 8 cards at a time.</li>
+        <li>Add your own videos under <a href="#myvids">Videos</a>: paste a YouTube or Vimeo link, or choose a video file.</li>
         <li>Studying for more than one exam? Make a separate exam prep for each one under <a href="#preps">Other exams</a> in the account menu, and switch between them there.</li>
       </ol>
     </div>
@@ -470,16 +473,30 @@ mark.hl{background:#fde047;color:#111;border-radius:2px;padding:0 1px;cursor:poi
 <!-- UPLOAD -->
 <!-- OTHER EXAMS: each exam prep the user creates gets its own page under its own name -->
 <section class="view" id="v-preps">
+  <a href="#home" class="btn btn-ghost btn-sm" style="margin-bottom:10px">← Home</a>
   <h2>Other exams</h2>
-  <p class="muted" style="margin-bottom:14px">Make an exam prep for any other test, give it your own name, and it opens on its own page with practice questions, timed sessions, flashcards, notes and Review later. Your patent bar prep stays on its own page.</p>
+  <p class="muted" style="margin-bottom:14px">Make an exam prep for any other test, give it your own name, and it opens on its own page with practice questions, timed sessions, flashcards, your own videos, notes and Review later.</p>
   <div class="card" id="pj-card" style="margin-bottom:16px"></div>
 </section>
 
 <!-- PROFILE -->
 <section class="view" id="v-profile">
+  <a href="#home" class="btn btn-ghost btn-sm" style="margin-bottom:10px">← Home</a>
   <h2>Profile</h2>
   <div id="pf-body"></div>
   <div class="card" id="pf-plans" hidden style="margin-top:16px"></div>
+</section>
+
+<!-- VIDEOS in an exam prep or an exam page -->
+<section class="view" id="v-myvids">
+  <h2 id="mv-h">Videos</h2>
+  <p class="muted" style="margin-bottom:14px">Videos that go with this exam. A link (YouTube, Vimeo or a video address) plays on every device. A video file is kept in this browser.</p>
+  <div class="card" id="mv-add" style="margin-bottom:16px"><h3>Add a video</h3>
+    <label class="f" for="mv-name">Title</label><input type="text" id="mv-name" maxlength="80" placeholder="For example: Statics in 10 minutes">
+    <label class="f" for="mv-url">Video link</label><input type="url" id="mv-url" placeholder="https://www.youtube.com/watch?v=...">
+    <label class="f" for="mv-file">Or a video file from your device</label><input type="file" id="mv-file" accept="video/*">
+    <button class="btn btn-blue" id="mv-go" style="margin-top:12px">Add video</button></div>
+  <div id="mv-list"></div>
 </section>
 
 <section class="view" id="v-upload">
@@ -626,8 +643,8 @@ mark.hl{background:#fde047;color:#111;border-radius:2px;padding:0 1px;cursor:poi
 <div id="notif"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
-<script src="config.js?v=20261226a"></script>
-<script src="backend.js?v=20261226a"></script>
-<script src="app.js?v=20261226a"></script>
+<script src="config.js?v=20261226c"></script>
+<script src="backend.js?v=20261226c"></script>
+<script src="app.js?v=20261226c"></script>
 </body>
 </html>

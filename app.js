@@ -44,8 +44,8 @@ const qLabel=q=>q.exam.startsWith('u:')?`${(S.d.uploads[q.exam.slice(2)]||{}).na
 
 // ───────── storage: this browser first, account sync when available ─────────
 const LK='pbsc.v1';
-const KINDS=['notes','review','stats','uploads','topics','finals','prog','decks','projects'];
-const S={d:{notes:{},review:{},stats:{},uploads:{},topics:{},finals:{},prog:{},decks:{},projects:{}},db:null,uid:null,synced:false,
+const KINDS=['notes','review','stats','uploads','topics','finals','prog','decks','projects','vids'];
+const S={d:{notes:{},review:{},stats:{},uploads:{},topics:{},finals:{},prog:{},decks:{},projects:{},vids:{}},db:null,uid:null,synced:false,
  load(){try{const j=JSON.parse(localStorage.getItem(LK)||'null');if(j)Object.assign(this.d,j);KINDS.forEach(k=>{this.d[k]=this.d[k]||{}})}catch(e){}},
  soonT:{},pend:{},
  // for state that changes often (progress, place in a session): saved here at once, sent to the account a few seconds later
@@ -119,12 +119,12 @@ const PAID_ST=['active','trialing','comp','past_due'];
 
 
 // ───────── routing ─────────
-const VIEWS=['home','preps','profile','qedit','patterns','flash','faq','stats','start','topics','videos','practice','exams','notes','review','upload','mpep','admin'];
+const VIEWS=['myvids','home','preps','profile','qedit','patterns','flash','faq','stats','start','topics','videos','practice','exams','notes','review','upload','mpep','admin'];
 let curView='start';
-function route(){let v=(location.hash||(PREP_AT_LOAD&&!PREP_URL_DONE?'#start':'#home')).slice(1);if(!VIEWS.includes(v))v='home';curView=v;document.body.classList.toggle('at-home',v==='home');
+function route(){let v=(location.hash||(PREP_AT_LOAD&&!PREP_URL_DONE?'#start':'#home')).slice(1);if(!VIEWS.includes(v))v='home';curView=v;document.body.classList.toggle('at-home',['home','preps','profile'].includes(v));
  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='v-'+v));
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('active',a.dataset.v===v));document.querySelectorAll('#tabbar [data-tv]').forEach(a=>a.classList.toggle('active',a.dataset.tv===v));sideMenu(false);
- if(v==='qedit'){$('#qe-t').innerHTML='<option value="all">All topics</option>'+TOPICS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');renderQEdit()}if(v==='notes')renderNotes();if(v==='review')renderReview();if(v==='start')renderProgress();if(v==='upload')renderUploads();if(v==='preps')renderProj();if(v==='profile')renderProfile();if(v==='home')renderHome();if(v==='practice')updCount();if(v==='topics')renderTopics();if(v==='stats')renderStats();if(v==='flash')renderFlash();if(v==='patterns')renderPatterns();if(v==='start'){renderResume();renderPlans()}if(v==='practice'&&!P)renderResume();if(v==='faq'&&!$('#howto').src)loadInto($('#howto'),'how-to-use-this-site',$('#howto-st'),false);
+ if(v==='qedit'){$('#qe-t').innerHTML='<option value="all">All topics</option>'+TOPICS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');renderQEdit()}if(v==='notes')renderNotes();if(v==='review')renderReview();if(v==='start')renderProgress();if(v==='upload')renderUploads();if(v==='preps')renderProj();if(v==='profile')renderProfile();if(v==='home')renderHome();if(v==='myvids')renderMyVids();if(v==='practice')updCount();if(v==='topics')renderTopics();if(v==='stats')renderStats();if(v==='flash')renderFlash();if(v==='patterns')renderPatterns();if(v==='start'){renderResume();renderPlans()}if(v==='practice'&&!P)renderResume();if(v==='faq'&&!$('#howto').src)loadInto($('#howto'),'how-to-use-this-site',$('#howto-st'),false);
  updAskCtx();if(typeof pbGate==='function')pbGate();window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 // phone: the side menu opens as a sheet from the Menu button in the bottom bar
@@ -955,9 +955,35 @@ $('#v-home')&&$('#v-home').addEventListener('click',async e=>{const t=e.target;i
   try{await savePageList([...PAGES,{id,name:n,desc:$('#hpn-d').value.trim().slice(0,300),price:pr,on:false,at:Date.now()}]);PAGES=[...PAGES.filter(p=>p.id!==id),{id,name:n,price:pr,on:false}];await pjGo('page',id);go('upload')}catch(err){notify('Could not create the page.','err')}}});
 // admin: save the exams in this page's workspace for students
 async function savePage(){const id=String(curProj()||'').slice(2);if(!U.admin||!isPage(curProj()))return;
- const up=Object.fromEntries(wsUps().map(([i,u])=>{const {page,...r}=u;return [i,r]}));
- try{await S.db.doc('pages/'+id).set({uploads:up,at:Date.now()});await savePageList(PAGES.map(p=>p.id===id?{...p,ne:Object.keys(up).length,nq:Object.values(up).reduce((a,u)=>a+(u.qs||[]).length,0),up:Date.now()}:p));notify('Saved. Students with access see these exams now.')}catch(e){notify('Could not save the page. If it is very large, split it into smaller exams.','err')}}
+ const up=Object.fromEntries(wsUps().map(([i,u])=>{const {page,...r}=u;return [i,r]}));const vs=Object.entries(wsSnap().vids),vids=Object.fromEntries(vs.filter(([i,v])=>v.url).map(([i,v])=>{const {page,...r}=v;return [i,r]})),skipped=vs.length-Object.keys(vids).length;
+ try{await S.db.doc('pages/'+id).set({uploads:up,vids,at:Date.now()});if(skipped)notify(skipped+' video'+(skipped>1?'s were':' was')+' uploaded as a file, which stays in your browser. Add it as a link (YouTube, Vimeo or a video address) so students can watch it.','warn');await savePageList(PAGES.map(p=>p.id===id?{...p,ne:Object.keys(up).length,nq:Object.values(up).reduce((a,u)=>a+(u.qs||[]).length,0),up:Date.now()}:p));notify('Saved. Students with access see these exams now.')}catch(e){notify('Could not save the page. If it is very large, split it into smaller exams.','err')}}
 document.addEventListener('click',e=>{if(e.target.id==='pg-save')savePage()});
+// ───────── videos in an exam prep: a link (works on every device) or a file kept in this browser ─────────
+function vidEmbed(u){try{const x=new URL(u);if(x.protocol!=='https:')return null;const h=x.hostname.replace(/^www\.|^m\./,'');
+ let y=null;if(h==='youtu.be')y=x.pathname.slice(1);else if(/(^|\.)youtube\.com$/.test(h))y=x.searchParams.get('v')||(x.pathname.match(/\/(embed|shorts|live)\/([\w-]{6,})/)||[])[2];
+ if(y&&/^[\w-]{6,20}$/.test(y))return {k:'frame',src:'https://www.youtube-nocookie.com/embed/'+y};
+ const v=h==='vimeo.com'&&(x.pathname.match(/^\/(\d{5,})/)||[])[1];if(v)return {k:'frame',src:'https://player.vimeo.com/video/'+v};
+ if(/\.(mp4|webm|ogg|ogv|mov|m4v)$/i.test(x.pathname))return {k:'video',src:x.href};return {k:'link',src:x.href}}catch(e){return null}}
+let MV_OPEN=null;
+async function renderMyVids(){const el=$('#mv-list');if(!el)return;const canAdd=!isPage(curProj())||U.admin;$('#mv-add').hidden=!canAdd;
+ $('#mv-h').textContent=prepName()+': videos';
+ const vs=Object.entries(S.d.vids||{}).filter(([i,v])=>v&&v.gen).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
+ if(!vs.length){el.innerHTML=`<p class="muted">${canAdd?'No videos yet. Add one above.':'No videos on this page yet.'}</p>`;return}
+ el.innerHTML=vs.map(([i,v])=>`<div class="card mv" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(v.name)}</b><div class="row">${v.url?'':'<span class="pill">In this browser only</span>'}<button class="btn btn-ghost btn-sm" data-mv-play="${i}">${MV_OPEN===i?'Close':'Watch'}</button>${canAdd?`<button class="btn btn-ghost btn-sm" data-mv-del="${i}">Delete</button>`:''}</div></div><div class="mv-p" id="mvp-${i}"></div></div>`).join('');
+ if(MV_OPEN&&S.d.vids[MV_OPEN]){const v=S.d.vids[MV_OPEN],box=$('#mvp-'+MV_OPEN);
+  if(v.url){const e=vidEmbed(v.url);box.innerHTML=!e?'':e.k==='frame'?`<div class="mv-f"><iframe src="${esc(e.src)}" title="${esc(v.name)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div><p class="small muted" style="margin-top:6px">Not playing here? <a href="${esc(v.url)}" target="_blank" rel="noopener">Open the video in a new tab</a>.</p>`:e.k==='video'?`<video controls playsinline preload="metadata" src="${esc(e.src)}"></video>`:`<p><a class="btn btn-blue btn-sm" href="${esc(e.src)}" target="_blank" rel="noopener">Open the video</a></p>`}
+  else{const u=await idbGet('vid:'+MV_OPEN);box.innerHTML=u?`<video controls playsinline preload="metadata" src="${u}"></video>`:'<p class="small">This video file is stored in another browser. Add it again here, or add it as a link so it plays on every device.</p>'}}}
+$('#v-myvids')&&$('#v-myvids').addEventListener('click',async e=>{const t=e.target;
+ const p=t.closest('[data-mv-play]');if(p){MV_OPEN=MV_OPEN===p.dataset.mvPlay?null:p.dataset.mvPlay;renderMyVids();return}
+ const d=t.closest('[data-mv-del]');if(d){const id=d.dataset.mvDel,v=S.d.vids[id];await S.del('vids',id);if(MV_OPEN===id)MV_OPEN=null;renderMyVids();notify('Video deleted.','',async()=>{await S.put('vids',id,v);renderMyVids()});return}
+ if(t.id==='mv-go'){if(isPage(curProj())&&!U.admin)return;const name=$('#mv-name').value.trim().replace(/\s+/g,' ').slice(0,80),url=$('#mv-url').value.trim(),f=$('#mv-file').files[0];
+  if(!url&&!f){notify('Paste a video link or choose a video file.','warn');return}
+  if(url&&!vidEmbed(url)){notify('Use a full https:// link, such as a YouTube or Vimeo address.','warn');return}
+  if(!url&&f&&!/^video\//.test(f.type||'')){notify('That file is not a video.','warn');return}
+  const id='v'+uid8(),nm=name||(f?f.name.replace(/\.[^.]+$/,''):'Video');
+  if(!url){await idbPut('vid:'+id,f)}
+  await S.put('vids',id,{name:nm,...(url?{url}:{local:1,size:f.size}),gen:true,at:Date.now()});
+  $('#mv-name').value='';$('#mv-url').value='';$('#mv-file').value='';MV_OPEN=id;renderMyVids();notify(url?'Video added.':'Video added. A file stays in this browser; add a link to watch it on other devices.')}});
 // ───────── account menu in the header: Profile, Patent bar prep, Other exams, Sign in or Sign out ─────────
 function acctEmail(){const A=window.PB_ACCOUNT;try{return (A&&A.email&&A.email())||''}catch(e){return ''}}
 function umRender(){const b=$('#um-btn');if(!b)return;const A=window.PB_ACCOUNT,inn=!!(A&&A.signedIn&&A.signedIn()),em=acctEmail(),nm=(ME&&ME.name)||(em?em.split('@')[0]:'')||'';
@@ -1229,13 +1255,14 @@ function wsUps(){return Object.entries(S.d.uploads).filter(([i,u])=>u&&u.gen!==f
 function wsSnap(){const ids=new Set(wsUps().map(([i])=>i));const inWs=k=>{const m=/^u:([^:]+):/.exec(k);return !!(m&&ids.has(m[1]))};
  return {uploads:Object.fromEntries(wsUps()),stats:Object.fromEntries(Object.entries(S.d.stats).filter(([k])=>inWs(k))),
   decks:Object.fromEntries(Object.entries(S.d.decks).filter(([i,d])=>d&&d.gen)),
-  review:Object.fromEntries(Object.entries(S.d.review).filter(([i,r])=>inWs(String((r&&r.id)||'')+':')||String((r&&r.id)||'').startsWith('u:')))}}
-function wsEmpty(){const s=wsSnap();return !Object.keys(s.uploads).length&&!Object.keys(s.decks).length}
-function wsKey(){const s=wsSnap();return JSON.stringify([Object.keys(s.uploads).sort(),Object.values(s.stats).reduce((a,x)=>a+x.c+x.w,0),Object.keys(s.decks).length,Object.keys(s.review).length])}
+  review:Object.fromEntries(Object.entries(S.d.review).filter(([i,r])=>inWs(String((r&&r.id)||'')+':')||String((r&&r.id)||'').startsWith('u:'))),
+  vids:Object.fromEntries(Object.entries(S.d.vids||{}).filter(([i,v])=>v&&v.gen))}}
+function wsEmpty(){const s=wsSnap();return !Object.keys(s.uploads).length&&!Object.keys(s.decks).length&&!Object.keys(s.vids).length}
+function wsKey(){const s=wsSnap();return JSON.stringify([Object.keys(s.uploads).sort(),Object.values(s.stats).reduce((a,x)=>a+x.c+x.w,0),Object.keys(s.decks).length,Object.keys(s.review).length,Object.keys(s.vids).length])}
 function curProj(){const id=PG().proj;return id&&(S.d.projects[id]||isPage(id))?id:null}
 function canSaveId(id){return isPage(id)?!!U.id&&pageOk(id.slice(2)):canSave()}
 async function pjWrite(id,name){const snap=wsSnap();const old=S.d.projects[id]||{};const ne=Object.keys(snap.uploads).length,nq=Object.values(snap.uploads).reduce((a,u)=>a+(u.qs||[]).length,0);
- if(isPage(id))snap.uploads={}; // an exam page's questions belong to the admin; only the student's own progress is kept
+ if(isPage(id)){snap.uploads={};snap.vids={}} // an exam page's questions and videos belong to the admin; only the student's own progress is kept
  await S.put('projects',id,{name,at:old.at||Date.now(),up:Date.now(),ne,nq,...(isPage(id)?{page:id.slice(2)}:{}),...snap});
  PG().proj=id;PG().projName=name;savePG();PJ_LAST=wsKey()}
 function pjAuto(){const id=curProj();if(!id||!canSaveId(id))return;if(wsKey()===PJ_LAST)return;pjWrite(id,prepName()).catch(()=>{})}
@@ -1245,7 +1272,7 @@ async function saveProj(asNew){if(!canSave()){pjPay();return}
  if(wsEmpty()){notify('Upload an exam or make a deck first, then save it.','err');return}
  await pjWrite(id||'pj'+uid8(),name);notify('Saved to your account. Open it again any time from Other exams.');renderProj();applyMode(true)}
 async function clearWs(){const c=wsSnap();
- for(const i of Object.keys(c.uploads))await S.del('uploads',i);for(const i of Object.keys(c.decks))await S.del('decks',i);for(const i of Object.keys(c.review))await S.del('review',i);
+ for(const i of Object.keys(c.uploads))await S.del('uploads',i);for(const i of Object.keys(c.decks))await S.del('decks',i);for(const i of Object.keys(c.review))await S.del('review',i);for(const i of Object.keys(c.vids))await S.del('vids',i);
  for(const k of Object.keys(c.stats))delete S.d.stats[k];if(PG().sess&&PG().sess.gen)delete PG().sess;
  S.saveLocal();if(S.synced){try{await S.col().doc('stats').set({kind:'stats',item:S.d.stats})}catch(e){syncFail(e)}}}
 async function afterWs(){S.saveLocal();if(S.synced)S.col().doc('stats').set({kind:'stats',item:S.d.stats}).catch(syncFail);savePG();PJ_LAST=wsKey();
@@ -1255,10 +1282,10 @@ async function pjGo(act,id,name){ // act: open | new (name = the label the user 
  if(cur&&canSaveId(cur))await pjWrite(cur,prepName());
  else if(!cur&&!wsEmpty()&&!(PJ_PEND&&PJ_PEND.ok)){PJ_PEND={act,id,name};go('preps');renderProj();return}
  PJ_PEND=null;await clearWs();
- if(act==='open'){const p=S.d.projects[id];for(const [i,u] of Object.entries(p.uploads||{}))await S.put('uploads',i,u);for(const [i,d] of Object.entries(p.decks||{}))await S.put('decks',i,d);for(const [i,r] of Object.entries(p.review||{}))await S.put('review',i,r);
+ if(act==='open'){const p=S.d.projects[id];for(const [i,v] of Object.entries(p.vids||{}))await S.put('vids',i,v);for(const [i,u] of Object.entries(p.uploads||{}))await S.put('uploads',i,u);for(const [i,d] of Object.entries(p.decks||{}))await S.put('decks',i,d);for(const [i,r] of Object.entries(p.review||{}))await S.put('review',i,r);
   Object.assign(S.d.stats,p.stats||{});S.saveLocal();if(S.synced){try{await S.col().doc('stats').set({kind:'stats',item:S.d.stats})}catch(e){syncFail(e)}}PG().proj=id;PG().projName=p.name;savePG();notify('Opened '+p.name+'.')}
  else if(act==='page'){const pg=PAGES.find(x=>x.id===id)||{name:'Exam page'};let c=null;try{const d=await S.db.doc('pages/'+id).get();if(d.exists)c=d.data()}catch(e){}
-  for(const [i,u] of Object.entries((c&&c.uploads)||{}))await S.put('uploads',i,{...u,gen:true,page:id});
+  for(const [i,u] of Object.entries((c&&c.uploads)||{}))await S.put('uploads',i,{...u,gen:true,page:id});for(const [i,v] of Object.entries((c&&c.vids)||{}))await S.put('vids',i,{...v,gen:true,page:id});
   const p=S.d.projects['c_'+id]||{};for(const [i,d] of Object.entries(p.decks||{}))await S.put('decks',i,d);for(const [i,r] of Object.entries(p.review||{}))await S.put('review',i,r);
   Object.assign(S.d.stats,p.stats||{});S.saveLocal();if(S.synced){try{await S.col().doc('stats').set({kind:'stats',item:S.d.stats})}catch(e){syncFail(e)}}
   PG().proj='c_'+id;PG().projName=pg.name;savePG();if(!c&&!U.admin)notify(pg.name+' has no questions yet. Check back soon.','warn');else notify('Opened '+pg.name+'.')}
